@@ -9,7 +9,7 @@ interface Bvh { /** Six numbers per node: low and high corner. */ b: Float32Arra
 const cache = new Map<string, Bvh | null>(), LEAF = 6, STACK = new Int32Array(64);
 /** Builds the search tree of a model the first time something flies at it. Parts listed in `skip` are left out. */
 function build(name: string, skip?: RegExp): Bvh | null {
-  const m = model(name), g = m.lods[0], p = g.attributes.position.array as Float32Array, ix = g.index!.array, bone = skip && g.attributes.aBone ? g.attributes.aBone.array : null, off = m.nodes.map(n => !!skip && skip.test(n.n)); const ids: number[] = []; for (let i = 0; i < ix.length; i += 3) if (!bone || !off[bone[ix[i] * 4]]) ids.push(i); const n = ids.length; if (!n) return null;
+  const m = model(name), g = m.lods[skip ? Math.min(1, m.lods.length - 1) : 0], p = g.attributes.position.array as Float32Array, ix = g.index!.array, bone = skip && g.attributes.aBone ? g.attributes.aBone.array : null, off = m.nodes.map(n => !!skip && skip.test(n.n)); const ids: number[] = []; for (let i = 0; i < ix.length; i += 3) if (!bone || !off[bone[ix[i] * 4]]) ids.push(i); const n = ids.length; if (!n) return null;
   const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = (p[ix[ids[i]] * 3 + k] + p[ix[ids[i] + 1] * 3 + k] + p[ix[ids[i] + 2] * 3 + k]) / 3;
   const o = Array.from({ length: n }, (_, i) => i), B: number[] = [], L: number[] = []; const make = (a: number, z: number): number => {
     const id = L.length / 2; L.push(0, 0); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], cl = [1e9, 1e9, 1e9], ch = [-1e9, -1e9, -1e9]; for (let i = a; i < z; i++) for (let k = 0; k < 3; k++) { for (let q = 0; q < 3; q++) { const v = p[ix[ids[o[i]] + q] * 3 + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } const v = c[o[i] * 3 + k]; if (v < cl[k]) cl[k] = v; if (v > ch[k]) ch[k] = v; } B.push(...lo, ...hi);
@@ -18,7 +18,7 @@ function build(name: string, skip?: RegExp): Bvh | null {
   const t = new Float32Array(n * 9); for (let i = 0; i < n; i++) { const q = ids[o[i]], A = ix[q] * 3, b = ix[q + 1] * 3, d = ix[q + 2] * 3; for (let k = 0; k < 3; k++) { t[i * 9 + k] = p[A + k]; t[i * 9 + 3 + k] = p[b + k] - p[A + k]; t[i * 9 + 6 + k] = p[d + k] - p[A + k]; } } return { b: Float32Array.from(B), l: Int32Array.from(L), t };
 }
 /** Builds the trees of these models ahead of time, so nothing stutters at the first shot. */
-export function warmMeshes(names: Iterable<string>) { for (const n of names) if (!cache.has(n)) cache.set(n, build(n)); }
+export function warmMeshes(names: Iterable<string>, skip?: RegExp) { for (const n of names) { const k = skip ? n + '~' : n; if (!cache.has(k)) cache.set(k, build(n, skip)); } }
 /** Normal of the last triangle that was hit, in the model's own frame. */
 export const NRM = [0, 1, 0];
 /**

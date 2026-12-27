@@ -1,6 +1,6 @@
 /** Runs a mission: scripts, objectives, dialogue, cutscenes, checkpoints and the result. Contains no graphics, so tests can play missions too. */
 import { clamp, dist2, lerp } from '../core/math';
-import { DIFFS, GUNS, type Team } from '../sim/defs';
+import { DIFFS, GUNS, hostile, type Team } from '../sim/defs';
 import type { Player } from '../sim/player';
 import { Player as PlayerC } from '../sim/player';
 import type { Sim } from '../sim/sim';
@@ -26,6 +26,7 @@ export interface MissionDef {
   id: string; side: 'us' | 'rir'; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; /** Some missions leave their first map behind. */ map2?: { from: number; map: string }; packs: string[]; minutes: string; blurb: string; hud: 'std' | 'ministry'; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
   team: Team; stages: { id: string; name: string; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
   /** Rifles offered before the mission, best fit first. Empty when the kit is fixed. */ kit: string[];
+  /** Below 1 for missions that should go easy on people: fewer and less accurate enemies. */ ease?: number;
   loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number; /** No say in what to bring. */ fixed?: boolean };
 }
 export const mapAt = (d: MissionDef, stage: number) => d.map2 && stage >= d.map2.from ? d.map2.map : d.map;
@@ -106,11 +107,11 @@ export class Mission {
   tally(l: Squad[]): [number, number] { const n = l.reduce((a, q) => a + q.size, 0); return [Math.max(0, n - this.left(l)), n]; }
   left(l: Squad[]) { let n = 0; for (const q of l) for (const s of q.m) if (s.alive && !s.surr) n++; return n; }
   /** Enemies who come at a place. */
-  wave(team: Team, n: number, x: number, z: number, to: [number, number], o: Parameters<Sim['squad']>[4] & { r?: number; keep?: boolean } = {}) { const q = this.sim.squad(team, this.fit(n), x, z, { spread: 6, ...o }); q.order({ mode: 'attack', x: to[0], z: to[1], r: o.r ?? 14 }); if (o.keep) q.canBreak = false; return q; }
+  wave(team: Team, n: number, x: number, z: number, to: [number, number], o: Parameters<Sim['squad']>[4] & { r?: number; keep?: boolean } = {}) { const q = this.sim.squad(team, this.fit(n, team), x, z, { spread: 6, ...o }); q.order({ mode: 'attack', x: to[0], z: to[1], r: o.r ?? 14 }); if (o.keep) q.canBreak = false; return q; }
   /** Enemies who stay where they are. */
-  post(team: Team, n: number, x: number, z: number, o: Parameters<Sim['squad']>[4] & { r?: number; yaw?: number } = {}) { const q = this.sim.squad(team, this.fit(n), x, z, { spread: 5, ...o }); q.order({ mode: 'hold', x, z, r: o.r ?? 10, yaw: o.yaw }); return q; }
+  post(team: Team, n: number, x: number, z: number, o: Parameters<Sim['squad']>[4] & { r?: number; yaw?: number } = {}) { const q = this.sim.squad(team, this.fit(n, team), x, z, { spread: 5, ...o }); if (o.inside) { for (const w of q.m) w.order = { mode: 'hold', x: w.x, z: w.z, r: 6, yaw: w.ay, at: 0 }; return q; } q.order({ mode: 'hold', x, z, r: o.r ?? 10, yaw: o.yaw }); return q; }
   /** Weaker computers get slightly smaller groups, never fewer than two people. */
-  crowd = 1; private fit(n: number) { return Math.max(Math.min(n, 2), Math.round(n * this.crowd)); }
+  crowd = 1; /** Squads shrink on the slowest computers, and enemy squads follow the difficulty and the mission. */ private fit(n: number, team: Team) { const foe = hostile(team, this.def.team); return Math.max(Math.min(n, 2), Math.round(n * this.crowd * (foe ? [.72, .88, 1, 1.12][this.diff] * (this.def.ease ?? 1) : 1))); }
   /** Removes people nobody can see any more. */
   tidy(l: Squad[]) { for (const q of l) for (const s of q.m) if (s.alive) { s.removed = true; s.alive = false; } }
   // ---- cutscenes

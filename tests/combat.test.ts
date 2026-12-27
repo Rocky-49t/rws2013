@@ -1,0 +1,33 @@
+/** Rules of the fight: what bullets pass through, what they break, and where ammunition comes from. */
+import { statSync } from 'node:fs'; import { describe, expect, it } from 'vitest';
+import { simOn } from './env'; import { Mission, SILENT } from '../src/game/mission'; import { MISSIONS } from '../src/missions'; import type { Sim } from '../src/sim/sim'; import { Player } from '../src/sim/player'; import { F, newHit } from '../src/world/solids';
+/** Someone standing on open ground, with a rifle. */
+const alone = async (map = 'airbase', team: 'us' | 'rir' = 'us', x = 0, z = 60) => { const s = await simOn(map), p = new Player(s, s.man(team, x, z)); p.give(team === 'us' ? 'm4a1' : 'rq47', 'm9', team === 'us' ? 'at4' : 'fist'); return { s, p }; };
+const run = (s: Sim, p: Player, t: number, f?: () => void) => { for (let i = 0; i < t * 30; i++) { f?.(); s.step(1 / 30); p.ctl.clear(); s.events.length = 0; } };
+describe('bullets and props', () => {
+  it('fly through the gaps of a prop and stop at its parts', async () => {
+    const s = await simOn('airbase'), w = s.world.solids, h = newHit(), fine = w.fine; let gap = 0, solid = 0, more = 0; for (const o of s.world.objs) { if (!/pylon|cart|bench|guardtower|shelter|pump|crate$/.test(o.p.m) || !o.solids.length) continue; for (let k = 0; k < 40; k++) { const a = k * .7, x = o.cx + Math.cos(a) * 14, z = o.cz + Math.sin(a) * 14, y = o.cy + ((k % 7) / 7 - .5) * o.r, d: [number, number, number] = [(o.cx - x) / 14, 0, (o.cz - z) / 14]; w.fine = null; const box = w.ray(x, y, z, ...d, 28, F.shot, h, null, false) && w.own[h.id] === o.id; const bt = h.t; if (!box) continue; w.fine = fine; const real = w.ray(x, y, z, ...d, 28, F.shot, h, null, false) && w.own[h.id] === o.id; if (!real) gap++; else { solid++; if (h.t < bt - .05) more++; } } } w.fine = fine; expect(gap).toBeGreaterThan(20); expect(solid).toBeGreaterThan(100); /* the shape never sticks out of its box by much */ expect(more / solid).toBeLessThan(.05);
+  }, 30000);
+  it('still collide with walls and floors for people', async () => { const { s, p } = await alone(); run(s, p, 1); expect(p.s.y).toBeGreaterThan(s.height(p.s.x, p.s.z) - .2); });
+});
+describe('rifles against vehicles', () => {
+  const shots = async (type: string, face: number) => { const { s, p } = await alone('tuwaiq', 'us', 0, 1560); const v = s.vehicle(type, 0, 1520, face, { team: type === 'humvee' ? 'us' : 'rir', crewed: false }); let n = 0; while (v.alive && n < 400) { n++; const y = v.y + v.cy; s.shots.add(0, y, 1555, 0, 0, -880, { dmg: 30, pen: .3, team: 'us', by: p.s, from: 'M4A1' }); s.step(1 / 30); s.events.length = 0; } return n; };
+  it.each([['qirriq', 30], ['rtruck', 45], ['pickup', 30]])('one or two magazines stop a %s', async (t, max) => { for (const f of [Math.PI, Math.PI / 2, 0]) { const n = await shots(t as string, f); expect(n, `${t} ${f}`).toBeLessThanOrEqual(max as number); expect(n).toBeGreaterThan(7); } }, 60000);
+  it('but not a tank', async () => { expect(await shots('rucky1', 0)).toBe(400); }, 30000);
+  it('and the gunner on the back can be shot off the gun', async () => { const { s, p } = await alone('tuwaiq', 'us', 0, 1560); const v = s.vehicle('qirriq', 0, 1520, Math.PI, { team: 'rir' }), E = [0, 0, 0]; v.mode = 'hold'; v.sock('hatch', E); for (let i = 0; i < 4; i++) { s.shots.add(E[0], E[1] + .5, 1550, 0, 0, -880, { dmg: 30, pen: .3, team: 'us', by: p.s }); s.step(1 / 30); } expect(v.gunnerHp).toBeLessThanOrEqual(0); expect(v.alive).toBe(true); expect(v.holdFire).toBe(true); }, 30000);
+});
+describe('ammunition', () => {
+  it('comes from every box on the map', async () => { const s = await simOn('airbase'), m = new Mission(MISSIONS.c1, s, SILENT, 1); m.start(null, 1); const n = s.world.objs.filter(o => o.p.m === 'ammo').length; expect(n).toBeGreaterThan(2); expect(s.support.crates.filter(c => c.prop).length).toBe(n); const c = s.support.crates.find(q => q.prop)!, p = m.p; p.slots[0]!.spare = 0; p.slots[2]!.mag = p.slots[2]!.spare = 0; p.frags = 0; expect(s.support.need()).toBe(true); s.support.refill(); expect(p.slots[2]!.spare).toBeGreaterThan(0); expect(p.frags).toBe(3); void c; m.dispose(); }, 30000);
+  it('and from the fallen', async () => { const { s, p } = await alone('tuwaiq', 'us', 0, 1560); run(s, p, .3); const g = p.slots[0]!; g.spare = 0; p.frags = 0; const e = s.man('rir', 0, 1559.4, { nades: 1 }); s.kill(e, { by: p.s, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, kind: 'bullet' }, true); run(s, p, .3); expect(g.spare).toBe(30); expect(p.frags).toBe(1); run(s, p, .5); expect(g.spare).toBe(30); }, 30000);
+  it('a grenade through the hatch destroys any tank', async () => { const { s, p } = await alone('tuwaiq', 'us', 0, 1560); const v = s.vehicle('rucky1', 0, 1553, 0, { team: 'rir' }); v.mode = 'hold'; v.holdFire = true; p.s.x = 0; p.s.z = v.z + v.half[2] + .9; p.frags = 1; run(s, p, 2, () => { p.ctl.useHold = true; }); expect(p.frags).toBe(0); p.ctl.useHold = false; p.s.god = true; run(s, p, 3); expect(v.alive).toBe(false); }, 30000);
+});
+describe('people and buildings', () => {
+  it('fight from windows when there are any', async () => { const s = await simOn('border'), m = new Mission(MISSIONS.r1, s, SILENT, 1); m.start(null, 3); const n = Array.from(s.ai.roofed).filter(q => q === 2).length; expect(n).toBeGreaterThan(10); const q = m.post('sad', 4, -24, 124, { inside: true, spread: 30 }); expect(q.m.filter(w => w.cover >= 0 && s.ai.roofed[w.cover / 7] === 2).length).toBeGreaterThan(1); m.dispose(); }, 30000);
+});
+describe('driving in column', () => {
+  it('the platoon follows the leader up the steep road', async () => {
+    const s = await simOn('tuwaiq'), m = new Mission(MISSIONS.c3, s, SILENT, 1); m.start(null, 1); const L = m.p.v!; m.p.s.god = L.god = true; const pts = s.nav.drive(1240, 900, 1170, -560); L.at(1240, s.height(1240, 900), 900, 0); s.wing.forEach((w, i) => { w.god = true; w.at(1240 + (i - 1) * 16, s.height(1240, 930), 930, 0); }); for (const q of s.soldiers) q.noFire = true; L.follow(Array.from({ length: pts.length / 2 }, (_, i) => [pts[i * 2], pts[i * 2 + 1]] as [number, number]), .7); L.auto = true;
+    for (let t = 0; t < 200 && !L.arrived; t += 1 / 30) { s.step(1 / 30); s.events.length = 0; } for (let t = 0; t < 25; t += 1 / 30) { s.step(1 / 30); s.events.length = 0; } expect(L.arrived).toBe(true); for (const w of s.wing) expect(Math.hypot(w.x - L.x, w.z - L.z), w.name).toBeLessThan(130); m.dispose();
+  }, 60000);
+});
+it('menu pictures are pictures', () => { for (const n of Object.keys(MISSIONS)) expect(statSync(`public/assets/art/${n}.webp`).size, n).toBeGreaterThan(20000); });

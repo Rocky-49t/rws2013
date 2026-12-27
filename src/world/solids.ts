@@ -13,7 +13,7 @@ export const newHit = (): Hit => ({ t: Infinity, x: 0, y: 0, z: 0, nx: 0, ny: 1,
 export interface Mover { x: number; y: number; z: number; m: Float32Array; r: number; boxes: Float32Array[]; mat: Mt; owner: unknown; off?: boolean; /** Shots check this model instead of the boxes. */ mesh?: string }
 export interface Ground { size: number; height(x: number, z: number): number; mat(x: number, z: number): Mt; cell: number }
 
-const MOVING = /^(turret|gun|mg)$/, CELL = 8, key = (i: number, j: number) => (i + 2048) * 4096 + (j + 2048);
+export const MOVING = /^(turret|gun|mg)$/, CELL = 8, key = (i: number, j: number) => (i + 2048) * 4096 + (j + 2048);
 export function quatToMat(q: ArrayLike<number>, o = new Float32Array(9)) {
   const [x, y, z, w] = [q[0], q[1], q[2], q[3]]; o[0] = 1 - 2 * (y * y + z * z); o[1] = 2 * (x * y + z * w); o[2] = 2 * (x * z - y * w); o[3] = 2 * (x * y - z * w); o[4] = 1 - 2 * (x * x + z * z); o[5] = 2 * (y * z + x * w); o[6] = 2 * (x * z + y * w); o[7] = 2 * (y * z - x * w); o[8] = 1 - 2 * (x * x + y * y); return o;
 }

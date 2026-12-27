@@ -1,7 +1,8 @@
 /** Tanks, infantry carriers and trucks. Heavy but approachable driving, armour by facing, and AI crews. */
 import { clamp, damp, dist2, turn, wrap, yawOf } from '../core/math';
 import { model } from '../engine/models';
-import { F, Mt, type Hit, type Mover, newHit } from '../world/solids';
+import { warmMeshes } from '../world/mesh';
+import { F, MOVING, Mt, type Hit, type Mover, newHit } from '../world/solids';
 import { hostile, MOUNTS, VEHS, type MountDef, type Team, type VehDef } from './defs';
 import type { Shot } from './shots';
 import type { Sim } from './sim';
@@ -18,7 +19,7 @@ export class Vehicle {
   /** Gunners walk their fire onto people on foot. */ private wt: Target | null = null; private walk = 0; private walkN = 0; /** Someone else is at the wheel; the player only has the gun. */ auto = false; mode: VMode = 'hold'; route: number[] = []; ri = 0; rs = 1; loop = false; tgt: Target | null = null; vis = false; seen = 99; lk = [0, 0, 0]; think = 0; react = 0; onT = 0; ex = 0; ey = 0; skill = 1; gx = 0; gz = 0; gr = 20; aggr = 1; stuck = 0; backT = 0; sx = 0; sz = 0; leader: Vehicle | null = null; ox = 0; oz = 0; holdFire = false; /** Which part of the target the barrel can reach: hull, turret, or nothing (-1). */ ap = 0; private apT = 0; stopD = 220; dist = 0; speedK = 1; faceY: number | null = null; dropAt = false;
   constructor(public id: number, type: string) {
     this.def = VEHS[type]; this.team = this.def.team; this.hp = this.def.hp; const m = model(this.def.model); const boxes = m.cols.map(c => new Float32Array([c[0], c[1], c[2], c[3], c[4], c[5]])); this.mounts = this.def.main.map(mk); this.sec = this.def.sec.map(mk); const h = m.cols[0]; this.half = [h[3], h[4], h[5]]; this.cy = h[1]; let r = 0; for (const b of boxes) r = Math.max(r, Math.hypot(Math.abs(b[0]) + b[3], Math.abs(b[1]) + b[4], Math.abs(b[2]) + b[5]));
-    this.mover = { x: 0, y: 0, z: 0, m: this.m, r, boxes, mat: this.def.armor[1] > 12 ? Mt.armor : Mt.metal, owner: this, mesh: this.def.type === 'car' || this.def.type === 'truck' ? this.def.model : undefined };
+    if (this.def.type === 'car' || this.def.type === 'truck') warmMeshes([this.def.model], MOVING); this.mover = { x: 0, y: 0, z: 0, m: this.m, r, boxes, mat: this.def.armor[1] > 12 ? Mt.armor : Mt.metal, owner: this, mesh: this.def.type === 'car' || this.def.type === 'truck' ? this.def.model : undefined };
   }
   at(x: number, y: number, z: number, yaw: number) { this.x = this.sx = x; this.y = y; this.z = this.sz = z; this.yaw = yaw; this.gx = x; this.gz = z; this.wantY = yaw; this.orient(); return this; }
   get speed() { return Math.abs(this.v); }
