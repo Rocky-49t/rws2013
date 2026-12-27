@@ -2,7 +2,9 @@
 
 A campaign FPS in TypeScript and Three.js, hosted on GitHub Pages. Two full campaigns, May to December 2013, one from each side of the same war.
 
-**Contents:** [1 Decisions](#1-decisions-this-plan-follows) · [2 Vision](#2-vision) · [3 Canon](#3-canon) · [4 Cast](#4-cast) · [5 Coalition campaign](#5-coalition-campaign-somebody-elses-desert) · [6 Ririqian campaign](#6-ririqian-campaign-glorious) · [7 Maps](#7-maps) · [8 Gameplay](#8-gameplay) · [9 Arsenal](#9-arsenal) · [10 Graphics](#10-graphics) · [11 Audio](#11-audio) · [12 Interface](#12-interface-and-controls) · [13 Technology](#13-technology) · [14 Rounds](#14-implementation-rounds) · [15 Testing](#15-testing) · [16 Risks](#16-risks) · [17 Open items](#17-open-items-with-defaults)
+**Where it stands:** Rounds 1 and 2 are built. The Coalition campaign is complete, with its interlude, its epilogue and five side operations. Round 3 is next: the rest of the Ririqian campaign. What Round 2 settled for it is in [section 18](#18-what-round-2-fixed-for-round-3).
+
+**Contents:** [1 Decisions](#1-decisions-this-plan-follows) · [2 Vision](#2-vision) · [3 Canon](#3-canon) · [4 Cast](#4-cast) · [5 Coalition campaign](#5-coalition-campaign-somebody-elses-desert) · [6 Ririqian campaign](#6-ririqian-campaign-glorious) · [7 Maps](#7-maps) · [8 Gameplay](#8-gameplay) · [9 Arsenal](#9-arsenal) · [10 Graphics](#10-graphics) · [11 Audio](#11-audio) · [12 Interface](#12-interface-and-controls) · [13 Technology](#13-technology) · [14 Rounds](#14-implementation-rounds) · [15 Testing](#15-testing) · [16 Risks](#16-risks) · [17 Settled](#17-settled-since-the-first-version) · [18 For Round 3](#18-what-round-2-fixed-for-round-3)
 
 ---
 
@@ -536,7 +538,7 @@ You download one quality level, not all of them. The first playable mission shou
 
 ## 14. Implementation rounds
 
-### Round 1: the engine and three polished missions
+### Round 1: the engine and three polished missions (built)
 
 - Every core system: shooting, movement, health, AI, squad orders, support calls, tanks and light vehicles, destruction, effects, streaming, saves, checkpoints, audio, voices.
 - All four graphics presets, the automatic benchmark, menus, settings, HUD, cheat console.
@@ -546,7 +548,7 @@ You download one quality level, not all of them. The first playable mission shou
 
 *Done when* all three missions can be finished start to end, every preset works, and you've played it on your own hardware. **Your feedback on feel and frame rate shapes everything after this**, which is why these three cover infantry, tanks and the Ririqian side.
 
-### Round 2: the Coalition campaign
+### Round 2: the Coalition campaign (built)
 
 - C2 and C4–C12, Detroit, the epilogue, five side operations.
 - Helicopters, boats, swimming, stealth, IFVs, Tufflandian equipment, choices and consequences.
@@ -594,6 +596,32 @@ You download one quality level, not all of them. The first playable mission shou
 3. **Flags for Tufflandia, Didystan and Peggleland.** Supplied.
 4. **"National State" and "Supreme State".** Both are used. Rucky renames the country himself, right after the invasion begins in May 2013, during R1. The flag still says *National State*, because the flags were printed first and nobody has told him.
 5. **Publishing.** The work needs to reach `main`, and GitHub Pages must be switched to "GitHub Actions" once in the repository settings.
+
+## 18. What Round 2 fixed for Round 3
+
+The Coalition missions show or mention these things, so the Ririqian campaign has to agree with them.
+
+**Dates (2013).** R1 May 2, C1 May 9, Coo Tar Air May 24, C3 June 11, Hog Season June 20, C2 June 27, Detroit June 29, C4 June 30, C5 July 8, C6 July 19, Dead Letters July 26, C7 August 14, C8 September 21, Return to Sender September 24, C9 October 16, C10 November 17, The Mint December 10, C11 December 16, C12 December 21. The epilogue is December 21, 2022.
+
+**Rucky.** Nothing shows, says or implies where he goes. His last appearance on screen is before December 21. The strongest hint is that Department Q took a large share of the last budget and most of the electricity.
+
+- He recorded forty speeches in one afternoon in November, one for each kind of weather. They keep playing after nobody is there.
+- His orders stopped on Thursday, December 19. The last one said "Hold."
+- In November a letter from "a department" took thirty-one tons of gold "for: the budget". The receipt says "please".
+
+**Qirro, Ruqan and Old Burraq.**
+
+- Qirro is a private in May and a field marshal on December 17. He saw the sea in June, "on fire". The gun with six shells on the avenue in C11 was his. He surrenders to Faisal in the palace, on a printed form that is headed "Surrender of the Enemy".
+- Ruqan guards a door under the palace for sixteen days. Tea comes through the hatch at six, at noon and at six.
+- Old Burraq has a blue kettle. If the player spares him at exit nine in C11, he drives home that Monday. The kettle can come home too.
+- Raqqan's mother writes one word in every letter: "Eat."
+- By 2022 Qirro teaches history to the third grade, in the school that used to be the palace. Ruqan is a baker, or a prisoner, or he still guards a machine in "the other basement", depending on C12.
+
+**Who is gone.** Marsh dies at exit nine on Monday, December 16. He carried a jar of lemons from Riyadh to Raqhrad, because somebody told him that it was for guests. Faisal sells tea at exit nine in 2022, and it is free on Mondays.
+
+**Numbers that officials will get wrong.** One real division had eleven tanks and fifty-six balloons, which makes sixty-seven. 811 people walked out of Camp Hurst before the strike. 9,011 people crossed the bridge in Riyadh. Forty tons of gold left Riyadh in July, and nine came back.
+
+**Statues.** The Mint cast six Ruckys. Five are hollow brass with gold paint, and one of those is the water tank of a village. The only real one is lying on a sofa. *Statue Duty* moves an older one, nine meters tall.
 
 ## Credits and licenses
 

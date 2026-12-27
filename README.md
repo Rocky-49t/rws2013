@@ -2,13 +2,34 @@
 
 A campaign shooter that runs in the browser. May 2013: Ririqia invades three countries before breakfast, and announces that it has already won. You play both sides of what happens next.
 
-**Status: Round 1 of 3.** The engine and three missions are finished. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status: Round 2 of 3.** The whole Coalition campaign is finished: twelve missions, the Detroit interlude, the epilogue and five side operations. The Ririqian campaign has its first mission, and the rest comes with Round 3. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
-| Mission | Side | What it is |
+**The Coalition: *Somebody Else's Desert***
+
+| Mission | You are | What it is |
 |---|---|---|
-| Wrong Airport | Coalition | Ninety paratroopers land at an airport that changed hands an hour ago |
-| Tuwaiq | Coalition | A tank battle over thirty-six square kilometers, and a cliff that is held by an armored division |
-| The Parade | Ririqia | A victory parade that is told to keep going south |
+| Wrong Airport | Marsh | Ninety paratroopers land at an airport that changed hands an hour ago |
+| Home Address | Faisal | One night to get three families out of Riyadh |
+| Tuwaiq | Kowalczyk | A tank battle over thirty-six square kilometers, and a cliff that is held by an armored division |
+| Detroit, 4:12 p.m. | Ray Kowalczyk | Three quiet minutes |
+| The Longest Second | Marsh | The offensive is winning, and then the front is struck |
+| Last Flight Out | Marsh and Faisal | The fall of Riyadh |
+| Quiet Water | Wren | A swim into the harbor of Jeddah, and a faster way out |
+| Scud Weather | Wren | A small helicopter, a large desert, and launchers that may be actors |
+| Return Address | Marsh and Faisal | Riyadh again, with equipment that shouldn't exist yet |
+| The Crossing | Kowalczyk | A bridge over the Suez Canal, built under fire |
+| Department Q | Wren | A convoy in the mountains that nobody admits to |
+| The Ring Road | Kowalczyk and Marsh | The assault on Raqhrad |
+| Nobody Home | Faisal and Wren | The palace, room by room |
+| False Lead No. 412 | An investigator | Nine years later |
+
+Side operations: Coo Tar Air, Hog Season, Dead Letters, Return to Sender and The Mint.
+
+**Ririqia: *Glorious***
+
+| Mission | You are | What it is |
+|---|---|---|
+| The Parade | Private Qirro | A victory parade that is told to keep going south |
 
 ## Playing
 

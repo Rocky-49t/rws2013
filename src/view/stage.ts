@@ -37,7 +37,7 @@ export class Stage {
     for (const q of sim.support.crates) if (!q.prop && !this.crates.has(q)) { const b = this.world.batch('ammo'), i = b.add(new Item().at(q.x, q.y, q.z)); this.crates.set(q, { b, i }); }
     this.world.step(dt); this.sea(dt, x, y, z); this.torch(c ? null : p ?? null); fx.step(dt); const f = g.fx; if (p) { const low = p.dead ? 1 : p.s.down > 0 ? .75 : clamp((38 - p.s.hp) / 38, 0, 1) * .6; this.dmg = damp(this.dmg, low + clamp(.5 - p.hurtT, 0, .5) * .7, 9, dt); f.damage = c ? 0 : this.dmg; f.supp = c ? 0 : damp(f.supp, clamp(p.s.supp, 0, 1) * .8, 6, dt); f.scope = !c && !p.v && p.gun.def.scope && p.ads > .82 && !p.binoc ? 1 : 0; }
   }
-  private under = false; private flT: { v: { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number }; n: number; t: number }[] = [];
+  under = false; private flT: { v: { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number }; n: number; t: number }[] = [];
   /** Waves, wakes and what it looks like below them. */
   private sea(dt: number, x: number, y: number, z: number) {
     for (const f of this.flT) { f.t -= dt; if (f.t <= 0 && f.n-- > 0) { f.t = .16; for (const s of [-1, 1]) this.fx.flare(f.v.x, f.v.y + .6, f.v.z, f.v.vx * .5 + Math.cos(f.v.yaw) * s * 9, f.v.vy * .4 - 2, f.v.vz * .5 - Math.sin(f.v.yaw) * s * 9); } } this.flT = this.flT.filter(f => f.n > 0);
