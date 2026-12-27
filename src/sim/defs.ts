@@ -11,6 +11,7 @@ const g = (o: Partial<GunDef> & Pick<GunDef, 'id' | 'name' | 'cls' | 'rpm' | 'dm
 export const GUNS: Record<string, GunDef> = {
   m4a1: g({ id: 'm4a1', name: 'M4A1', cls: 'rifle', rpm: 780, dmg: 30, vel: 880, mag: 30, spare: 210, rl: [2.0, 2.6], up: .40, side: .13, snd: 'm4', zoom: .62 }),
   m249: g({ id: 'm249', name: 'M249', cls: 'mg', modes: ['auto'], rpm: 750, dmg: 29, vel: 900, mag: 200, spare: 400, rl: [4.6, 5.4], ads: .42, zoom: .66, hip: 3.6, aim: .10, up: .34, side: .22, weight: 1.9, move: .88, range: 260, tracer: 3, snd: 'm249', kick: 1.1 }),
+  m14: g({ id: 'm14', name: 'M14', cls: 'dmr', modes: ['semi'], rpm: 260, dmg: 62, vel: 850, mag: 20, spare: 100, rl: [2.4, 3.1], ads: .34, zoom: .30, scope: true, hip: 3.8, aim: .012, up: 1.25, side: .34, weight: 1.28, range: 420, tracer: 0, snd: 'dmr', pen: .7, kick: 1.5 }),
   m9: g({ id: 'm9', name: 'M9', cls: 'pistol', modes: ['semi'], rpm: 420, dmg: 24, vel: 380, mag: 15, spare: 45, rl: [1.4, 1.8], ads: .16, zoom: .84, hip: 2, aim: .16, up: .9, side: .3, weight: .5, range: 40, tracer: 0, snd: 'pistol', pen: .12 }),
   rq47: g({ id: 'rq47', name: 'RQ-47', cls: 'rifle', rpm: 620, dmg: 34, vel: 715, mag: 30, spare: 180, rl: [2.2, 2.9], zoom: .68, up: .56, side: .20, snd: 'ak', kick: 1.25, drift: [0, .2, .3, .4, .4, .2, 0, -.2, -.4, -.3, 0, .2], aim: .08, pen: .4 }),
   raqqat: g({ id: 'raqqat', name: 'Raqqat', cls: 'rifle', rpm: 720, dmg: 27, vel: 640, mag: 30, spare: 180, rl: [2.0, 2.6], ads: .2, zoom: .72, hip: 2.0, up: .44, side: .22, snd: 'carbine', weight: .8, range: 110, aim: .1 }),

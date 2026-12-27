@@ -80,6 +80,43 @@ def m4a1(m):
     # vertical foregrip
     m.lathe([(0, -.12), (.0145, -.12), (.0155, -.112), (.0135, -.09), (.0145, -.06), (.0165, -.036), (.0155, -.03), (0, -.03)], POLY, (0, 0, -.2), 'y', 18)
     m.sock('fore', (0, -.07, -.2)); m.sock('grip', (0, -.075, .05)); m.sock('mag', (0, -.12, -.082))
+def m14(m):
+    """The old service rifle in its new aluminum chassis, with a long scope."""
+    CH = Mat('steel', '#5d5a50', .2, 1.15, .9); m.smooth = 38
+    m.prism([(.105, -.004), (.105, -.030), (.05, -.043), (-.045, -.043), (-.06, -.052), (-.128, -.052), (-.205, -.040), (-.205, -.004)], .036, CH, b=.004, d=2)                       # chassis
+    m.prism([(.10, -.006), (.10, .012), (.075, .024), (-.03, .028), (-.15, .024), (-.165, .014), (-.165, -.006)], .031, BLK, b=.005, seg=3); m.box((.0165, .010, -.075), (.004, .016, .085), BARE, b=.001, d=0); m.sock('eject', (.02, .012, -.06), (1, .6, .1))
+    m.node('bolt', (0, .012, -.02)); m.box((.018, .010, -.07), (.004, .012, .08), BARE, b=.001, d=1); m.cyl((.031, .008, -.030), .0055, .026, BLK, 'x', 12, d=1); m.box((.019, .000, -.13), (.007, .010, .16), BLK, b=.002, d=1); m.use('root')
+    if m.lod == 0:
+        for z in (.085, .03, -.03, -.115, -.19): m.cyl((0, -.022, z), .0036, .0372, BLK, 'x', 10, d=0)
+    m.prism([(-.165, .017), (-.44, .017), (-.44, -.030), (-.424, -.036), (-.205, -.036), (-.165, -.030)], .036, CH, b=.006, seg=2)                                                    # handguard with rails on three sides
+    rail(m, -.205, -.435, .018); rail(m, -.215, -.43, .036, ry=180)
+    for a in (90, 270):
+        with m.at(0, -.010, 0): rail(m, -.33, -.43, .0185, ry=a)
+    if m.lod == 0:
+        for sx in both(m):
+            for i in range(5): m.box((.0182, -.010, -.205 - i * .023), (.002, .013, .015), Mat('flat', '#0b0b0c', 0, 1.6, 0), b=.0008, d=0)
+    barrel(m, -.43, -.66, .0088); m.cyl((0, -.018, -.505), .0085, .15, BLK, 'z', 16, d=1); m.box((0, -.008, -.572), (.020, .034, .020), BLK, b=.003, d=1)                               # gas cylinder below the barrel
+    m.prism([(-.640, .004), (-.622, .004), (-.626, .038), (-.636, .038)], .007, BLK, b=.001, d=1); m.sock('front', (0, .040, -.631)); m.pipe((0, 0, -.700), .0125, .0068, .078, BLK, 'z', 20)
+    if m.lod == 0:
+        for a in range(0, 360, 72):
+            with m.at(0, 0, -.70, 0, 0, a): m.box((0, .0118, 0), (.0034, .003, .044), Mat('flat', '#050505', 0, 1.5, 0), b=0)
+    m.sock('muzzle', (0, 0, -.74))
+    # the magazine is straight, like everything they tell you about it
+    m.node('mag', (0, -.044, -.093)); m.prism([(-.060, -.046), (-.056, -.150), (-.122, -.158), (-.128, -.046)], .0255, Mat('steel', '#54554f', .3, 1.05, .8), b=.003, d=2); m.box((0, -.154, -.0895), (.029, .008, .072), BLK, r=(-7, 0, 0), b=.002, d=1); m.use('root')
+    if m.lod == 0:
+        for z in (-.075, -.108): m.box((0, -.10, z), (.0272, .075, .004), BLK, b=.001, d=0)
+    # telescoping stock
+    m.cyl((0, -.014, .165), .0155, .150, CH, 'z', 20); m.prism([(.150, .020), (.292, .020), (.300, .012), (.300, -.108), (.288, -.114), (.268, -.106), (.250, -.056), (.180, -.036), (.150, -.034)], .034, POLY, b=.007, seg=3); m.box((0, .028, .226), (.028, .020, .105), POLY, b=.007, d=1); m.box((0, -.046, .302), (.032, .124, .010), RUB, b=.004, d=1)
+    grip(m, .044, y=-.034); trigger(m, .004, -.034)
+    # rail over the receiver, scope in two rings
+    rail(m, .062, -.17, .034); m.box((0, .032, -.05), (.018, .008, .22), CH, b=.002, d=1); sc = Mat('paint', '#3a3b38', .2, .85, .5); y = .083
+    for z in (.018, -.082): m.pipe((0, y, z), .0205, .0150, .016, BLK, 'z', 22, d=1); m.box((0, y - .026, z), (.020, .022, .018), BLK, b=.002, d=1)
+    m.cyl((0, y, -.030), .0150, .19, sc, 'z', 24); m.cyl((0, y, -.150), .0265, .060, sc, 'z', 26, r2=.0150); m.pipe((0, y, -.205), .0270, .0236, .055, sc, 'z', 26, d=1); m.pipe((0, y, .092), .0218, .0172, .062, sc, 'z', 24); m.pipe((0, y, .060), .0228, .0150, .014, RUB, 'z', 24, d=0)
+    m.cyl((0, y, -.206), .0234, .003, GLASS, 'z', 22, d=1); m.cyl((0, y, .112), .0170, .003, GLASS, 'z', 20, d=1); m.cyl((0, y + .024, -.030), .0115, .018, sc, 'y', 18, d=1); m.cyl((.024, y, -.030), .0115, .018, sc, 'x', 18, d=1); m.sock('sight', (0, y, 0)); m.sock('eye', (0, y, .195))
+    # folded bipod
+    for sx in both(m): m.cyl((.014, -.046, -.335), .0050, .175, BLK, 'z', 10, d=1); m.box((.014, -.048, -.243), (.012, .010, .014), RUB, b=.002, d=0)
+    m.box((0, -.046, -.425), (.040, .016, .022), BLK, b=.003, d=1)
+    m.sock('fore', (0, -.060, -.27)); m.sock('grip', (0, -.078, .062)); m.sock('mag', (0, -.12, -.093))
 def m249(m):
     BL = BLK; m.smooth = 38
     m.prism([(.12, .012), (.12, -.045), (.03, -.05), (-.17, -.05), (-.2, -.03), (-.2, .012)], .048, PAR, b=.004); m.prism([(.115, .012), (.11, .036), (-.06, .04), (-.165, .032), (-.172, .012)], .05, BL, b=.004)
@@ -199,4 +236,4 @@ def binoc(m):
 def kitbag(m):
     m.box((0, 0, 0), (.11, .07, .16), Mat('fabric', '#6a6548', 0, 1, .2), b=.018, seg=3); m.box((0, .036, 0), (.03, .004, .08), Mat('fabric', '#a3241c', 0, 1, 0), b=0); m.box((0, .0365, 0), (.08, .004, .03), Mat('fabric', '#a3241c', 0, 1, 0), b=0); m.tube([(-.04, .03, .08), (0, .06, .085), (.04, .03, .08)], .005, Mat('fabric', '#4a4632', 0, 1, 0), 6)
     m.sock('grip', (0, .05, .085)); m.sock('fore', (0, -.03, -.05)); m.sock('eye', (0, .1, .2)); m.sock('muzzle', (0, 0, -.1))
-ALL = {'m4a1': m4a1, 'm249': m249, 'm9': pistol, 'supreme': lambda m: pistol(m, True), 'rq47': rq47, 'raqqat': lambda m: rq47(m, 'carbine'), 'longrucky': lambda m: rq47(m, 'dmr'), 'qirq': qirq, 'fist': fist, 'at4': at4, 'm67': grenade, 'smoke': lambda m: grenade(m, 'smoke'), 'rgren': lambda m: grenade(m, 'rir'), 'binoc': binoc, 'dressing': kitbag}
+ALL = {'m4a1': m4a1, 'm14': m14, 'm249': m249, 'm9': pistol, 'supreme': lambda m: pistol(m, True), 'rq47': rq47, 'raqqat': lambda m: rq47(m, 'carbine'), 'longrucky': lambda m: rq47(m, 'dmr'), 'qirq': qirq, 'fist': fist, 'at4': at4, 'm67': grenade, 'smoke': lambda m: grenade(m, 'smoke'), 'rgren': lambda m: grenade(m, 'rir'), 'binoc': binoc, 'dressing': kitbag}

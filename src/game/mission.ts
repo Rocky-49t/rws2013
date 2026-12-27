@@ -27,7 +27,7 @@ export interface MissionDef {
   /** Nobody here speaks Ririqian, so the subtitles do not either. */ foreign?: boolean; team: Team; stages: { id: string; name: string; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
   /** Rifles offered before the mission, best fit first. Empty when the kit is fixed. */ kit: string[];
   /** Below 1 for missions that should go easy on people: fewer and less accurate enemies. */ ease?: number;
-  loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number; /** No say in what to bring. */ fixed?: boolean };
+  loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number; /** No say in what to bring. */ fixed?: boolean; /** Screwed onto everything that is handed out. */ att?: string[] };
 }
 export const mapAt = (d: MissionDef, stage: number) => d.map2 && stage >= d.map2.from ? d.map2.map : d.map;
 /** What the mission needs from the interface. Tests pass a silent one. */
@@ -57,7 +57,7 @@ export class Mission {
   player(x: number, z: number, yaw = 0, o: { mask?: number; y?: number } = {}) { const s = this.sim.man(this.def.team, x, z, { yaw, y: o.y, name: this.def.who }); if (o.mask !== undefined) s.mask = o.mask; const p = new PlayerC(this.sim, s); this.equip(p); return p; }
   /** Hands out the mission's weapons, or what the player picked instead. */
   private equip(p: Player) {
-    const L = this.def.loadout, k = this.kit, own = !!k && this.def.kit.length > 0; p.give(own && this.def.kit.includes(k.a) ? k.a : L.a, L.b, L.c); if (own && k.att && p.slots[0]) p.slots[0].att = [k.att]; p.frags = L.frags ?? 3; p.smokes = L.smokes ?? 2; if (!own || L.fixed) return;
+    const L = this.def.loadout, k = this.kit, own = !!k && this.def.kit.length > 0; p.give(own && this.def.kit.includes(k.a) ? k.a : L.a, L.b, L.c); if (own && k.att && p.slots[0]) p.slots[0].att = [k.att]; if (L.att) for (const g of p.slots) if (g && g.def.cls !== 'launcher') g.att = [...new Set([...g.att, ...L.att])]; p.frags = L.frags ?? 3; p.smokes = L.smokes ?? 2; if (!own || L.fixed) return;
     const g = PACKS.find(q => q.id === (k.pack ?? ''))?.give; if (!g) return; const [a, , c] = p.slots; if (g.mags && a) a.spare += a.def.cls === 'mg' ? a.def.mag : a.def.mag * g.mags; if (g.rockets && c) c.spare += g.rockets; p.frags += g.frags ?? 0; p.smokes += g.smokes ?? 0; p.dressings += g.dressings ?? 0;
   }
   /** A squadmate with a name. Anyone who died before the checkpoint stays dead. */

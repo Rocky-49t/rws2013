@@ -29,7 +29,7 @@ export class Watch {
   constructor(private m: Mission, private o: { label?: string; grace?: number; onLoud?: () => void; onNear?: () => void; onSave?: () => void } = {}) { this.off = m.sim.on(e => { if (e.t === 'die' && this.l.some(q => q.m.includes(e.s))) this.body.push({ x: e.s.x, y: e.s.y, z: e.s.z, t: m.time }); }); m.go(this.run()); }
   add(...q: Squad[]) { this.l.push(...q); for (const s of q) s.canBreak = false; return q[0]; }
   /** Wakes everyone up. */
-  raise() { if (this.loud) return; this.loud = this.ever = true; const p = this.m.p.s; for (const q of this.l) if (q.alive) { q.contact(p, p.x + (Math.random() - .5) * 14, p.y, p.z + (Math.random() - .5) * 14); for (const s of q.m) s.relax = false; } this.m.gauge = null; this.m.ui.note('You have been seen', 'bad'); this.o.onLoud?.(); }
+  raise() { if (this.loud) return; this.loud = this.ever = true; const p = this.m.p.s; /* Those who are close come looking; the rest wake up and stay at their posts. */ for (const q of this.l) if (q.alive) { const near = q.m.some(s => s.alive && dist2(s.x, s.z, p.x, p.z) < 75); if (near) q.contact(p, p.x + (Math.random() - .5) * 14, p.y, p.z + (Math.random() - .5) * 14); for (const s of q.m) { if (!s.surr) s.relax = false; if (s.anim === 'sit' || s.anim === 'type') s.anim = 'none'; if (!near) s.aware = Math.max(s.aware, .5); } } this.m.gauge = null; this.m.ui.note('You have been seen', 'bad'); this.o.onLoud?.(); }
   /** Back to sleep: for the next part of the night. */
   calm() { this.loud = false; this.fuse = -1; for (const q of this.l) { q.alert = 0; q.tgt = null; q.last = 99; for (const s of q.m) { s.aware = 0; s.tgt = null; s.seen = 99; } } }
   private *run(): Script {

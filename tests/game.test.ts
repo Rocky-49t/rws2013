@@ -10,6 +10,7 @@ describe('tables', () => {
   it('guns make sense', () => { for (const g of Object.values(GUNS)) { expect(g.name.length).toBeGreaterThan(1); expect(g.mag).toBeGreaterThan(0); expect(g.dmg).toBeGreaterThan(0); } });
   it('vehicles make sense', () => { for (const v of Object.values(VEHS)) { expect(v.hp).toBeGreaterThan(0); expect(v.name.length).toBeGreaterThan(1); } });
   it('difficulty rises', () => { for (let i = 1; i < DIFFS.length; i++) { expect(DIFFS[i].dmg).toBeGreaterThan(DIFFS[i - 1].dmg); expect(DIFFS[i].err).toBeLessThan(DIFFS[i - 1].err); } });
+  it('missions only hand out weapons that exist', () => { for (const d of Object.values(MISSIONS)) for (const g of [...d.kit, d.loadout?.a, d.loadout?.b, d.loadout?.c].filter(Boolean) as string[]) { expect(GUNS[g], `${d.id}: ${g}`).toBeTruthy(); expect(existsSync(`public/assets/art/gun_${g}.webp`), g).toBe(true); } });
   it('menus have their pictures', () => { for (const n of ['title_us', 'title_rir', ...Object.keys(MISSIONS)]) expect(existsSync(`public/assets/art/${n}.webp`), n).toBe(true); });
 });
 for (const def of Object.values(MISSIONS)) describe(def.title, () => {
