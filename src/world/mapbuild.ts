@@ -7,13 +7,13 @@ import { FLAGS_DEFAULT, propOf } from './props';
 import { quatToMat, type Solids } from './solids';
 
 export function expand(def: MapDef, hm: HeightMap) {
-  const p = new Placer((x, z) => hm.height(x, z), def.seed); def.place(p); const fixed = p.items.slice();
+  const p = new Placer((x, z) => hm.height(x, z), def.seed); p.roads = def.roads; def.place(p); const fixed = p.items.slice();
   // natural clutter, kept off roads and away from placed objects
   const occ = new Map<number, Placed[]>(), C = 24, K = (x: number, z: number) => (Math.floor(x / C) + 512) * 1024 + Math.floor(z / C) + 512; for (const i of fixed) { const r = Math.min(40, model(i.m).radius * i.s); for (let a = -Math.ceil(r / C); a <= Math.ceil(r / C); a++) for (let b = -Math.ceil(r / C); b <= Math.ceil(r / C); b++) { const k = K(i.x + a * C, i.z + b * C); (occ.get(k) ?? occ.set(k, []).get(k)!).push(i); } }
   for (const s of def.scatter ?? []) {
     const rng = new Rng(def.seed * 31 + s.m.length * 977 + s.per), area = def.size * def.size, n = Math.floor(area / s.per), r0 = model(s.m).radius;
     for (let k = 0; k < n; k++) {
-      const x = rng.range(-.5, .5) * def.size, z = rng.range(-.5, .5) * def.size, sc = rng.range(s.s?.[0] ?? .8, s.s?.[1] ?? 1.3), yaw = rng.range(0, 360), roll = rng.next(); if (noise2(x * .011 + s.m.length, z * .011) * .5 + .5 < (s.min ?? .35)) continue; if (hm.onRoad(x, z) || hm.slope(x, z) > (s.slope ?? .5)) continue;
+      const x = rng.range(-.5, .5) * def.size, z = rng.range(-.5, .5) * def.size, sc = rng.range(s.s?.[0] ?? .8, s.s?.[1] ?? 1.3), yaw = rng.range(0, 360), roll = rng.next(); if (noise2(x * .011 + s.m.length, z * .011) * .5 + .5 < (s.min ?? .35)) continue; if (hm.onRoad(x, z) || p.onWay(x, z) || hm.slope(x, z) > (s.slope ?? .5)) continue;
       const near = occ.get(K(x, z)); if (near?.some(i => Math.hypot(i.x - x, i.z - z) < Math.min(40, model(i.m).radius * i.s) * .9 + r0 * sc + (s.avoid ?? .5))) continue; p.put(s.m, x, z, yaw, { s: sc, dy: -.05 * r0 * sc, tint: [.88 + roll * .24, .9 + roll * .16, .9 + roll * .1] });
     }
   }

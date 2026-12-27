@@ -17,11 +17,14 @@ export interface CrowdPose { anim?: Anim; speed?: number; aimPitch?: number; aim
 /** Many people who share a few movements. */
 export class Mob { vx = 0; vz = 0; gone = false; paused = false; dx = 0; dz = 0; dirty = false; constructor(public model: string, public gun: string, public poses: CrowdPose[], public men: CrowdSpot[], /** Sound of each step. */ public step = '') { } pose(k: number, p: CrowdPose) { Object.assign(this.poses[k], p); this.dirty = true; } }
 export interface Spray { x: number; y: number; z: number; r: number; rate: number; kind: 'confetti' | 'fire' | 'smoke' | 'column'; s: number; t: number; on: boolean; id?: number }
+/** A flag that can be raised, lowered or taken away. */
+export interface Flag { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; to: number; gone: boolean }
 export class Scene {
-  acts: Act[] = []; mobs: Mob[] = []; sprays: Spray[] = []; constructor(private h: (x: number, z: number) => number) { }
+  acts: Act[] = []; mobs: Mob[] = []; sprays: Spray[] = []; flags: Flag[] = []; constructor(private h: (x: number, z: number) => number) { }
   act(model: string, x: number, z: number, yaw = 0, o: Partial<Pick<Act, 'gun' | 'mask' | 'tint' | 'anim' | 's' | 'relax'>> & { y?: number } = {}) { const a = new Act(model, o.gun ?? ''); a.at(x, o.y ?? this.h(x, z), z, yaw); if (o.mask !== undefined) a.mask = o.mask; if (o.tint) a.tint = o.tint; if (o.anim) a.anim = o.anim; if (o.s) a.s = o.s; if (o.relax !== undefined) a.relax = o.relax; this.acts.push(a); return a; }
   mob(model: string, gun: string, poses: CrowdPose[], men: CrowdSpot[], step = '') { const m = new Mob(model, gun, poses, men, step); this.mobs.push(m); return m; }
   spray(kind: Spray['kind'], x: number, y: number, z: number, o: Partial<Spray> = {}) { const s: Spray = { x, y, z, kind, r: 20, rate: 30, s: 1, t: 1e9, on: true, ...o }; this.sprays.push(s); return s; }
-  step(dt: number) { for (const a of this.acts) a.step(dt, this.h); for (const m of this.mobs) if (!m.paused) { m.dx += m.vx * dt; m.dz += m.vz * dt; } for (const s of this.sprays) if ((s.t -= dt) <= 0) s.on = false; this.acts = this.acts.filter(a => !a.gone); this.mobs = this.mobs.filter(a => !a.gone); this.sprays = this.sprays.filter(a => a.on); }
-  clear() { for (const a of this.acts) a.gone = true; for (const m of this.mobs) m.gone = true; for (const s of this.sprays) s.on = false; }
+  flag(img: string, x: number, y: number, z: number, yaw = 200, w = 3.6, h = 2.2) { const f: Flag = { img, x, y, z, yaw, w, h, to: y, gone: false }; this.flags.push(f); return f; }
+  step(dt: number) { for (const f of this.flags) f.y += clamp(f.to - f.y, -dt * 1.6, dt * 1.6); this.flags = this.flags.filter(f => !f.gone); for (const a of this.acts) a.step(dt, this.h); for (const m of this.mobs) if (!m.paused) { m.dx += m.vx * dt; m.dz += m.vz * dt; } for (const s of this.sprays) if ((s.t -= dt) <= 0) s.on = false; this.acts = this.acts.filter(a => !a.gone); this.mobs = this.mobs.filter(a => !a.gone); this.sprays = this.sprays.filter(a => a.on); }
+  clear() { for (const a of this.acts) a.gone = true; for (const m of this.mobs) m.gone = true; for (const s of this.sprays) s.on = false; for (const f of this.flags) f.gone = true; }
 }

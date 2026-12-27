@@ -1,5 +1,5 @@
 /** What a map file declares. The same description builds the terrain offline and places objects in the game. */
-import { Rng, RAD } from '../core/math';
+import { Rng, RAD, spline } from '../core/math';
 import type { GroundLook } from '../engine/terrain';
 import type { Look } from '../engine/gfx';
 
@@ -28,6 +28,9 @@ export function quat(yaw: number, pitch = 0, roll = 0): [number, number, number,
 export class Placer {
   items: Placed[] = []; signs: Sign[] = []; rng: Rng;
   constructor(public height: (x: number, z: number) => number, seed: number) { this.rng = new Rng(seed); }
+  private way: Set<number> | null = null; roads: Road[] = [];
+  /** Close to a road or track, where nothing may block the way. */
+  onWay(x: number, z: number) { const K = (a: number, b: number) => Math.round(a / 5) * 4096 + Math.round(b / 5); if (!this.way) { this.way = new Set(); for (const r of this.roads) { const n = Math.ceil((r.w / 2 + 1.5) / 5); for (const [a, b] of spline(r.pts, 4)) for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) this.way.add(K(a + i * 5, b + j * 5)); } } return this.way.has(K(x, z)); }
   put(m: string, x: number, z: number, yaw = 0, o: PutOpts = {}): Placed { const i: Placed = { m, x, y: o.y ?? this.height(x, z) + (o.dy ?? 0), z, q: quat(yaw, o.pitch, o.roll), s: o.s ?? 1, tint: o.tint, tag: o.tag, hp: o.hp }; this.items.push(i); return i; }
   /** Repeats a model along a line, facing across it. */
   line(m: string, a: P2, b: P2, step: number, o: PutOpts & { turn?: number; gap?: (t: number, x: number, z: number) => boolean } = {}) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step)), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) / RAD + (o.turn ?? 0); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (o.gap?.(t, x, z)) continue; this.put(m, x, z, yaw, o); } }

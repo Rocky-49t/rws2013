@@ -36,6 +36,8 @@ export class Signs {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('aS', new THREE.Float32BufferAttribute(a, 4)); g.setIndex(ix);
     this.mat = trackMaterial(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: qualityDefines(), uniforms: { ...U, uTex: { value: tex } }, side: THREE.DoubleSide })); this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 300; this.mesh.visible = ix.length > 0; gfx.add(this.mesh);
   }
+  /** Moves everything up or down, for a flag on its rope. */
+  lift(dy: number) { const p = this.mesh.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + dy); p.needsUpdate = true; }
   /** Hides signs attached to something that has been destroyed. */
   hide(x: number, y: number, z: number, r: number) { const p = this.mesh.geometry.attributes.position as THREE.BufferAttribute; let any = false; for (const s of this.ranges) if (s.b > s.a && Math.hypot(s.x - x, (s.y - y) * .5, s.z - z) < r) { for (let i = s.a; i < s.b; i++) p.setXYZ(i, 0, -9999, 0); s.b = s.a; any = true; } if (any) p.needsUpdate = true; }
   dispose() { this.gfx.remove(this.mesh); this.mesh.geometry.dispose(); untrackMaterial(this.mat); }
