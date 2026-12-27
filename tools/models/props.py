@@ -90,7 +90,7 @@ def pylon(m):
 def mast(m):
     for i in range(3): a = i * 2.094; m.tube([(.7 * math.cos(a), 0, .7 * math.sin(a)), (.3 * math.cos(a), 26, .3 * math.sin(a))], .05, RED if 0 else Mat('paint', '#b3392c', 0, 1, .6), 5, d=2)
     for k in range(20 if m.lod == 0 else 10): y = k * 26 / (20 if m.lod == 0 else 10); r = .7 - .4 * y / 26; m.tube([(r * math.cos(i * 2.094), y + (i % 2) * .6, r * math.sin(i * 2.094)) for i in range(4)], .025, WHT, 4, d=1)
-    [m.cyl((.5, y, 0), .6, .3, WHT, 'x', 18, d=2) for y in (18, 22)]; m.box((0, .3, 0), (3, .6, 3), CON, b=.05, seg=1); m.col((0, 2, 0), (1.4, 4, 1.4)); m.sock('flag', (0, 26, 0))
+    [m.cyl((.5, y, 0), .6, .3, WHT, 'x', 18, d=2) for y in (18, 22)]; m.box((0, .3, 0), (3, .6, 3), CON, b=.05, seg=1); m.col((0, 2, 0), (1.4, 4, 1.4)); m.col((0, 15, 0), (1.1, 22, 1.1)); m.col((.5, 20, 0), (1.2, 5.4, 1.2)); m.sock('flag', (0, 26, 0))
 def windsock(m): m.cyl((0, 3, 0), .05, 6, WHT, 'y', 8); [m.lathe([(.32 - .05 * i, i * .5), (.27 - .05 * i, (i + 1) * .5)], Mat('fabric', '#d9601e' if i % 2 == 0 else '#efe8d8', 0, 1, 0), (0, 5.8, 0), 'x', 12, r=(0, 20, -8)) for i in range(5)]; m.col((0, 2, 0), (.15, 4, .15))
 def shellround(m): m.lathe([(0, -.30), (.05, -.30), (.055, .05), (.05, .15), (0, .42)], Mat('steel', '#8a7a50', .8, 1, .4), (0, 0, 0), 'z', 12, r=(180, 0, 0)); [m.box((0, 0, .26), (.26, .008, .12), STL, r=(0, 0, a), b=0, d=1) for a in (0, 60, 120)]
 def rocketp(m): m.lathe([(0, -.4), (.03, -.4), (.035, .1), (.055, .16), (.055, .3), (0, .55)], OD, (0, 0, 0), 'z', 12, r=(180, 0, 0)); [m.box((0, 0, .36), (.3, .008, .12), STL, r=(0, 0, a), b=0, d=1) for a in (0, 90)]

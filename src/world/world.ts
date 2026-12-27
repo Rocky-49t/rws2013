@@ -7,7 +7,7 @@ import { addSolids, expand } from './mapbuild';
 import { propOf, type PropDef } from './props';
 import { quatToMat, Solids } from './solids';
 
-export interface Obj { id: number; p: Placed; def: PropDef; hp: number; solids: number[]; alive: boolean; burnt: boolean; burnT: number; /** Centre and size, for explosions. */ cx: number; cy: number; cz: number; r: number }
+export interface Obj { id: number; p: Placed; def: PropDef; hp: number; solids: number[]; alive: boolean; burnt: boolean; /** Turned into a ruin or rubble. Still an object, but no longer the thing it was. */ fell: boolean; burnT: number; /** Centre and size, for explosions. */ cx: number; cy: number; cz: number; r: number }
 export type WorldEvent = { t: 'break'; o: Obj; was: string; power: number } | { t: 'boom'; o: Obj; power: number } | { t: 'move'; o: Obj };
 export interface MapData { size: number; n: number; m: number; lo: number; hi: number; covers: number; lens: number[]; zones: Zone[] }
 
@@ -22,16 +22,18 @@ export class World {
     const M = h.m * h.m, sp = new Uint8Array(M * 4); for (let c = 0; c < 4; c++) for (let i = 0; i < M; i++) sp[i * 4 + c] = part[1][c * M + i]; w.hm = new HeightMap(h.size, n, h.m, hgt, part[2].slice(), sp); w.covers = new Float32Array(part[3].slice().buffer); w.navs = part.slice(4).map(p => p.slice()); w.zones = h.zones; w.solids.ground = w.hm;
     const pl = expand(def, w.hm); w.signs = pl.signs; for (const p of pl.items) w.add(p); return w;
   }
-  add(p: Placed): Obj { const o: Obj = { id: this.objs.length, p, def: propOf(p.m), hp: 0, solids: [], alive: true, burnt: false, burnT: 0, cx: 0, cy: 0, cz: 0, r: 1 }; o.hp = p.hp ?? o.def.hp; this.objs.push(o); this.place(o); const k = this.key(o.cx, o.cz); (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(o); return o; }
+  add(p: Placed): Obj { const o: Obj = { id: this.objs.length, p, def: propOf(p.m), hp: 0, solids: [], alive: true, burnt: false, fell: false, burnT: 0, cx: 0, cy: 0, cz: 0, r: 1 }; o.hp = p.hp ?? o.def.hp; this.objs.push(o); this.place(o); const k = this.key(o.cx, o.cz); (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(o); return o; }
   private key(x: number, z: number) { return (Math.floor(x / 32) + 512) * 1024 + Math.floor(z / 32) + 512; }
   private place(o: Obj) { const p = o.p, m = model(p.m), a = quatToMat(p.q), x = (m.min[0] + m.max[0]) / 2 * p.s, y = (m.min[1] + m.max[1]) / 2 * p.s, z = (m.min[2] + m.max[2]) / 2 * p.s; o.cx = p.x + a[0] * x + a[3] * y + a[6] * z; o.cy = p.y + a[1] * x + a[4] * y + a[7] * z; o.cz = p.z + a[2] * x + a[5] * y + a[8] * z; o.r = m.radius * p.s; o.solids = addSolids(this.solids, p, o.id); }
   near(x: number, z: number, r: number, f: (o: Obj) => void) { const R = r + 26; for (let a = Math.floor((x - R) / 32); a <= Math.floor((x + R) / 32); a++) for (let b = Math.floor((z - R) / 32); b <= Math.floor((z + R) / 32); b++) { const l = this.grid.get((a + 512) * 1024 + b + 512); if (l) for (const o of l) if (o.alive && Math.hypot(o.cx - x, o.cz - z) < r + o.r) f(o); } }
+  /** Objects with this tag that nobody has destroyed yet. */
+  standing(tag: string) { return this.objs.filter(o => o.p.tag === tag && o.alive && !o.burnt && !o.fell); }
   tagged(tag: string) { return this.objs.filter(o => o.p.tag === tag); }
   /** Applies damage and swaps in the ruin when an object gives way. */
   hurt(o: Obj, dmg: number, soft = false) { if (!o.alive || o.burnt || (soft && !o.def.soft)) return; o.hp -= dmg; if (o.hp <= 0) this.break(o, dmg); }
   break(o: Obj, power = 100) {
     if (!o.alive || o.burnt) return; const was = o.p.m, d = o.def; if (d.boom) this.booms.push({ t: d.fire && !d.soft ? .05 : .02 + this.rng.next() * .25, o });
-    if (d.into === 'burnt') { o.burnt = true; o.burnT = 1; } else { for (const i of o.solids) this.solids.drop(i); o.solids = []; if (d.into && this.has(d.into)) { o.p = { ...o.p, m: d.into }; if (/^rubble/.test(d.into)) { o.p.y = Math.min(o.p.y, this.hm.height(o.cx, o.cz)); o.p.x = o.cx; o.p.z = o.cz; o.p.s = Math.max(.5, Math.min(2.4, o.r / model(d.into).radius)); } const cx = o.cx, cz = o.cz; o.def = propOf(d.into); o.hp = o.def.hp; this.place(o); o.cx = cx; o.cz = cz; } else o.alive = false; }
+    if (d.into === 'burnt') { o.burnt = true; o.burnT = 1; } else { for (const i of o.solids) this.solids.drop(i); o.solids = []; if (d.into && this.has(d.into)) { o.p = { ...o.p, m: d.into }; if (/^rubble/.test(d.into)) { o.p.y = Math.min(o.p.y, this.hm.height(o.cx, o.cz)); o.p.x = o.cx; o.p.z = o.cz; o.p.s = Math.max(.5, Math.min(2.4, o.r / model(d.into).radius)); } const cx = o.cx, cz = o.cz; o.fell = true; o.def = propOf(d.into); o.hp = o.def.hp; this.place(o); o.cx = cx; o.cz = cz; } else o.alive = false; }
     this.events.push({ t: 'break', o, was, power });
   }
   private has(m: string) { try { model(m); return true; } catch { return false; } }
