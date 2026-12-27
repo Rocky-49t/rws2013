@@ -10,7 +10,7 @@ import { Item, type Batch } from '../engine/batch';
 import { clamp, rnd } from '../core/math';
 import { Mt, type Hit, type Solids } from '../world/solids';
 
-export const enum Sp { smoke0, smoke1, smoke2, smoke3, fire0, fire1, glow, streak, spray0, spray1, blood, star, side, ring, chip, haze }
+export const enum Sp { smoke0, smoke1, smoke2, smoke3, fire0, fire1, glow, streak, spray0, spray1, blood, star, side, ring, chip, haze, /** Drawn by the shader: a tumbling piece of paper. */ paper }
 export const enum Dc { concrete0, concrete1, metal, wood, glass, dirt, scorch0, scorch1, blood0, blood1, blood2, oil, track }
 type C3 = readonly [number, number, number];
 const PV = /* glsl */ `
@@ -19,15 +19,15 @@ ${COMMON}
 ${LIGHTING}
 attribute vec4 iA; attribute vec4 iB; attribute vec4 iC; attribute vec4 iD; varying vec2 vUv; varying vec4 vC; varying float vHeat, vZ; varying vec3 vSun, vAmb, vL; varying vec4 vFog; uniform vec4 uDust;
 /* iA: position, size · iB: velocity dir (streaks), rotation · iC: colour, alpha · iD: sprite, heat, stretch, lit */
-void main(){ vec3 wp = iA.xyz; vec4 ev = viewMatrix*vec4(wp, 1.); vec2 q = position.xy; float c = cos(iB.w), s = sin(iB.w); vec2 r = vec2(q.x*c - q.y*s, q.x*s + q.y*c); 
+void main(){ vec3 wp = iA.xyz; vec4 ev = viewMatrix*vec4(wp, 1.); vec2 q = position.xy; float pap = step(15.5, iD.x), tum = cos(iB.w*2.3 + iA.w*90.); q.y *= mix(1., .12 + .88*abs(tum), pap); q.x *= mix(1., .62, pap); float c = cos(iB.w), s = sin(iB.w); vec2 r = vec2(q.x*c - q.y*s, q.x*s + q.y*c); 
   if (iD.z > 0.) { vec3 v = mat3(viewMatrix)*iB.xyz; vec2 d = length(v.xy) > .001 ? normalize(v.xy) : vec2(0., 1.); r = vec2(-d.y, d.x)*q.x + d*q.y*(1. + iD.z*length(v.xy)/max(length(iB.xyz), .001)); }
-  ev.xy += r*iA.w; vec3 vd = normalize(wp - uCam); gl_Position = projectionMatrix*ev; vZ = -ev.z; vec2 cell = vec2(mod(iD.x + .5, 4.) - .5, floor((iD.x + .5)/4.)); vUv = (vec2(position.x*.5+.5, .5-position.y*.5) + floor(cell + .25))/4.; vC = iC; vHeat = iD.y;
+  ev.xy += r*iA.w; vec3 vd = normalize(wp - uCam); gl_Position = projectionMatrix*ev; vZ = -ev.z; vec2 cell = vec2(mod(iD.x + .5, 4.) - .5, floor((iD.x + .5)/4.)); vUv = (vec2(position.x*.5+.5, .5-position.y*.5) + floor(cell + .25))/4.; vC = iC; vHeat = iD.y; if (pap > .5) { vUv = vec2(3.); vC.rgb *= tum > 0. ? 1. : .55; }
   float sv = terrShade(wp).b; vSun = uSunCol*sv*iD.w; vAmb = (shAmbient(vec3(0,1,0))*.7 + shAmbient(-vd)*.3)*iD.w; vL = normalize(mat3(viewMatrix)*uSunDir); float cs = cos(-iB.w), sn = sin(-iB.w); vL.xy = vec2(vL.x*cs - vL.y*sn, vL.x*sn + vL.y*cs);
   for (int i = 0; i < NPL; i++) { if (i >= uPLN) break; vec3 L = uPLPos[i].xyz - wp; float d2 = dot(L, L), rr = uPLPos[i].w; if (d2 < rr*rr) { float w = 1.-d2/(rr*rr); vAmb += uPLCol[i]*w*w/(d2+3.)*.35*iD.w; } }
   float f = fogAmount(wp); vFog = vec4(fogColor(vd), f); }`;
 const PF = /* glsl */ `
 precision highp float; uniform sampler2D uTex, uDepth; uniform vec2 uNF, uPx; varying vec2 vUv; varying vec4 vC; varying float vHeat, vZ; varying vec3 vSun, vAmb, vL; varying vec4 vFog;
-void main(){ vec4 t = texture2D(uTex, vUv); float a = t.a*vC.a; if (a < .004) discard; float d = texture2D(uDepth, gl_FragCoord.xy*uPx).r; float z = uNF.x*uNF.y/(uNF.y - d*(uNF.y - uNF.x)); a *= clamp((z - vZ)/(.25 + vZ*.012) , 0., 1.)*clamp((vZ - .25)*1.6, 0., 1.); if (a < .004) discard;
+void main(){ vec4 t = texture2D(uTex, vUv); if (vUv.x > 2.) t = vec4(.5, .5, .6, 1.); float a = t.a*vC.a; if (a < .004) discard; float d = texture2D(uDepth, gl_FragCoord.xy*uPx).r; float z = uNF.x*uNF.y/(uNF.y - d*(uNF.y - uNF.x)); a *= clamp((z - vZ)/(.25 + vZ*.012) , 0., 1.)*clamp((vZ - .25)*1.6, 0., 1.); if (a < .004) discard;
   vec3 n = vec3(t.rg*2.-1., 0.); n.z = sqrt(max(.05, 1.-dot(n.xy, n.xy))); float l = dot(n, vL)*.5 + .5; vec3 c = vC.rgb*(.55 + t.b*.8)*(vSun*(l*l*.75 + .10 + pow(clamp(-vL.z, 0., 1.), 3.)*.5) + vAmb);
   float h = vHeat; vec3 em = vec3(0.); if (h > 0.) { float k = clamp(t.b*1.35 - (1.-h)*.85, 0., 1.4); em = vec3(1., .20 + k*.34, .03 + k*k*.16)*k*k*h*15.; c *= 1.-min(1., h*.6); }
   c = mix(c, vFog.rgb, vFog.a); gl_FragColor = vec4(c*a + em*a, a*(h > 1. ? 0. : 1.)); }`;

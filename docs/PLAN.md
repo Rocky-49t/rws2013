@@ -100,7 +100,7 @@ Playing as the Coalition, you hear Ririqian and only get translated subtitles wh
 
 ### Flags
 
-Ririqia, Sadisdi Arbaria and the US use the flags you supplied, redrawn as sharp vector art. Turkey, Egyept, Israel and other real flags come from an open flag library (MIT license, already confirmed to be reachable). I'll design flags for Tufflandia, Didystan, Peggleland and the rebel groups.
+Ririqia, Sadisdi Arbaria and the US use the flags you supplied, redrawn as sharp vector art. Turkey, Egyept, Israel and other real flags come from an open flag library (MIT license, already confirmed to be reachable). Tufflandia (plain gray), Didystan and Peggleland also follow the flags you supplied. Peggleland's unicorn is my own drawing, because the original resembled a character from a commercial game and this repository is public. I'll design the flags for the rebel groups.
 
 ---
 
@@ -407,13 +407,15 @@ Glorgnak, Zorpnik, Borkle, Shizzleflop and Floopnar are all words from the text 
 
 ### 10.1 How assets are made
 
-- **Weapons, vehicles, buildings and characters** are modelled in Blender by script, with bevels, baked detail and proper materials, then exported with several levels of detail. Blender is confirmed to run in this environment.
+- **Weapons, vehicles, buildings and characters** are modelled in Blender by script, with bevels, baked detail and proper materials, then packed into a small format of our own with three levels of detail. Blender is confirmed to run in this environment.
 - **Surfaces, skies, rocks and props** come from Poly Haven (free, public domain), confirmed to be reachable.
 - **Animation** combines keyframed clips with procedural aiming, foot placement, recoil and ragdolls.
 
 ### 10.2 Rendering features
 
 Physically based materials, cascaded sun shadows, ambient occlusion, image-based light from real skies, volumetric dust and sun shafts, soft particles, heat haze, decals, wet and sandy surface blending, terrain with blended materials, instanced vegetation and rubble, bloom, automatic exposure, film-style color grading per mission, and full smoke, fire, explosion and sandstorm effects.
+
+Textures stop at 1K on purpose. Every surface combines a tiling layer with detail computed on the graphics chip, so sharpness does not depend on huge files, and the whole game stays small enough for 4 GB machines.
 
 ### 10.3 Presets
 
@@ -423,7 +425,7 @@ These are targets. I can only check real frame rates with your help (section 15)
 |---|---|---|---|---|
 | Target | 30+ FPS at 768p | 60 FPS at 1080p | 60 FPS at 1080p–1440p | 60 FPS at 1440p+ |
 | Render scale | 60–80%, dynamic | 85–100%, dynamic | 100% | 100%+ |
-| Textures | 512 px | 1K | 2K | 2K, key items 4K |
+| Textures | 512 px | 1K | 1K | 1K |
 | Shadows | 1 small cascade | 2 cascades | 3 cascades | 4, soft |
 | Draw calls | under 250 | under 700 | under 1,500 | under 2,500 |
 | Triangles | under 350k | under 1.2M | under 3M | under 6M |
@@ -439,6 +441,7 @@ These are targets. I can only check real frame rates with your help (section 15)
 ## 11. Audio
 
 - **Voices:** generated ahead of time with Kokoro, an open-source speech model, then treated with radio, helmet and distance effects. I tested it here in both English and Ririqian. The model turned out to be available from a source this environment already allows, so **no extra site needs approval**. A test line came to about 3 KB per second, so 90 minutes of speech is about 17 MB.
+- **Effects** are all synthesized by script. The free sound library planned earlier refuses automated downloads, so nothing comes from it.
 - **Weapons and explosions:** layered per weapon, with separate near, far, indoor and outdoor tails. Sound arrives after light at a distance.
 - **Music:** an original adaptive score that follows the fight, and Ririqian anthems of increasing desperation. The choir sings the text on the flag.
 - **Mix:** voices always duck other sounds. Everything has subtitles, with speaker names and adjustable size.
@@ -487,9 +490,9 @@ Ctrl is deliberately unused, because Ctrl+W closes the browser tab.
 |---|---|---|
 | Language and build | TypeScript (strict), Vite | Fast, simple static output for GitHub Pages |
 | Rendering | Three.js on **WebGL 2** | Runs on every target machine, including the N150 |
-| Physics | Rapier (WebAssembly) | Characters, vehicles, ragdolls and debris in one system |
+| Physics | Written for this game | Characters, vehicles, ballistics, ragdolls and debris only need simple shapes. A general engine cost more memory and time than it saved, so Rapier was dropped |
 | Navigation | Recast, prebuilt per map | Reliable pathfinding without cost while loading |
-| Assets | glTF with compressed textures and geometry | Smaller downloads and, more importantly, less graphics memory |
+| Assets | Own packed model format, KTX2 textures | Smaller downloads and, more importantly, less graphics memory |
 | Saves | Browser storage, with export and import | No server needed |
 | Hosting | GitHub Actions to GitHub Pages | Publishes automatically from `main` |
 
@@ -497,17 +500,20 @@ Ctrl is deliberately unused, because Ctrl+W closes the browser tab.
 
 ```
 src/
-  engine/     loop, renderer, quality presets, streaming, input, audio
-  physics/    world, character controller, ballistics, vehicles, ragdolls
-  ai/         perception, squads, navigation, vehicle crews, battle director
-  game/       weapons, health, squad orders, support, destruction, scoring
-  world/      terrain, buildings, vegetation, weather, sky
-  campaign/   missions, dialogue, cutscenes, choices, interludes
-  ui/         HUD, Ministry HUD, menus, map, settings
-tools/        Blender builders, terrain, textures, voice and music generation
-public/       finished assets, by quality level
-tests/        logic tests, mission walkthroughs, screenshots
-docs/         this plan, credits
+  engine/     renderer, shaders, quality presets, models, instancing, benchmark
+  sim/        soldiers, squads, AI, ballistics, vehicles, support, player (no graphics)
+  world/      terrain, collision, buildings, destruction, navigation data
+  maps/       one file per map
+  missions/   missions, cast, squad shouts
+  game/       app, mission runner, saves, settings, scoring, cheats
+  view/       soldiers, vehicles, first-person weapons, particles, decals, signs
+  audio/      sound, music layers, voices
+  ui/         HUD, Ministry HUD, menus, minimap, settings
+tools/        Blender builders, maps, textures, skies, voices, sound and music
+public/       finished assets
+tests/        quick tests, a player that finishes missions by itself
+dev/          screenshots, films, menu art
+docs/         this plan
 ```
 
 **Principles**
@@ -581,16 +587,14 @@ You download one quality level, not all of them. The first playable mission shou
 
 ---
 
-## 17. Open items with defaults
+## 17. Settled since the first version
 
-None of these block Round 1. I'll use the default unless you say otherwise.
-
-1. **Controls.** You answered "No" to question 41. I read that as keyboard and mouse only.
-2. **Names.** All character, weapon and vehicle names are mine.
-3. **Flags for Tufflandia, Didystan and Peggleland.** I'll design them unless you already have some.
-4. **"National State" or "Supreme State".** Your flag decodes to *National State of Ririqia*, while the lore says *Supreme State*. I'll keep the flag exactly as drawn and make the mismatch a running joke: the flags were printed before the name change, and nobody has told Rucky.
-5. **Publishing.** At the end of Round 1 the work needs to reach `main`, and GitHub Pages must be switched to "GitHub Actions" once in the repository settings.
+1. **Controls.** Keyboard and mouse only.
+2. **Names.** Approved.
+3. **Flags for Tufflandia, Didystan and Peggleland.** Supplied.
+4. **"National State" and "Supreme State".** Both are used. Rucky renames the country himself, right after the invasion begins in May 2013, during R1. The flag still says *National State*, because the flags were printed first and nobody has told him.
+5. **Publishing.** The work needs to reach `main`, and GitHub Pages must be switched to "GitHub Actions" once in the repository settings.
 
 ## Credits and licenses
 
-Poly Haven (CC0), flag-icons (MIT), Kokoro speech model (Apache 2.0), Three.js (MIT), Rapier (Apache 2.0), Recast Navigation (MIT), and public elevation data with the attribution it requires. All of these will be listed on an in-game credits screen.
+Poly Haven (CC0), flag-icons (MIT), Kokoro speech model (Apache 2.0), Three.js (MIT), Recast Navigation (MIT), and public elevation data with the attribution it requires. All of these will be listed on an in-game credits screen.

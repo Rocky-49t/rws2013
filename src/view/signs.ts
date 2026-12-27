@@ -12,15 +12,15 @@ import { RAD } from '../core/math';
 
 const VERT = /* glsl */ `
 ${COMMON}
-uniform vec3 uWind; attribute vec4 aS; varying vec3 vW, vN; varying vec2 vUv; varying float vL;
-void main(){ vec3 p = position, n = normal; vL = aS.z;
+uniform vec3 uWind; attribute vec4 aS; varying vec3 vW, vN; varying vec2 vUv; varying float vL, vF;
+void main(){ vec3 p = position, n = normal; vL = aS.z; vF = aS.x;
   if (aS.x > 0.) { float a = aS.x, ph = uTime*5.2 - a*7. + aS.w*9.; float k = a*.20*aS.y; float s = sin(ph)*.7 + sin(ph*1.7 + 1.3)*.3; p += n*s*k; p.y -= a*a*aS.y*.07 + sin(ph*.6)*k*.12; vec3 along = vec3(n.z, 0., -n.x); n = normalize(n - along*cos(ph)*.9*(.3+a)); }
   vW = p; vN = n; vUv = uv; gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`;
 const FRAG = /* glsl */ `
 ${COMMON}
 ${LIGHTING}
-uniform sampler2D uTex; uniform vec4 uDust; varying vec3 vW, vN; varying vec2 vUv; varying float vL;
-void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 t = texture2D(uTex, vUv).rgb; Surf s; s.alb = t*t*.86; float d = uDust.a*.45*vnoise(vW.xy*2.+vW.z); s.alb = mix(s.alb, uDust.rgb, d*(1.-vL)); s.n = n; s.rough = .62; s.metal = 0.; s.ao = 1.; s.emis = vL > .5 ? t*t*2.4 : vec3(0); s.trans = .55*(1.-vL); 
+uniform sampler2D uTex; uniform vec4 uDust; varying vec3 vW, vN; varying vec2 vUv; varying float vL, vF;
+void main(){ vec3 n = normalize(vN); if (dot(n, uCam - vW) < 0.) { if (vF <= 0.) discard; n = -n; } vec3 t = texture2D(uTex, vUv).rgb; Surf s; s.alb = t*t*.86; float d = uDust.a*.45*vnoise(vW.xy*2.+vW.z); s.alb = mix(s.alb, uDust.rgb, d*(1.-vL)); s.n = n; s.rough = .62; s.metal = 0.; s.ao = 1.; s.emis = vL > .5 ? t*t*2.4 : vec3(0); s.trans = .55*(1.-vL); 
   vec3 c = shade(s, vW, n, distance(vW, uCam), terrShade(vW).b); gl_FragColor = vec4(applyFog(c, vW), 1.); }`;
 let atlas: Promise<THREE.Texture> | null = null, atlasLevel = -1;
 export function loadSigns(): Promise<THREE.Texture> { const hi = Q.level > 0 ? 1 : 0; if (!atlas || atlasLevel !== hi) { atlasLevel = hi; atlas = new THREE.TextureLoader().loadAsync(`${BASE}signs_${hi ? 'hi' : 'lo'}.webp`).then(t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = hi ? 8 : 2; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; return t; }); } return atlas; }

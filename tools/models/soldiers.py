@@ -150,7 +150,7 @@ def finish(m, extra=()):
     o['bi'] = np.concatenate([idx, part[:, None]], 1); o['wgt'] = np.concatenate([w8 / 255, np.zeros((n, 1))], 1)
     ap = {b: np.array(J[b]) for b in BONES}; m.nodes = [dict(n=b, p=-1 if PAR[b] is None else BONES.index(PAR[b]), t=[float(x) for x in (ap[b] - (ap[PAR[b]] if PAR[b] else 0))]) for b in BONES]; m.cols = []
 OCP = Mat('camo_ucp', '#ffffff', 0, 1, .1, tint=1); RCAM = Mat('camo_rir', '#ffffff', 0, 1, .1, tint=1); COY = Mat('fabric', '#8a7552', 0, 1, .25); TANB = Mat('fabric', '#a58b63', 0, .95, .2)
-for q in (OCP, RCAM): q.col = np.sqrt(np.array(LAY['camo_ucp' if q is OCP else 'camo_rir']['mean'])) * 1.0
+for q in (OCP, RCAM): q.col = np.sqrt(np.array(LAY['camo_ucp' if q is OCP else 'camo_rir']['mean'])) * (np.array([1.36, 1.22, 1.08]) if q is OCP else 1.0)
 def pouch(m, s=(.072, .125, .038), mat=COY, flap=True): m.box((0, 0, -s[2] / 2), s, mat, b=.008, seg=2); flap and (m.box((0, s[1] * .32, -s[2] / 2 - .003), (s[0] * 1.04, s[1] * .4, s[2] * 1.05), mat, b=.006, seg=2, d=1), m.box((0, s[1] * .1, -s[2] - .005), (.016, .02, .004), Mat('polymer', '#2e2a24', 0, 1, 0), b=.001, d=0))
 def us(m):
     begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300)); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#6a5e44', 0, 1, .2), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#c49370'); helmet(m, OCP, 'ach', T3(m, 900, 300, 110)); goggles(m, 3); vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.455)
@@ -200,6 +200,12 @@ def dress(m, mat, trim, medals=0, skin='#a87550', rucky=False):
     for sx in both(m): m.box((.145, 1.507, .012), (.115, .016, .072), Mat('fabric', trim, 0, .9, 0), r=(0, 0, -14), b=.006, d=1); m.box((.17, 1.51, .012), (.05, .012, .06), G, r=(0, 0, -14), b=.004, d=1); m.prism([(.012, .0), (.075, -.115), (.042, -.128), (.0, -.05)], .008, Mat('fabric', trim, 0, 1, 0), (.004, 1.50, -.118), axis='z', r=(-6, 0, 0), b=.002, d=1)
     for i in range(5):
         with on(m, 0, 1.36 - i * .078, .004): m.cyl((0, 0, -.004), .010, .006, G, 'z', 10, d=0)
+    if rucky:
+        GF = Mat('fabric', '#d9a638', .5, .55, .3)
+        for sx in both(m):
+            with m.at(.183, 1.508, .012, 0, 0, -20):
+                m.ball((.008, .004, 0), .052, G, 18, sc=(1.0, .26, 1.0), d=1); m.box((-.05, .002, 0), (.09, .012, .055), G, b=.005, d=1)
+                for i in range(15): a = math.radians(-105 + i * 15); m.tube([(.008 + .050 * math.cos(a), .004, .050 * math.sin(a)), (.008 + .058 * math.cos(a), -.012, .058 * math.sin(a)), (.008 + .058 * math.cos(a), -.045, .058 * math.sin(a))], .0058, GF, 5, d=1)
     m.lathe([(.166, .975), (.172, .98), (.172, 1.025), (.166, 1.03)], Mat('fabric', '#1a1410', 0, .4, .4), seg=24, d=1); m.box((0, 1.002, -.135), (.06, .05, .014), G, b=.004, d=1); m.tube([(-.13, 1.02, -.09), (-.03, 1.2, -.137), (.10, 1.40, -.105), (.135, 1.47, -.03)], .012, Mat('fabric', '#1a1410', 0, .4, .3), 6, d=1)
     cols = ['#a11d1d', '#1d3f8a', '#d9b13a', '#f0ead8', '#1f6b35', '#5a2a7a']
     for i in range(medals):
@@ -224,7 +230,8 @@ def rucky(m):
     def f(P):
         y = np.clip((1.46 - P[:, 1]) / 1.30, 0, 1); a = np.arctan2(P[:, 0], P[:, 2]); rx = .235 + .13 * y; rz = .165 + .20 * y; pl = .012 * np.cos(a * 13 + y * 1.5) * y; d = np.linalg.norm(P[:, [0, 2]] / np.stack([rx, rz], 1), axis=1) * .2 - .2 - pl; sh = np.abs(d) - .009; d2 = smax(sh, np.maximum(P[:, 1] - 1.47, .15 - P[:, 1]), .01); return smax(d2, -(P[:, 2] + .02 - .06 * y) + np.abs(P[:, 0]) * -.12, .012)
     V, F, N = mesh(f, (-.42, .1, -.2), (.42, 1.52, .45), .013, T3(m, 3200, 900, 220)); yy = V[:, 1]; vc = np.where((yy < .23)[:, None], hexc('#efe8d8'), hexc('#7d0d12')); m.add(V, F, RV, smooth=180, vn=N, vc=vc)
-    f = lambda P: smin(np.minimum(cap(P * [1, 1, 1], (-.17, 1.475, .02), (-.09, 1.50, -.10), .045, .035), cap(P, (.17, 1.475, .02), (.09, 1.50, -.10), .045, .035)), cap(P, (-.17, 1.475, .03), (.17, 1.475, .03), .05) + 0 * P[:, 0], .05) + .006 * n3(P * 70); V, F, N = mesh(f, (-.26, 1.40, -.17), (.26, 1.57, .12), .009, T3(m, 1200, 380, 90)); m.grp('collar', ['chest']); sp = n3(V * 26) > .55; m.add(V, F, Mat('fabric', '#efe8d8', 0, 1.1, 0), smooth=180, vn=N, vc=np.where(sp[:, None], hexc('#1c1816'), hexc('#efe8d8')))
+    ring = [(-.085, 1.345, -.150), (-.120, 1.43, -.115), (-.142, 1.495, -.02), (-.110, 1.535, .075), (0, 1.55, .115), (.110, 1.535, .075), (.142, 1.495, -.02), (.120, 1.43, -.115), (.085, 1.345, -.150)]
+    f = lambda P: np.minimum.reduce([cap(P, a, b, .040, .040) for a, b in zip(ring, ring[1:])]) + .007 * n3(P * 60) + .004 * n3(P * 130); V, F, N = mesh(f, (-.24, 1.28, -.22), (.24, 1.62, .19), .008, T3(m, 2200, 600, 120)); m.grp('collar', ['chest']); sp = n3(V * 26) > .55; m.add(V, F, Mat('fabric', '#efe8d8', 0, 1.1, 0), smooth=180, vn=N, vc=np.where(sp[:, None], hexc('#1c1816'), hexc('#efe8d8')))
     m.bake(); finish(m)
 def civ(m):
     begin(m); uniform(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), T3(m, 3000, 900, 260), 1.05, dish=True); boots(m, Mat('fabric', '#4a382a', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), '#a87550', hair='#1d1713', stash=True)
