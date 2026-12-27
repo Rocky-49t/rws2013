@@ -8,10 +8,11 @@ from layers import INDEX, TILE
 LAY = {l['name']: l for l in json.load(open(ROOT + '/src/engine/layers.json'))}
 def hexc(h): h = h.lstrip('#'); return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 class Mat:
-    def __init__(s, layer, color=None, metal=0, rough=1.0, wear=.6, tint=0, emis=0, trans=0, uv=1.0, rot=0, scroll=0):
+    def __init__(s, layer, color=None, metal=0, rough=1.0, wear=.6, tint=0, emis=0, trans=0, uv=1.0, rot=0, scroll=0, win=None):
         s.layer = INDEX[layer]; s.tile = TILE[layer] * uv; s.rot = rot
         base = np.sqrt(np.array(LAY[layer]['mean'])); s.col = base if color is None else (hexc(color) if isinstance(color, str) else np.array(color, float))
         s.metal = metal; s.rough = rough; s.wear = wear; s.flags = tint * 1 + emis * 2 + trans * 4 + scroll * 8
+        if win is not None: s.flags = tint | 6; s.wear = win  # a window that may be lit at night; `win` in 0..1 decides which ones
     def c(s, color=None, **k):
         import copy; m = copy.copy(s)
         if color is not None: m.col = hexc(color) if isinstance(color, str) else np.array(color, float)
@@ -194,7 +195,7 @@ class Model:
         # attributes per corner
         lay = np.array([m.layer for m in Fm]); tile = np.array([m.tile for m in Fm]); col = np.array([m.col for m in Fm]); met = np.array([m.metal for m in Fm]); rgh = np.array([m.rough for m in Fm]); wr = np.array([m.wear for m in Fm]); fl = np.array([m.flags for m in Fm]); rt = np.array([m.rot for m in Fm])
         piv = np.array(s.abspiv()); p = P[cv]; ax = np.abs(N).argmax(1)[cf]; u = np.where(ax == 0, p[:, 2], p[:, 0]); v = np.where(ax == 1, p[:, 2], p[:, 1]); sw_ = rt[cf] == 1; u, v = np.where(sw_, v, u), np.where(sw_, u, v); uv = np.stack([u, v], 1) / tile[cf][:, None]; ue = np.concatenate(UV)[cv]; uv = np.where(np.isnan(ue), uv, ue)
-        dat = np.stack([lay[cf] + 32 * (fl[cf] & 7), met[cf] * 255, np.clip(rgh[cf] * 128, 0, 255), np.clip((conv - .12) * 2.6, 0, 1) * wr[cf] * narrow[cf] * 255], 1).round().clip(0, 255).astype(np.uint8)
+        dat = np.stack([lay[cf] + 32 * (fl[cf] & 7), met[cf] * 255, np.clip(rgh[cf] * 128, 0, 255), np.where((fl[cf] & 6) == 6, wr[cf], np.clip((conv - .12) * 2.6, 0, 1) * wr[cf] * narrow[cf]) * 255], 1).round().clip(0, 255).astype(np.uint8)
         cc = np.where(VC[:, :1] >= 0, VC, col[cf]); c3 = (np.clip(cc, 0, 1) * 255).round().astype(np.uint8); tri = []; base = np.concatenate([[0], np.cumsum(ln)])
         for i, f in enumerate(Fv):
             if ok[i]:

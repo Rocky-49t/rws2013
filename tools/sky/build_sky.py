@@ -4,6 +4,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); OUT = 
 SKIES = {  # name: (file, ground albedo, sun irradiance relative to sky, sun colour)
     'morning': ('lonely_road_afternoon_puresky', (.40, .32, .23), 3.2, (1.0, .80, .58)),
     'golden':  ('qwantani_late_afternoon_puresky', (.44, .34, .23), 4.4, (1.0, .86, .66)),
+    'night':   ('kloppenheim_02_puresky', (.30, .30, .30), 1.5, (.74, .86, 1.0)),
+    'dusk':    ('qwantani_sunset_puresky', (.40, .32, .25), 2.2, (1.0, .62, .36)),
+    'gray':    ('overcast_soil_puresky', (.36, .33, .29), .9, (1.0, .97, .93)),
+    'dawn':    ('qwantani_sunrise_puresky', (.38, .33, .28), 1.8, (1.0, .74, .52)),
     'glory':   ('kloofendal_48d_partly_cloudy_puresky', (.42, .35, .26), 5.2, (1.0, .95, .86)),
 }
 def dirs(h, w):

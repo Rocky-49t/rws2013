@@ -14,6 +14,8 @@ export const U = {
   uShadow: { value: null as THREE.Texture | null }, uShadowMat: { value: Array.from({ length: 4 }, () => new THREE.Matrix4()) }, uShadowR: { value: new THREE.Vector4(20, 80, 250, 1 / 2048) }, uShadowTexel: { value: new THREE.Vector4() },
   uTerrShade: { value: white as THREE.Texture }, uTerrMap: { value: new THREE.Vector4(0, 0, 1, 1) },
   uPLPos: { value: v4s(8) }, uPLCol: { value: v3s(8) }, uPLN: { value: 0 },
+  /** Street light baked for night maps: colour, direction, and where the picture lies (x, z, 1/size, strength). */ uLampTex: { value: white as THREE.Texture }, uLampDir: { value: white as THREE.Texture }, uLampMap: { value: new THREE.Vector4(0, 0, 1, 0) }, /** Share of lit windows and their brightness. */ uNight: { value: new THREE.Vector4() },
+  /** The player's flashlight or headlights. */ uSpotPos: { value: new THREE.Vector4() }, uSpotDir: { value: new THREE.Vector4(0, 0, -1, .8) }, uSpotCol: { value: new THREE.Vector3() },
   uFogCol: { value: new THREE.Vector3(.6, .6, .6) }, uFogSun: { value: new THREE.Vector3(1, .9, .7) }, uFog: { value: new THREE.Vector4(.0004, .01, 0, 1) }, uStorm: { value: new THREE.Vector4() },
   uAlb: { value: null as THREE.Texture | null }, uNrm: { value: null as THREE.Texture | null },
   uDust: { value: new THREE.Vector4(.42, .33, .23, .4) }, uViewProj: { value: new THREE.Matrix4() },

@@ -144,10 +144,10 @@ def apt(m, w, d, fl, style, seed):
                 for f in range(fl): y = 4.2 + f * FH; ww = (.8, .95, .7, .55)[style]; hs.append((a + ww, y + (.95 if (i + f) % 3 or style == 3 else .15), a + b - ww, y + 2.45))
             put(L, z, s, hs)
     def px(L, z, s, hs):
-        if m.lod == 2: m.box((0, H / 2, z), (L, H, .4), wall, b=0); V = [(u, v, z + s * .23) for h in hs for u, v in ((h[0], h[1]), (h[2], h[1]), (h[2], h[3]), (h[0], h[3]))]; m.add(V, [tuple(i * 4 + k for k in ((0, 1, 2, 3) if s > 0 else (3, 2, 1, 0))) for i in range(len(hs))], GLS); return
+        if m.lod == 2: m.box((0, H / 2, z), (L, H, .4), wall, b=0); V = [(u, v, z + s * .23) for h in hs for u, v in ((h[0], h[1]), (h[2], h[1]), (h[2], h[3]), (h[0], h[3]))]; [m.add(V[i * 4:i * 4 + 4], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], Mat('flat', '#26323a', .5, .10, win=float(rng.random()))) for i in range(len(hs))]; return
         wx(m, -L / 2, L / 2, z, 0, H, .4, wall, DRK, hs, s > 0, cell=3.3, col=False)
         for k, h in enumerate(hs):
-            c = (h[0] + h[2]) / 2; gl = GLS if (k * 5 + seed) % 7 else WOD; m.box((c, (h[1] + h[3]) / 2, z - s * .10), (h[2] - h[0], h[3] - h[1], .04), gl if h[1] > 1 else (COR if (k + seed) % 3 else GLS), b=0)
+            c = (h[0] + h[2]) / 2; gl = Mat('flat', '#26323a', .5, .10, win=float(rng.random())) if (k * 5 + seed) % 7 else WOD; m.box((c, (h[1] + h[3]) / 2, z - s * .10), (h[2] - h[0], h[3] - h[1], .04), gl if h[1] > 1 else (COR if (k + seed) % 3 else GLS), b=0)
             if h[1] > 1:
                 m.box((c, (h[1] + h[3]) / 2, z), (.06, h[3] - h[1], .1), WHT, b=0, d=0); m.box((c, h[1] - .06, z + s * .24), (h[2] - h[0] + .3, .1, .2), CON, b=.01, seg=1, d=1)
                 if (h[1] - 4.2) % FH < .3: m.box((c, h[1] - .14, z + s * .75), (h[2] - h[0] + .8, .16, 1.2), CON, b=.02, seg=1, d=1); m.box((c, h[1] + .45, z + s * 1.3), (h[2] - h[0] + .8, .95, .07), wall if style != 0 else STL, b=.01, seg=1, d=1) if style != 0 else [m.box((c + x, h[1] + .4, z + s * 1.3), (.035, .95, .035), STL, b=0, d=0) for x in np.linspace(-(h[2] - h[0]) / 2 - .35, (h[2] - h[0]) / 2 + .35, 9)] + [m.box((c, h[1] + .88, z + s * 1.3), (h[2] - h[0] + .8, .05, .06), STL, b=0, d=1)]
@@ -155,10 +155,10 @@ def apt(m, w, d, fl, style, seed):
             elif (k + seed) % 2: m.box((c, 3.35, z + s * .7), (h[2] - h[0] + .3, .05, 1.2), Mat('fabric', ['#8a2a22', '#2f5a4a', '#a8823a', '#3a4a6a'][(k + seed) % 4], 0, 1, 0), r=(s * 16, 0, 0), b=0, d=1)
     def pz(L, x, s, hs):
         hs = [h for h in hs if h[1] > 1]
-        if m.lod == 2: m.box((x, H / 2, 0), (.4, H, L - .4), wall, b=0); V = [(x + s * .23, v, u) for h in hs for u, v in ((h[0], h[1]), (h[2], h[1]), (h[2], h[3]), (h[0], h[3]))]; m.add(V, [tuple(i * 4 + k for k in ((3, 2, 1, 0) if s > 0 else (0, 1, 2, 3))) for i in range(len(hs))], GLS); return
+        if m.lod == 2: m.box((x, H / 2, 0), (.4, H, L - .4), wall, b=0); V = [(x + s * .23, v, u) for h in hs for u, v in ((h[0], h[1]), (h[2], h[1]), (h[2], h[3]), (h[0], h[3]))]; [m.add(V[i * 4:i * 4 + 4], [(3, 2, 1, 0) if s > 0 else (0, 1, 2, 3)], Mat('flat', '#26323a', .5, .10, win=float(rng.random()))) for i in range(len(hs))]; return
         wz(m, -L / 2 + .2, L / 2 - .2, x, 0, H, .4, wall, DRK, [h for h in hs if h[1] > 1], s > 0, cell=3.3, col=False)
         for h in hs:
-            if h[1] > 1: m.box((x - s * .10, (h[1] + h[3]) / 2, (h[0] + h[2]) / 2), (.04, h[3] - h[1], h[2] - h[0]), GLS, b=0); m.box((x + s * .22, h[1] - .06, (h[0] + h[2]) / 2), (.2, .1, h[2] - h[0] + .3), CON, b=.01, seg=1, d=1)
+            if h[1] > 1: m.box((x - s * .10, (h[1] + h[3]) / 2, (h[0] + h[2]) / 2), (.04, h[3] - h[1], h[2] - h[0]), Mat('flat', '#26323a', .5, .10, win=float(rng.random())), b=0); m.box((x + s * .22, h[1] - .06, (h[0] + h[2]) / 2), (.2, .1, h[2] - h[0] + .3), CON, b=.01, seg=1, d=1)
     side(w, n, bw, px, ((-d / 2, -1), (d / 2, 1))); side(d, nd, bd, pz, ((-w / 2, -1), (w / 2, 1)))
     for y in [4.0] + [4.2 + FH * f for f in range(1, fl)] if style in (1, 3) else [4.0]: m.box((0, y, 0), (w + .5, .28, d + .5), CON if style != 1 else STN, b=.04, seg=1, d=1)
     m.box((0, H + .1, 0), (w + .7, .4, d + .7), CON, b=.04, seg=1); parapet(m, -w / 2, -d / 2, w / 2, d / 2, H + .3, .9, .25, wall); m.box((w * .2, H + 1.5, d * .15), (3.4, 2.6, 3.4), wall, b=.03, seg=1); [tank(m, (rng.uniform(-w, w) * .38, H + .3, rng.uniform(-d, d) * .36)) for _ in range(4)]

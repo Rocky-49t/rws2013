@@ -16,6 +16,7 @@ uniform sampler2D uTerrShade; uniform vec4 uTerrMap;
 uniform vec4 uPLPos[NPL]; uniform vec3 uPLCol[NPL]; uniform int uPLN;
 uniform vec3 uFogCol, uFogSun; uniform vec4 uFog;
 uniform vec4 uStorm;
+uniform sampler2D uLampTex, uLampDir; uniform vec4 uLampMap, uNight; uniform vec4 uSpotPos, uSpotDir; uniform vec3 uSpotCol;
 
 vec3 shAmbient(vec3 n){ return max(vec3(0), uSH[0]*.282095 + .488603*(uSH[1]*n.y + uSH[2]*n.z + uSH[3]*n.x) + 1.092548*(uSH[4]*n.x*n.y + uSH[5]*n.y*n.z + uSH[7]*n.x*n.z) + uSH[6]*.315392*(3.*n.z*n.z-1.) + uSH[8]*.546274*(n.x*n.x-n.y*n.y)); }
 vec2 octUV(vec3 d){ d /= abs(d.x)+abs(d.y)+abs(d.z); vec2 o = d.y >= 0. ? d.xz : (1.-abs(d.zx))*vec2(d.x>=0.?1.:-1., d.z>=0.?1.:-1.); return o*.5+.5; }
@@ -76,6 +77,12 @@ vec3 shade(Surf s, vec3 wp, vec3 gn, float dist, float sunVis){
     float inv = inversesqrt(d2 + .01); L *= inv; float w = sat(1. - d2*d2/(rr*rr*rr*rr)); float att = w*w/(d2+.6); float l = sat(dot(n, L)*.85+.15);
     vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.08)) * .25; col += uPLCol[i]*att*l*(dif + f0*min(sp, 8.));
   }
+  if (uLampMap.w > 0.) { vec2 lu = (wp.xz - uLampMap.xy) * uLampMap.z;
+    if (lu.x > 0. && lu.y > 0. && lu.x < 1. && lu.y < 1.) { vec3 lc = texture2D(uLampTex, lu).rgb;
+      if (lc.r + lc.g + lc.b > .002) { vec4 ld = texture2D(uLampDir, lu); vec3 L = vec3(ld.x, ld.y - wp.y, ld.z); float d2 = dot(L, L); L *= inversesqrt(d2 + .01); float at = min((ld.w + 1.) / (d2 + 1.), 5.); float l = sat(dot(n, L)*.82+.18);
+        vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.1)) * .25; col += lc * at * uLampMap.w * (l * (dif + f0*min(sp, 6.)) + dif * s.ao * .10); } } }
+  if (uSpotPos.w > 0.) { vec3 L = uSpotPos.xyz - wp; float d2 = dot(L, L); if (d2 < uSpotPos.w * uSpotPos.w) { float inv = inversesqrt(d2 + .001); L *= inv; float c = dot(-L, uSpotDir.xyz); float cone = smoothstep(uSpotDir.w, mix(uSpotDir.w, 1., .55), c); float w = sat(1. - d2/(uSpotPos.w*uSpotPos.w));
+    if (cone > 0.) { vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.08)) * .25; col += uSpotCol * cone * w * w / (d2 * .35 + 2.) * sat(dot(n, L)*.9+.1) * (dif + f0*min(sp, 8.)); } } }
   return col + s.emis;
 }
 vec3 fogColor(vec3 dir){ float m = sat(dot(dir, uSunDir)); return mix(uFogCol, uFogSun, pow(m, 6.)*.75 + pow(m, 2.)*.18); }

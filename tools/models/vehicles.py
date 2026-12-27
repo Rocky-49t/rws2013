@@ -304,5 +304,23 @@ def sedan(m):
     for i, z in enumerate((-1.38, 1.35)):
         for s, sx in (('L', -1), ('R', 1)): wheel(m, f'w{s}{i}', sx * .76, .32, z, .32, .22, STL, lug=False)
     m.box((0, .62, -2.27), (.9, .12, .03), GRIL, b=0, d=1); m.col((0, .75, 0), (1.75, .75, 4.5)); m.col((0, 1.2, .3), (1.5, .5, 2.2))
-ALL = {'m1a2': m1a2, 'rucky1': rucky1, 'supremetank': lambda m: rucky1(m, True), 'qarraq': qarraq, 'raqqan': ifv, 'bradley': lambda m: ifv(m, True), 'humvee': humvee, 'qirriq': pickup, 'pickup': lambda m: pickup(m, False), 'rtruck': lambda m: truck(m, 'covered'), 'ustruck': lambda m: truck(m, 'cargo', True), 'fueltruck': lambda m: truck(m, 'fuel', True), 'zorpnik': lambda m: truck(m, 'rocket'), 'borkle': borkle, 'tel': tel, 'a10': a10, 'jet': jet, 'shizzle': shizzle, 'c17': c17, 'c17ramp': c17ramp, 'sedan': sedan}
-PACKS = {'armor': ['m1a2', 'rucky1', 'supremetank', 'qarraq', 'raqqan', 'bradley', 'borkle'], 'wheeled': ['humvee', 'qirriq', 'pickup', 'rtruck', 'ustruck', 'fueltruck', 'zorpnik', 'sedan'], 'air': ['a10', 'jet', 'shizzle', 'c17', 'c17ramp', 'tel']}
+def fahd(m):
+    """Eight wheels, a boat-shaped hull and room for ten people."""
+    A = TAN; m.smooth = 34; L = 3.5; W = 1.42; H = 2.25
+    m.prism([(-L, 1.18), (-L + .5, .62), (L - .25, .62), (L, 1.0), (L - .25, H), (-1.9, H), (-L + .25, 1.42)], W * 1.5, A, b=.03, seg=1)
+    for sx in both(m):
+        m.prism([(-L + .1, 1.22), (-1.9, H), (L - .28, H), (L, 1.1), (L - .1, 1.02), (-L + .2, 1.05)], W * .26, A, (W * .84, 0, 0), b=.03, seg=1); m.box((W * .80, 1.36, -L + .30), (.24, .16, .08), LAMP, b=.02, d=1); m.box((W * .8, 1.35, L - .04), (.16, .22, .05), RLMP, b=.02, d=1)
+        for z in (-.6, .35, 1.3): m.box((W * .98, 1.88, z), (.05, .22, .36), GLS, b=.01, d=1); m.cyl((W * .985, 1.62, z), .07, .05, STL, 'x', 12, d=1)
+        m.box((W * .985, 1.55, -1.45), (.04, .95, .72), A, b=.03, d=1); m.box((.34, 1.86, -2.62), (.58, .34, .04), GLS, r=(-52, 0, 0), b=.01); m.box((W * 1.0, 1.98, 2.4), (.12, .32, .9), RG, b=.04, d=1)
+        for i, z in enumerate((-2.42, -1.02, .92, 2.32)): m.box((W * .93, 1.12, z), (.30, .10, 1.12), A, b=.03, d=1)
+    for i, z in enumerate((-2.42, -1.02, .92, 2.32)):
+        for s, sx in (('L', -1), ('R', 1)): wheel(m, f'w{s}{i}', sx * 1.22, .54, z, .54, .34, A)
+    m.box((0, 1.5, L + .0), (1.5, 1.1, .08), A, b=.03, d=1); m.prism([(-1.15, 0), (1.15, 0), (1.0, .45), (-1.0, .45)], .02, WHT, (0, 1.02, -L + .02), 'z', b=0, d=0) if False else None; star(m, (W * 1.01, 1.45, .9), .18, WHT, 'z', (0, -90, 0)) if False else None
+    [hatch(m, (x, H + .01, 1.5), .3, A) for x in (-.6, .6)]; ant(m, (.95, H, 2.9), 2.4); ant(m, (-.95, H, 2.9), 2.4); m.box((0, 2.27, -1.75), (1.5, .06, .5), GRIL, b=0, d=1); m.cyl((0, 1.2, L + .15), .5, .26, TYRE, 'z', 22, b=.05, d=1)
+    m.node('turret', (0, H, -.2)); m.pipe((0, H + .05, -.2), .56, .44, .10, A, 'y', 28)
+    for a, w in ((0, .62), (48, .50), (-48, .50), (100, .62), (-100, .62), (180, .7)): t = math.radians(a); m.box((math.sin(t) * .56, H + .30, -.2 - math.cos(t) * .56), (w, .5 if abs(a) > 20 else .42, .03), A, r=(0, -a, 0), b=.008)
+    m.sock('cmdr', (0, H + .82, .4)); m.sock('hatch', (0, H - .1, -.16)); m.node('gun', (0, H + .54, -.58), 'turret'); m.nodes[-1]['t'] = [0, .54, -.38]
+    with m.at(0, H + .54, -.58): m.cyl((0, -.18, .05), .04, .28, STL, 'y', 10, d=1); hmg(m, 0, 0)
+    m.sock('muzzle', (0, H + .54, -1.75)); m.sock('mgmuzzle', (0, H + .54, -1.75)); m.col((0, 1.45, 0), (W * 2, 1.6, L * 2)); m.col((0, H + .3, -.2), (1.2, .6, 1.2))
+ALL = {'fahd': fahd, 'm1a2': m1a2, 'rucky1': rucky1, 'supremetank': lambda m: rucky1(m, True), 'qarraq': qarraq, 'raqqan': ifv, 'bradley': lambda m: ifv(m, True), 'humvee': humvee, 'qirriq': pickup, 'pickup': lambda m: pickup(m, False), 'rtruck': lambda m: truck(m, 'covered'), 'ustruck': lambda m: truck(m, 'cargo', True), 'fueltruck': lambda m: truck(m, 'fuel', True), 'zorpnik': lambda m: truck(m, 'rocket'), 'borkle': borkle, 'tel': tel, 'a10': a10, 'jet': jet, 'shizzle': shizzle, 'c17': c17, 'c17ramp': c17ramp, 'sedan': sedan}
+PACKS = {'armor': ['m1a2', 'rucky1', 'supremetank', 'qarraq', 'raqqan', 'bradley', 'borkle'], 'wheeled': ['humvee', 'qirriq', 'pickup', 'rtruck', 'ustruck', 'fueltruck', 'zorpnik', 'sedan'], 'fahd': ['fahd'], 'air': ['a10', 'jet', 'shizzle', 'c17', 'c17ramp', 'tel']}

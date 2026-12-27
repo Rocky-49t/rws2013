@@ -239,5 +239,46 @@ def civ(m):
     def f(P): d = ell(P, (0, 1.70, .012), (.098, .098, .112)); d = smin(d, smax(cap(P, (0, 1.64, .05), (0, 1.42, .07), .10, .15), -(P[:, 2] - .0), .02), .03); i = ell(P, (0, 1.69, .01), (.088, .092, .10)); return smax(d + .004 * n3(P * np.array([24, 9, 24])), -i, .004)
     V, F, N = mesh(f, (-.2, 1.30, -.14), (.2, 1.82, .24), .0105, T3(m, 900, 300, 90)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('burlap', '#f3efe6', 0, 1, 0, uv=.35), smooth=180, vn=N); m.lathe([(.098, -.008), (.104, 0), (.098, .008)], Mat('fabric', '#191614', 0, 1, 0), (0, 1.742, .010), seg=22, r=(-8, 0, 0), d=1)
     m.bake(); finish(m)
-ALL = {'us': us, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ}
-PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ']}
+def split(m, V, F, N, f, mats):
+    """Dresses one body in several materials; `f` maps face centres to an index."""
+    F = np.asarray(F); c = V[F].mean(1); k = f(c)
+    for i, q in enumerate(mats):
+        s = F[k == i]
+        if len(s): u, inv = np.unique(s, return_inverse=True); m.add(V[u], inv.reshape(s.shape), q, smooth=180, vn=N[u])
+WHT = Mat('paint', '#e8e4da', 0, .6, .2)
+SKIN = lambda c='#c49370': Mat('skin', c, 0, 1, .1)
+def western(m, shirt, legs, skin, hair, sleeve=True, long=False, beard=0, girl=False):
+    begin(m); uniform_split(m, shirt, legs, SKIN(skin), T3(m, 3200, 950, 260), sleeve); boots(m, Mat('fabric', '#3a3430', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, SKIN(skin), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), skin, hair=hair, beard=beard)
+    if long:
+        def f(P): d = ell(P, (0, 1.70, .02), (.098, .10, .112)); d = smin(d, cap(P, (0, 1.68, .075), (0, 1.40, .085), .072, .062), .03); i = smin(ell(P, (0, 1.665, -.035), (.079, .115, .10)), cap(P, (0, 1.62, -.02), (0, 1.40, .0), .065, .085), .02); return smax(d + .003 * n3(P * np.array([40, 6, 40])), -i, .006)
+        V, F, N = mesh(f, (-.2, 1.28, -.14), (.2, 1.84, .2), .0105, T3(m, 700, 240, 70)); m.grp('hairl', ['head', 'neck'], 1); m.add(V, F, Mat('fabric', hair, 0, .8, 0, uv=2), smooth=180, vn=N)
+    m.bake(); finish(m)
+def uniform_split(m, shirt, legs, skin, tris, sleeve):
+    q = []; o = m.add; m.add = lambda V, F, mat, smooth=180, vn=None: q.append((np.asarray(V), F, np.asarray(vn))); uniform(m, shirt, tris, 1.0); m.add = o; V, F, N = q[0]
+    el, wr = np.array(J['foreL']), np.array(J['handL'])
+    def f(c): a = np.abs(c[:, 0]) > .20; e = np.linalg.norm(np.abs(c) * [1, 1, 0] - np.abs(wr) * [1, 1, 0], axis=1) < np.linalg.norm((el - wr) * [1, 1, 0]) * .93; k = np.where(c[:, 1] < .93, 1, 0); return np.where((c[:, 1] > .7) & a & e & (not sleeve), 2, np.where(a & (c[:, 1] > .7), 0, k))
+    split(m, V, F, N, f, [shirt, legs, skin])
+def man_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#39455a', 0, 1, .2), '#8a5a3e', '#17120f', False)
+def woman_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#4a5a7a', 0, 1, .2), '#c79a78', '#3a241a', False, True)
+def woman(m):
+    A = Mat('fabric', '#ffffff', 0, 1, 0, tint=1); begin(m); uniform(m, A, T3(m, 3000, 900, 260), 1.12, dish=True); boots(m, Mat('fabric', '#2a2422', 0, .8, .2), T3(m, 300, 120, 40)); hands(m, SKIN('#b98560'), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), '#b98560', hair='#1d1713')
+    def f(P): d = ell(P, (0, 1.695, .016), (.100, .106, .116)); d = smin(d, cap(P, (0, 1.62, .02), (0, 1.46, .02), .098, .145), .04); d = smin(d, smax(ell(P, (0, 1.40, .004), (.198, .16, .142)), 1.25 - P[:, 1], .02), .05); i = smin(ell(P, (0, 1.665, -.05), (.066, .094, .10)), ell(P, (0, 1.68, .01), (.086, .09, .10)), .01); return smax(d + .005 * n3(P * np.array([22, 9, 22])), -i, .005)
+    V, F, N = mesh(f, (-.26, 1.22, -.2), (.26, 1.84, .24), .0115, T3(m, 1200, 400, 110)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('fabric', '#d9d2c6', 0, 1, 0, uv=.6), smooth=180, vn=N); m.bake(); finish(m)
+def fireman(m):
+    T = Mat('fabric', '#a08556', 0, 1, .2); Y = Mat('paint', '#d8e04a', 0, .6, 0); S = Mat('paint', '#c9ced2', .3, .4, 0); begin(m); uniform(m, T, T3(m, 3400, 1000, 280), 1.16); boots(m, Mat('polymer', '#211f1d', 0, .8, .3), T3(m, 600, 200, 60)); hands(m, Mat('fabric', '#5a4a34', 0, 1, .2), T3(m, 1200, 220, 50)); head(m, T3(m, 2400, 600, 130), '#c49370', hair='#4a3624', stash=True)
+    m.grp('bands', ['hips', 'spine', 'chest'])
+    for y, a, b in ((1.00, .186, .139), (1.27, .196, .140)):
+        for w, q in ((.030, Y), (.012, S)): m.poly([(math.sin(t) * a * (1 + .02 * (q is S)), y + h, -math.cos(t) * b * (1 + .03 * (q is S)) + .008) for t in np.linspace(0, 6.283, 25)[:-1] for h in (-w, w)], [(2 * i, 2 * i + 1, (2 * i + 3) % 48, (2 * i + 2) % 48) for i in range(24)], q)
+    m.grp('helm', ['head'], 1); K = Mat('paint', '#b01f1c', 0, .5, .4); m.lathe([(0, .125), (.06, .118), (.105, .075), (.122, .01), (.168, -.008), (.172, -.016), (.118, -.012), (.110, .0)], K, (0, 1.735, .012), seg=26, r=(-6, 0, 0)); m.box((0, 1.79, -.118), (.075, .085, .012), WHT, r=(-22, 0, 0), b=.004, d=1); [m.box((0, 1.85 - abs(z) * .25, .01 + z), (.012, .03, .06), K, b=.003, d=1) for z in (-.08, -.03, .03, .08)]; m.bake(); finish(m)
+def tuff(m):
+    """Advisor from Tufflandia. Everything they own is the same gray."""
+    G = Mat('fabric', '#3a4144', 0, .7, 0); D = Mat('polymer', '#252c2e', .1, .5, .1); E = Mat('flat', '#8fd8e8', 0, .3, 0, emis=1); begin(m); uniform(m, G, T3(m, 3600, 1100, 300), .98); boots(m, D, T3(m, 700, 220, 70)); hands(m, D, T3(m, 1400, 260, 60)); m.grp('helm', ['head', 'neck'], 1)
+    def f(P): d = ell(P, (0, 1.67, -.012), (.108, .138, .126)); d = smin(d, rbox(P, (0, 1.60, -.05), (.06, .055, .075), .03), .04); return smin(d, cap(P, (0, 1.56, .02), (0, 1.48, .02), .07, .082), .03)
+    V, F, N = mesh(f, (-.16, 1.4, -.2), (.16, 1.86, .18), .009, T3(m, 1500, 420, 110)); split(m, V, F, N, lambda c: ((np.abs(c[:, 1] - 1.675) < .022 + .03 * np.clip(.07 - np.abs(c[:, 0]), 0, 1)) & (c[:, 2] < -.06)).astype(int), [D, Mat('flat', '#0c1114', .9, .05, 0)]); m.box((.085, 1.74, -.05), (.012, .03, .06), E, b=.003, d=1); vestmesh(m, D, T3(m, 1100, 380, 110), 1.03, 1.46)
+    m.grp('gear', ['chest', 'spine']); m.box((0, 1.27, -.165), (.13, .07, .02), D, b=.008, seg=2); m.box((0, 1.27, -.177), (.09, .008, .004), E, b=0, d=1); m.box((0, 1.24, .20), (.27, .36, .10), D, b=.04, seg=3); [m.box((x, 1.24, .252), (.012, .24, .006), E, b=0, d=1) for x in (-.07, .07)]
+    m.grp('exo', LEGS + ARMS, 5)
+    for sd in 'LR':
+        s = -1 if J['thigh' + sd][0] < 0 else 1; h, k, n = jv('thigh' + sd), jv('shin' + sd), jv('foot' + sd); m.tube([(h[0] + s * .115, h[1] - .02, h[2]), (k[0] + s * .09, k[1], k[2]), (n[0] + s * .08, n[1] + .05, n[2])], .013, D, 7, d=1); [m.cyl((p[0] + s * o, p[1], p[2]), .036, .03, D, 'x', 14, d=1) for p, o in ((h, .11), (k, .09), (n + (0, .06, 0), .08))]
+    m.bake(); finish(m)
+ALL = {'us': us, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff']}

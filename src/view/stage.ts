@@ -6,6 +6,7 @@ import { model } from '../engine/models';
 import type { Ev, Sim } from '../sim/sim';
 import type { Shot } from '../sim/shots';
 import { Mt } from '../world/solids';
+import { U } from '../engine/uniforms';
 import { Fx } from './fx';
 import { Machines } from './machines';
 import { People } from './people';
@@ -34,7 +35,12 @@ export class Stage {
     if (p && !c) { this.vm.show = !p.s.hidden; this.vm.update(p, dt, p.cam.fov); g.viewFov = this.vm.fov; } else if (p) { this.vm.show = false; this.vm.update(p, dt, 60); this.vm.show = true; }
     fx.streaks.begin(); this.flight(dt); fx.streaks.step(dt); fx.streaks.end(); this.sm += dt; if (this.sm > .11) { this.sm = 0; for (const s of sim.smokes) if (s.t < 19) { fx.smokePuff(s.x + rnd(-1, 1), s.y + .5, s.z + rnd(-1, 1), Math.max(2, s.r)); if (s.t > 1 && Math.random() < .5) fx.smokePuff(s.x + rnd(-4, 4), s.y + rnd(.5, 2.5), s.z + rnd(-4, 4), 5); } }
     for (const q of sim.support.crates) if (!q.prop && !this.crates.has(q)) { const b = this.world.batch('ammo'), i = b.add(new Item().at(q.x, q.y, q.z)); this.crates.set(q, { b, i }); }
-    fx.step(dt); const f = g.fx; if (p) { const low = p.dead ? 1 : p.s.down > 0 ? .75 : clamp((38 - p.s.hp) / 38, 0, 1) * .6; this.dmg = damp(this.dmg, low + clamp(.5 - p.hurtT, 0, .5) * .7, 9, dt); f.damage = c ? 0 : this.dmg; f.supp = c ? 0 : damp(f.supp, clamp(p.s.supp, 0, 1) * .8, 6, dt); f.scope = !c && !p.v && p.gun.def.scope && p.ads > .82 && !p.binoc ? 1 : 0; }
+    this.world.step(dt); this.torch(c ? null : p ?? null); fx.step(dt); const f = g.fx; if (p) { const low = p.dead ? 1 : p.s.down > 0 ? .75 : clamp((38 - p.s.hp) / 38, 0, 1) * .6; this.dmg = damp(this.dmg, low + clamp(.5 - p.hurtT, 0, .5) * .7, 9, dt); f.damage = c ? 0 : this.dmg; f.supp = c ? 0 : damp(f.supp, clamp(p.s.supp, 0, 1) * .8, 6, dt); f.scope = !c && !p.v && p.gun.def.scope && p.ads > .82 && !p.binoc ? 1 : 0; }
+  }
+  /** The flashlight on the player's weapon, or the lights of the car. */
+  private torch(p: Sim['player']) {
+    const S = U.uSpotPos.value, D = U.uSpotDir.value, C = U.uSpotCol.value; const v = p?.v; if (!p || !p.torch || p.dead) { S.w = 0; return; } if (v) { const c = Math.cos(v.yaw), s = Math.sin(v.yaw), f = v.half[2]; S.set(v.x - s * f, v.y + 1.1, v.z - c * f, 75); D.set(-s, -.09, -c, .80); C.set(150, 138, 112); return; }
+    const c = p.cam, cp = Math.cos(c.pitch - .03); S.set(c.x + Math.cos(c.yaw) * .14, c.y - .12, c.z - Math.sin(c.yaw) * .14, 34); D.set(-Math.sin(c.yaw) * cp, Math.sin(c.pitch - .03), -Math.cos(c.yaw) * cp, .90); C.set(60, 58, 52);
   }
   private fov(f: number) { const c = this.gfx.cam; if (Math.abs(c.fov - f) > .01) { c.fov = f; c.updateProjectionMatrix(); } }
   /** Tracers, rockets, shells and grenades. */

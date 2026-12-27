@@ -29,9 +29,9 @@ uniform vec4 uTint;
 #ifdef VIEW
 uniform mat4 uViewProj;
 #endif
-varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec3 vD; flat varying ivec2 vL; varying vec4 vT; varying vec3 vO;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec3 vD; flat varying ivec2 vL; varying vec4 vT; varying vec3 vO; flat varying float vH;
 void main(){
-  vec3 p = position, n = normal; vO = p; vec4 tint; vec2 uvs = uv;
+  vH = 0.; vec3 p = position, n = normal; vO = p; vec4 tint; vec2 uvs = uv;
   #ifdef RIG
     #ifdef INST
     vec3 wp = qrot(iRot, p*iPos.w) + iPos.xyz; n = qrot(iRot, n); tint = iTint;
@@ -58,7 +58,7 @@ void main(){
     #ifdef USE_INSTANCING
       mm = mm * instanceMatrix;
     #endif
-    vec3 wp = (mm*vec4(p,1.)).xyz; n = mat3(mm)*n;
+    vH = hash12(floor(mm[3].xz*1.7)); vec3 wp = (mm*vec4(p,1.)).xyz; n = mat3(mm)*n;
   #endif
   vW = wp; vN = n; vUv = uvs; vC = aCol; vT = tint; int f = int(aDat.x+.5); vL = ivec2(f & 31, f >> 5); vD = vec3(aDat.y/255., aDat.z/128., aDat.w/255.);
   vUv = uvs;
@@ -80,7 +80,7 @@ void main(){ gl_FragColor = vec4(1.); }
 ${LIGHTING}
 ${LAYERS_GLSL}
 uniform vec4 uDust;
-varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec3 vD; flat varying ivec2 vL; varying vec4 vT; varying vec3 vO;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec3 vD; flat varying ivec2 vL; varying vec4 vT; varying vec3 vO; flat varying float vH;
 void main(){
   vec3 gn = normalize(vN);
   #ifdef DOUBLE
@@ -97,7 +97,7 @@ void main(){
   s.n = dist < 45. ? perturb(vW, gn, vUv, m.rg*2.-1., 1.-dist/45.) : gn;
   #endif
   /* edge wear: paint rubs down to bare metal on convex edges */
-  float w = smoothstep(.62, .95, vD.z*(.55 + lum*1.0)); 
+  float w = (vL.y & 6) == 6 ? 0. : smoothstep(.62, .95, vD.z*(.55 + lum*1.0)); 
   if (vL.x == 1) { s.alb = mix(s.alb, vec3(.30,.29,.28), w*.75); s.metal = mix(s.metal, .85, w*.75); s.rough = mix(s.rough, .42, w*.6); }
   else s.alb *= 1. + w*.18;
   /* burnt vehicles and scorched props */
@@ -105,8 +105,8 @@ void main(){
   #ifndef VIEW
   { float up = sat(gn.y); float d = uDust.a * (smoothstep(.35,.95,up)*.75 + .18) * (.55 + .9*vnoise(vW.xz*.7+vW.y*.5)) * (vL.x == 7 ? .4 : 1.); d = sat(d*(.7+lum)); s.alb = mix(s.alb, uDust.rgb, d*.75); s.rough = mix(s.rough, .95, d); s.metal *= 1.-d; }
   #endif
-  if ((vL.y & 2) != 0) { s.emis = base*base*vD.y*6.; }
-  if ((vL.y & 4) != 0) s.trans = .8;
+  int fl = vL.y & 6; if (fl == 2) s.emis = base*base*vD.y*6.; else if (fl == 4) s.trans = .8;
+  else if (fl == 6 && uNight.x > 0.) { /* windows: somebody is home, or not */ float h = fract(vD.z*7.31 + vH*3.7), h2 = fract(h*13.7); if (h < uNight.x) s.emis = (h2 < .12 ? vec3(.42,.62,1.) : h2 < .3 ? vec3(1.,.92,.78) : vec3(1.,.66,.34)) * uNight.y * (.45 + .75*fract(h*31.)) * (.55 + .6*vnoise(vO.xy*1.6 + vO.zy*1.3 + h*40.)); }
   vec4 ts = terrShade(vW); float sv = ts.b;
   #ifdef VIEW
   sv = terrShade(uCam).b;
