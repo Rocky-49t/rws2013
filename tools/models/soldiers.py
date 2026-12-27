@@ -156,6 +156,7 @@ def finish(m, extra=()):
             if b.startswith('arm'): d = np.maximum(d, .004) + np.clip((a[0] * .93 - Q[:, 0]) * np.sign(-a[0]) * -1, 0, 1) * 1.1; u = (e - a) / np.linalg.norm(e - a); t = (Q - a) @ u; d = d + np.clip(.055 - t, 0, .12) * .42  # the cap of the shoulder stays with the chest, so hanging arms leave no spikes
             if b in ('chest', 'spine', 'hips'): d = np.maximum(0, d - .085)
             if b.startswith(('thigh', 'shin')): d = np.maximum(0, d - .01)
+            if nm == 'head': d = d + (np.clip(Q[:, 1] - 1.505, 0, 1) * 2.2 if b == 'chest' else np.clip(-Q[:, 2] - .035, 0, 1) * 1.6 * (Q[:, 1] > 1.525) if b == 'neck' else 0)  # a chin turns with the face, not with the shirt
             W[s, BONES.index(b)] = 1 / (d + .012) ** (5.5 if len(bs) > 1 else 1)
     idx = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, idx, 1); w = np.where(w < w[:, :1] * .04, 0, w); w /= w.sum(1, keepdims=True) + 1e-12; w8 = np.round(w * 255); w8[:, 0] += 255 - w8.sum(1)
     o['bi'] = np.concatenate([idx, part[:, None]], 1); o['wgt'] = np.concatenate([w8 / 255, np.zeros((n, 1))], 1)
