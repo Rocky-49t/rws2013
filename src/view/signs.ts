@@ -26,6 +26,8 @@ uniform sampler2D uTex; uniform vec4 uDust; varying vec3 vW, vN; varying vec2 vU
 void main(){ vec3 n = normalize(vN); if (dot(n, uCam - vW) < 0.) { if (vF <= 0.) discard; n = -n; } vec3 t = texture2D(uTex, vUv).rgb; Surf s; s.alb = t*t*.86; float d = uDust.a*.45*vnoise(vW.xy*2.+vW.z); s.alb = mix(s.alb, uDust.rgb, d*(1.-vL)); s.n = n; s.rough = .62; s.metal = 0.; s.ao = 1.; s.emis = vL > .5 ? t*t*2.4 : vec3(0); s.trans = .55*(1.-vL); 
   vec3 c = shade(s, vW, n, distance(vW, uCam), terrShade(vW).b); gl_FragColor = vec4(applyFog(c, vW), 1.); }`;
 type Rects = Record<string, number[]>; /** The second sheet holds the palace and the bunker, the third an office wall, the fourth the side operations. They only load where they are seen. */ const SHEETS = [rects1, rects2, rects3, rects4] as unknown as Rects[], sheetOf = (img: string) => Math.max(0, SHEETS.findIndex(s => img in s));
+/** Where a picture is: which file, and which part of it. */
+export const signRect = (img: string) => { const k = sheetOf(img); return { url: `${BASE}signs${k ? k + 1 : ''}_hi.webp`, r: SHEETS[k][img] }; };
 const atlas: (Promise<THREE.Texture> | null)[] = [null, null, null, null], level = [-1, -1, -1, -1];
 export function loadSigns(k = 0): Promise<THREE.Texture> { const hi = Q.level > 0 ? 1 : 0; if (!atlas[k] || level[k] !== hi) { level[k] = hi; atlas[k] = new THREE.TextureLoader().loadAsync(`${BASE}signs${k ? k + 1 : ''}_${hi ? 'hi' : 'lo'}.webp`).then(t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = hi ? 8 : 2; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; return t; }); } return atlas[k]!; }
 /** Everything in the list, spread over the sheets it needs. */

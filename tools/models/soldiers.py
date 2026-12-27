@@ -43,7 +43,7 @@ def mesh(f, lo, hi, res, tris):
 class Body(Model):
     def grp(s, name, bones, part=0):
         s.groups[name] = (bones, part); s.node(name)
-        if part in (2, 3, 4, 7): s.ghosts = getattr(s, 'ghosts', set()) | {name}  # things not everybody wears throw no baked shade on the others
+        if part in (2, 3, 4, 5, 6, 7): s.ghosts = getattr(s, 'ghosts', set()) | {name}  # things not everybody wears throw no baked shade on the others
         return s
 def begin(m): m.__class__ = Body; m.groups = {}; m.ground = False; m.aodist = .3; m.aomin = .05; m.smooth = 45
 def T3(m, a, b, c): return (a, b, c)[m.lod]
@@ -315,5 +315,37 @@ def tuff(m):
     for sd in 'LR':
         s = -1 if J['thigh' + sd][0] < 0 else 1; h, k, n = jv('thigh' + sd), jv('shin' + sd), jv('foot' + sd); m.tube([(h[0] + s * .115, h[1] - .02, h[2]), (k[0] + s * .09, k[1], k[2]), (n[0] + s * .08, n[1] + .05, n[2])], .013, D, 7, d=1); [m.cyl((p[0] + s * o, p[1], p[2]), .036, .03, D, 'x', 14, d=1) for p, o in ((h, .11), (k, .09), (n + (0, .06, 0), .08))]
     m.bake(); finish(m)
-ALL = {'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
-PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june']}
+def satchel(m, mat, badge=None, part=5):
+    """A mailbag on a strap that crosses the chest."""
+    m.grp('satchel', ['hips', 'spine', 'chest'], part); D = Mat('fabric', '#3a2a1c', 0, .7, .4)
+    with m.at(.232, .930, .02, 0, 90, -5):
+        m.box((0, 0, 0), (.30, .25, .095), mat, b=.028, seg=3); m.box((0, .042, .050), (.306, .165, .016), mat, b=.010, seg=2); [m.box((x, -.030, .061), (.022, .060, .006), D, b=.002, d=0) for x in (-.085, .085)]; badge and m.box((0, .045, .0595), (.105, .068, .004), badge, b=.002, d=1)
+        m.box((.02, .128, -.005), (.21, .022, .055), Mat('flat', '#e8e0cc', 0, 1, 0), r=(0, 0, 4), b=.002, d=1); m.box((-.03, .134, .012), (.17, .026, .012), Mat('flat', '#d8ccb0', 0, 1, 0), r=(0, 0, -6), b=.001, d=1)
+    m.tube([(.236, 1.055, -.075), (.170, 1.180, -.130), (.055, 1.330, -.150), (-.070, 1.460, -.105), (-.105, 1.512, .005), (-.050, 1.425, .125), (.085, 1.240, .152), (.200, 1.100, .115), (.238, 1.055, .075)], .0145, D, 6, d=1)
+def patrol(m, mat, part=1):
+    m.grp('patrol', ['head'], part)
+    with m.at(0, 1.722, .008, -6, 0, 0): m.lathe([(0, .074), (.070, .074), (.098, .066), (.101, .058), (.101, -.012), (.097, -.014)][::-1], mat, (0, 0, 0), seg=26); m.lathe([(.1015, -.012), (.1035, -.010), (.1035, .016), (.1015, .018)], mat, (0, 0, 0), seg=26, d=0); m.prism([(-.082, -.050), (-.074, -.105), (-.040, -.138), (0, -.146), (.040, -.138), (.074, -.105), (.082, -.050)], .007, mat, (0, -.010, 0), axis='y', r=(9, 0, 0), b=.002)
+def banks(m):
+    """The mail clerk: patrol cap, dark hair, and a bag instead of a pack. Vest and pouches come with the knee pads."""
+    S = '#8d5c3e'; begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300), .96); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('skin', S, 0, 1, .05), T3(m, 1500, 260, 60), bare=True); head(m, T3(m, 2600, 640, 130), S, girl=True, brows='#1c130e'); tied(m, '#1a120d', 0); patrol(m, OCP, 1)
+    m.grp('tabs', ['chest', 'spine'])
+    for x, w in ((-.075, .095), (.075, .095)): m.box((x, 1.375, -.1290), (w, .022, .006), Mat('fabric', '#6d6348', 0, 1, 0), r=(-7, -x * 130, 0), b=.001, d=0)
+    vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.46); m.groups['vest'] = (TOR, 6); m.ghosts = getattr(m, 'ghosts', set()) | {'vest'}; m.grp('gear', ['chest', 'spine'], 6)
+    for a in (-26, 0, 26):
+        with on(m, a, 1.125, .03): pouch(m, (.075, .13, .04), OCP)
+    with on(m, -34, 1.30, .032): m.box((0, .02, -.02), (.055, .115, .034), Mat('polymer', '#2f3028', 0, 1, .4), b=.006); m.tube([(.018, .075, -.02), (.022, .16, -.015), (.024, .235, .0)], .0032, Mat('polymer', '#1e1e1c', 0, 1, 0), 5, d=1)
+    m.grp('knees', LEGS, 6)
+    for sd in 'LR': k = jv('shin' + sd); m.ball((k[0], k[1], k[2] - .052), .052, Mat('polymer', '#6e6248', 0, 1, .5), 14, d=1, sc=(1.0, 1.35, .55))
+    m.grp('belt', ['hips', 'spine']); m.lathe([(.160, .93), (.165, .935), (.165, .975), (.160, .98)], COY, seg=22, d=1); satchel(m, Mat('fabric', '#4e5a4a', 0, 1, .2), Mat('flat', '#dfe6ea', 0, 1, 0)); scarf(m, Mat('fabric', '#a89a74', 0, 1, .2), 4, T3(m, 900, 300, 90)); m.bake(); finish(m)
+def mailman(m):
+    """Ririqian Field Post. The cap is older than the war, and so is the mustache."""
+    S = '#a06f4c'; RD = Mat('fabric', '#7d1f1a', 0, .95, .2); G = Mat('steel', '#e0b040', 1, .5, .1); begin(m); uniform(m, RCAM, T3(m, 3600, 1150, 300), 1.03); boots(m, Mat('fabric', '#3a2f26', 0, .9, .7), T3(m, 700, 220, 70)); hands(m, Mat('skin', S, 0, 1, .1), T3(m, 1500, 260, 60), bare=True); head(m, T3(m, 2800, 680, 130), S, stash=True, hair='#8d877e', brows='#7a746b', age=1.0)
+    m.grp('cap', ['head'], 1); m.lathe([(.0, .066), (.10, .066), (.134, .056), (.137, .047), (.096, .006), (.094, -.018), (.090, -.018)][::-1], RD, (0, 1.735, .008), seg=26, r=(-7, 0, 0)); m.lathe([(.0955, -.018), (.0965, .006)], Mat('fabric', '#2a1712', 0, .8, 0), (0, 1.735, .008), seg=26, r=(-7, 0, 0), d=1); m.prism([(-.082, -.02), (-.05, -.11), (0, -.132), (.05, -.11), (.082, -.02)], .006, Mat('polymer', '#17110d', 0, .35, .1), (0, 1.716, .0), axis='y', r=(14, 0, 0), b=.002, d=1)
+    with m.at(0, 1.772, -.1235, -38, 0, 0): m.box((0, 0, 0), (.054, .036, .008), G, b=.002, d=1); m.tube([(-.023, .015, -.004), (0, -.003, -.005), (.023, .015, -.004)], .0016, Mat('flat', '#5a1210', 0, 1, 0), 4, d=1)
+    m.grp('coat', ['chest', 'spine'])
+    for sx in both(m): m.box((.085, 1.352, -.1235), (.095, .085, .010), RCAM, r=(-8, -15, 0), b=.004, d=1)
+    m.box((-.150, 1.300, .010), (.012, .001, .001), RD, b=0, d=0); m.grp('band', ['armL']); a, e = jv('armL'), jv('foreL'); c = a + (e - a) * .5; d = (e - a) / np.linalg.norm(e - a); m.tube([tuple(c - d * .035), tuple(c + d * .035)], .073, RD, 16, d=1)
+    m.grp('belt', ['hips', 'spine']); m.lathe([(.160, .925), (.166, .93), (.166, .972), (.160, .977)], Mat('fabric', '#3a2c20', 0, .7, .4), seg=22, d=1); m.box((0, .95, -.138), (.055, .045, .012), G, b=.004, d=1)
+    satchel(m, Mat('fabric', '#8a5a34', 0, .75, .7), G); scarf(m, Mat('burlap', '#8f8570', 0, 1, 0, uv=.35), 4, T3(m, 1100, 380, 100), False); m.bake(); finish(m)
+ALL = {'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'clerks': ['banks', 'mailman']}

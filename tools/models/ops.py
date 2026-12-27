@@ -162,5 +162,64 @@ def goat(m):
 def footpump(m):
     """Forty minutes per tank."""
     P = PNT('#8a1c18', .2); m.box((0, .03, 0), (.26, .06, .20), BLK, b=.01, seg=1); m.cyl((0, .34, 0), .055, .56, P, 'y', 14); m.cyl((0, .74, 0), .012, .30, CHR, 'y', 8); m.cyl((0, .89, 0), .018, .36, BLK, 'x', 8); m.tube([(.05, .10, 0), (.4, .03, .1), (.9, .02, -.1), (1.4, .02, .2)], .014, RUB, 6, d=1); m.col((0, .45, 0), (.3, .9, .25))
-PACKS = {'hogs': ['inflatank', 'inflatflat', 'goat', 'footpump'], 'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo', 'spydrone', 'glove']}
+def _sack(m, C, C2, T, z0=0):
+    """A canvas bag with a drawstring neck. Stands because it is full."""
+    m.smooth = 60; n = (26, 16, 10)[m.lod]; prof = [(.02, .01), (.27, .03), (.335, .16), (.35, .40), (.325, .62), (.24, .80), (.13, .885), (.085, .92), (.11, .97), (.15, 1.02), (.10, 1.03), (.02, .99)]; V = []; F = []
+    for j, (r, y) in enumerate(prof):
+        for k in range(n):
+            a = 2 * math.pi * k / n; q = 1 + (.045 * math.sin(a * 3 + j * .8) + .03 * math.sin(a * 5 - j * 1.4) if .1 < y < .85 else .16 * math.sin(a * 7) if y > .86 else 0); V.append((math.cos(a) * r * q * 1.08, y + .02 * math.sin(a * 2 + 1) * (y > .3), math.sin(a) * r * q * .86))
+    for j in range(len(prof) - 1): F += [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for k in range(n)]
+    m.add(V, F, C, smooth=70); m.lathe([(.090, -.018), (.104, 0), (.090, .018)], C2, (0, .92, 0), 'y', 14, d=1); m.tube([(.08, .92, -.06), (.17, .80, -.18), (.15, .66, -.27)], .008, C2, 5, d=1); m.box((.15, .63, -.285), (.07, .05, .012), T, r=(-8, 0, 6), b=.004, seg=1, d=1); m.col((0, .45, 0), (.62, .9, .52))
+def mailsack(m): _sack(m, FAB('#b9b092'), FAB('#3a4a6a'), GLD)
+def rsack(m): _sack(m, FAB('#8a3428'), FAB('#d8b25a'), GLD)
+ENV = [Mat('flat', c, 0, .9, 0) for c in ('#efe9da', '#e4dcc4', '#dfe6ea', '#eadfc0', '#f4f1e8')]; RED_ = Mat('flat', '#a33a30', 0, .8, 0); INK = Mat('flat', '#5a6480', 0, .9, 0)
+def _env(m, c, r, k, mat, d=2):
+    with m.at(*c, *r):
+        with m.scale(k, 1, k): m.box((0, .004, 0), (.24, .006, .16), mat, b=0, d=d); m.box((.088, .0078, -.052), (.036, .0016, .032), RED_, b=0, d=1); [m.box((.01, .0078, .012 + i * .024), (.11 - i * .02, .0016, .006), INK, b=0, d=0) for i in range(3)]
+def envelope(m): _env(m, (0, 0, 0), (0, 0, 0), 1, ENV[0])
+def letters(m):
+    """What a mailbag looks like after the bag gives up."""
+    g = np.random.default_rng(5)
+    for i in range(46): a = g.uniform(0, 6.28); r = abs(g.normal(0, 1.05)) + .05; _env(m, (math.cos(a) * r * 1.5, .004 + max(0, .16 - r * .13) * g.uniform(.2, 1), math.sin(a) * r), (g.uniform(-9, 9), g.uniform(0, 360), g.uniform(-9, 9)), g.uniform(.85, 1.25), ENV[i % 5], 2 if i % 3 == 0 else 1)
+def bundle(m):
+    """Forty letters and a rubber band."""
+    [_env(m, (.006 * math.sin(i * 2.1), .009 * i, .005 * math.cos(i * 1.7)), (0, 4 * math.sin(i * 1.3), 0), 1, ENV[i % 5], 2 if i in (0, 9) else 1) for i in range(10)]; m.box((-.03, .046, 0), (.012, .104, .172), RUB, b=0, d=1)
+def sortrack(m):
+    """Six holes for six kinds of soldiers, on a counter made of plywood."""
+    W = Mat('planks', '#a5814f', 0, .9, .2); D = Mat('planks', '#7d5f3a', 0, .9, .2); m.box((0, .92, 0), (2.7, .05, .78), W, b=.008, seg=1); [m.box((x, .45, 0), (.07, .9, .70), D, b=.006, seg=1) for x in (-1.28, 0, 1.28)]; m.box((0, .30, .06), (2.5, .035, .58), D, b=0, d=1); m.box((0, .62, .33), (2.55, .56, .02), D, b=0, d=1)
+    for y in (.96, 1.32, 1.68): m.box((0, y, .16), (2.06, .025, .40), W, b=0)
+    for i in range(4): m.box((-1.03 + i * .6867, 1.32, .16), (.025, .74, .40), W, b=0)
+    m.box((0, 1.32, .37), (2.06, .74, .015), D, b=0, d=1); g = np.random.default_rng(3)
+    for r in range(2):
+        for c in range(3):
+            for k in range(int(g.integers(0, 5))): _env(m, (-.69 + c * .6867 + g.uniform(-.12, .12), 1.34 - r * .36 + k * .008, .10), (0, g.uniform(-14, 14), 0), 1, ENV[(k + c) % 5], 1)
+    m.col((0, .47, 0), (2.7, .95, .78)); m.col((0, 1.33, .18), (2.1, .76, .42)); [m.sock('s%d' % (r * 3 + c + 1), (-.69 + c * .6867, .985 + (1 - r) * .36, -.045), (0, 0, -1)) for r in range(2) for c in range(3)]
+def volleynet(m):
+    """Nine meters, two posts, and a score nobody finished."""
+    P = PNT('#d8d2c2', .5); N_ = FAB('#4a4a44'); [(m.cyl((x, 1.25, 0), .045, 2.5, P, 'y', 10), m.cyl((x, .05, 0), .34, .1, RUB, 'y', 16, b=.02), m.tube([(x, 2.3, 0), (x + sg * 1.6, .02, 0)], .008, N_, 4, d=1), m.col((x, 1.2, 0), (.14, 2.4, .14))) for x, sg in ((-4.5, -1), (4.5, 1))]
+    f = lambda x: -.13 * (1 - (x / 4.5) ** 2); X = np.linspace(-4.5, 4.5, 19)
+    m.tube([(x, 2.36 + f(x), 0) for x in X], .028, WHI, 6); m.tube([(x, 1.38 + f(x) * 1.4, 0) for x in X], .012, N_, 4, d=1)
+    for x in np.linspace(-4.4, 4.4, 60): m.tube([(x, 2.35 + f(x), 0), (x, 1.38 + f(x) * 1.4, 0)], .0045, N_, 3, d=1)
+    for k in range(1, 8): m.tube([(x, 2.36 + f(x) - k * .122 - f(x) * -.05 * k, 0) for x in X[::2]], .0045, N_, 3, d=1)
+def burnbarrel(m):
+    """For letters with too many words in them."""
+    R_ = Mat('rust', '#7a5236', .3, .9, .6); m.lathe([(.28, 0), (.29, .02), (.285, .28), (.30, .30), (.285, .32), (.285, .58), (.30, .60), (.285, .62), (.29, .86), (.27, .86), (.265, .10), (0, .10)], R_, (0, 0, 0), 'y', 22, smooth=35); [m.box((math.sin(a) * .286, .16, math.cos(a) * .286), (.05, .09, .02), BLK, r=(0, math.degrees(a), 0), b=0, d=1) for a in np.linspace(0, 5.6, 8)]; m.ball((0, .68, 0), .24, FLT('#26221e', .95), 10, d=1); _env(m, (.08, .90, .05), (24, 30, 14), 1, ENV[1], 1); _env(m, (-.12, .87, -.04), (-18, 110, 8), 1, ENV[3], 1); m.col((0, .43, 0), (.56, .86, .56))
+def bicycle(m):
+    """Issued in 1961. The bell still works, which is more than can be said for the Ministry."""
+    F_ = PNT('#7a2018', .4, .5); T_ = RUB; S_ = CHR; m.smooth = 50
+    for z in (-.53, .53): m.lathe([(.325, -.018), (.345, 0), (.325, .018), (.300, .012), (.300, -.012)], T_, (0, .345, z), 'x', (30, 18, 12)[m.lod]); m.lathe([(.302, -.014), (.292, 0), (.302, .014)], S_, (0, .345, z), 'x', 24, d=1); m.cyl((0, .345, z), .025, .09, S_, 'x', 8, d=1); [m.tube([(0, .345, z), (0, .345 + math.sin(a) * .295, z + math.cos(a) * .295)], .0025, S_, 3, d=0) for a in np.linspace(0, 5.93, 18)]; m.tube([(0, .345 + math.sin(a) * .375, z + math.cos(a) * .375) for a in np.linspace(.1, 2.7, 10)], .022, F_, 5, d=1)
+    for q in ([(0, .345, .53), (0, .30, .06), (0, .80, .20), (0, .345, .53)], [(0, .30, .06), (0, .80, -.40)], [(0, .80, .20), (0, .88, -.38)], [(0, .345, -.53), (0, .66, -.44), (0, 1.02, -.36)], [(0, .30, .06), (0, .92, .235)]): m.tube(q, .017, F_, 7)
+    m.box((0, .945, .24), (.17, .06, .27), LEA, b=.028, seg=2); m.tube([(-.29, .99, -.18), (-.27, 1.05, -.31), (0, 1.03, -.36), (.27, 1.05, -.31), (.29, .99, -.18)], .012, S_, 6); [m.cyl((x, .985, -.13), .018, .11, RUB, 'z', 8, d=1) for x in (-.29, .29)]; m.ball((.12, 1.075, -.335), .034, GLD, 12, d=1); m.cyl((0, .30, .06), .09, .012, S_, 'x', 18, d=1); [m.tube([(s * .02, .30, .06), (s * .07, .30 + s * .16, .06)], .009, S_, 5, d=1) for s in (-1, 1)]; [m.box((s * .11, .30 + s * .16, .06), (.09, .02, .07), RUB, b=.005, seg=1, d=1) for s in (-1, 1)]
+    m.box((0, .735, .56), (.18, .015, .42), S_, b=0, d=1); [m.box((s * .175, .56, .55), (.13, .33, .40), LEA, b=.03, seg=2) for s in (-1, 1)]; [m.box((s * .242, .62, .55), (.008, .20, .38), Mat('fabric', '#4a2c18', 0, .9, 0), b=0, d=1) for s in (-1, 1)]; m.box((0, .80, .545), (.24, .10, .30), ENV[1], r=(0, 9, 0), b=.01, seg=1, d=1); m.cyl((0, .80, -.52), .055, .07, S_, 'z', 12, d=1); m.tube([(-.05, .30, .1), (-.16, .012, .16)], .009, S_, 5, d=1); m.col((0, .5, 0), (.4, 1.0, 1.7))
+def trays(m):
+    """Breakfast for six at ten past six. The eggs were powder to begin with."""
+    g = np.random.default_rng(8); T_ = Mat('polymer', '#6f7466', 0, .7, .2); E_ = FLT('#c9b98c', 1); C_ = PNT('#e6e2d6', .3)
+    for x, z, a in ((-.95, -.17, 4), (-.32, -.19, -8), (.42, -.16, 6), (-.72, .18, 176), (.08, .20, 190), (.86, .17, 184)):
+        with m.at(x, 0, z, 0, a, 0): m.box((0, .010, 0), (.36, .018, .26), T_, b=.006, seg=1); m.box((0, .021, 0), (.33, .004, .23), Mat('polymer', '#585c50', 0, .8, 0), b=0, d=1); m.ball((-.07, .028, .02), .055, E_, 9, d=1); m.box((.07, .03, .05), (.09, .02, .07), FLT('#8a6238', 1), b=.006, seg=1, d=1); m.cyl((.13, .06, -.08), .034, .08, C_, 'y', 12, d=1); m.box((.02, .026, -.07), (.012, .004, .15), CHR, r=(0, g.uniform(-30, 30), 0), b=0, d=0)
+def signpost(m): m.box((0, 1.65, 0), (.10, 3.3, .10), Mat('planks', '#8d7450', 0, .9, .3), b=.008, seg=1); m.col((0, 1.65, 0), (.12, 3.3, .12))
+def leanpole(m):
+    """A telephone pole. All of them lean the same way."""
+    from zagros import telepole
+    telepole(m, False); m.cyl((0, 1.55, 0), .150, .22, Mat('flat', '#9a8f74', 0, .3, 0, emis=1), 'y', 12, d=2); m.cyl((0, 1.95, 0), .146, .10, Mat('flat', '#a83a20', 0, .3, 0, emis=1), 'y', 12, d=2)
+PACKS = {'mail': ['mailsack', 'rsack', 'envelope', 'letters', 'bundle', 'sortrack', 'volleynet', 'burnbarrel', 'bicycle', 'trays', 'leanpole', 'signpost'], 'hogs': ['inflatank', 'inflatflat', 'goat', 'footpump'], 'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo', 'spydrone', 'glove']}
 ALL = {k: globals()[k] for l in PACKS.values() for k in l}
