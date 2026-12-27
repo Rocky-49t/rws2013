@@ -28,5 +28,6 @@ export class LampMap {
 }
 /** Models that shine at night: where the bulb is, its colour, and how far it reaches. */
 export const LAMPS: Record<string, { p: [number, number, number]; c: [number, number, number]; r: number }> = {
-  lamp: { p: [0, 7.6, -1.4], c: [30, 18.5, 8.2], r: 22 }, floodlight: { p: [0, 11.4, -.8], c: [96, 92, 80], r: 38 }, fancylamp: { p: [0, 5.4, 0], c: [20, 14, 7.4], r: 17 }, gasstation: { p: [0, 4.9, -5], c: [44, 50, 46], r: 21 }, ceil: { p: [0, -.25, 0], c: [7.5, 5.6, 3.6], r: 9 }, lantern: { p: [0, .3, 0], c: [4.4, 2.5, .9], r: 7.5 }, neon: { p: [0, 0, -.5], c: [2, 8.4, 4.6], r: 10 }, kiosk: { p: [0, 1.8, -1.6], c: [9, 7, 4], r: 9 }, busstop: { p: [0, 2.2, 0], c: [10, 12, 12], r: 9 },
+  lamp: { p: [0, 7.6, -1.4], c: [30, 18.5, 8.2], r: 22 }, floodlight: { p: [0, 11.4, -.8], c: [96, 92, 80], r: 38 }, fancylamp: { p: [0, 5.4, 0], c: [20, 14, 7.4], r: 17 }, gasstation: { p: [0, 4.9, -5], c: [44, 50, 46], r: 21 }, ceil: { p: [0, -.25, 0], c: [7.5, 5.6, 3.6], r: 9 }, lantern: { p: [0, .3, 0], c: [4.4, 2.5, .9], r: 7.5 }, neon: { p: [0, 0, -.5], c: [2, 8.4, 4.6], r: 10 }, kiosk: { p: [0, 1.8, -1.6], c: [9, 7, 4], r: 9 }, chandelier: { p: [0, -.5, 0], c: [36, 25, 13], r: 17 }, bulb: { p: [0, -.1, -.3], c: [6.4, 5.2, 3.5], r: 8.5 }, bulbr: { p: [0, -.1, -.3], c: [4.4, .5, .3], r: 7 }, studiolamp: { p: [0, 2.2, -.5], c: [16, 13.4, 9.4], r: 11 }, qmachine: { p: [0, 1.9, -.4], c: [7.5, 5.2, 2.4], r: 9 },
+  busstop: { p: [0, 2.2, 0], c: [10, 12, 12], r: 9 },
 };

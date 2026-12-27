@@ -33,7 +33,7 @@ export class World {
   /** Street light, on night maps only. */ lamps: LampMap | null = null;
   private wire(N: NonNullable<MapDef['night']>, extra: Lamp[]) {
     const l: Lamp[] = extra.map(q => ({ ...q })), R = N.size / 2; for (const o of this.objs) { const d = LAMPS[o.p.m]; if (!d || o.p.tag === 'dark') continue; const a = quatToMat(o.p.q), s = o.p.s, [x, y, z] = d.p; const X = o.p.x + (a[0] * x + a[3] * y + a[6] * z) * s, Z = o.p.z + (a[2] * x + a[5] * y + a[8] * z) * s; if (Math.abs(X - N.x) > R || Math.abs(Z - N.z) > R) continue; l.push({ x: X, y: o.p.y + (a[1] * x + a[4] * y + a[7] * z) * s, z: Z, c: d.c, r: d.r, own: o.id }); }
-    return new LampMap(l, N.x, N.z, N.size, this.solids, this.def.water ? (x, z) => { const h = this.hm.height(x, z), s = this.def.water!.y; return h > s ? h : Math.max(s - .6, this.solids.floor(x, z, s + 2.2, 2.4)); } : (x, z) => this.hm.height(x, z));
+    return new LampMap(l, N.x, N.z, N.size, this.solids, this.def.water ? (x, z) => { const h = this.hm.height(x, z), s = this.def.water!.y; return h > s ? h : Math.max(s - .6, this.solids.floor(x, z, s + 2.2, 2.4)); } : N.floor !== undefined ? (x, z) => Math.max(this.hm.height(x, z), this.solids.floor(x, z, N.floor! + .3, 1.8)) : (x, z) => this.hm.height(x, z));
   }
   /** Bridges: ground for vehicles that the height map knows nothing about. */ decks: { x: number; z: number; c: number; s: number; w: number; l: number; y: number; /** Rise per metre along its length. */ k: number; o: Obj }[] = [];
   /** Height of whatever a vehicle at height `y` would stand on. */
