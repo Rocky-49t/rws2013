@@ -1,9 +1,9 @@
 import type { MapDef } from '../world/maptypes';
-import { sat, smooth } from '../core/math';
+import { clamp, sat, smooth } from '../core/math';
 
 /** The Tuwaiq escarpment, west of Riyadh. Real elevation, 6 x 6 km: plain in the southwest, plateau in the northeast. */
 export const TQ = {
-  start: { x: -360, z: 1800 }, village: { x: 820, z: 1640 }, outpost: { x: 120, z: 1010 }, hq: { x: 1360, z: -1120 }, relay: { x: -390, z: -625 }, rim: { x: 745, z: 500 },
+  start: { x: -360, z: 1800 }, village: { x: 820, z: 1640 }, outpost: { x: 120, z: 1010 }, hq: { x: 1360, z: -1120 }, relay: { x: -390, z: -625 }, rim: { x: 722, z: 552 },
   sams: [{ x: -930, z: 420 }, { x: 640, z: 60 }, { x: 960, z: -1700 }],
   passes: { cut: { mouth: { x: -260, z: -1520 }, top: { x: 700, z: -1640 } }, stairs: { mouth: { x: 1240, z: 900 }, top: { x: 1170, z: -560 } }, gully: { mouth: { x: 2150, z: 1330 }, top: { x: 2130, z: -160 } } },
 };
@@ -22,7 +22,9 @@ export const tuwaiq: MapDef = {
     // the scarp: gentle scree below, a near-vertical cap above
     s.each((_x, _z, h) => { const lo = 418, hi = 526, t = (h - lo) / (hi - lo); if (t <= 0 || t >= 1) return h; return lo + (hi - lo) * (t < .58 ? t * .72 : .4176 + .5824 * smooth(.58, .86, t)); });
     s.noise(1.6, 90, 4); s.noise(.35, 22, 3); s.each((x, z, h) => h + (h < 415 ? 1.7 * Math.pow(Math.abs(Math.sin((x * .7 + z * .5) * .013 + Math.sin(z * .008 + x * .003) * 1.4)), 3) : 0));
-    s.flat(TQ.village.x, TQ.village.z, 170, 150, 0, 80); s.flat(TQ.hq.x, TQ.hq.z, 230, 200, 0, 90); s.flat(TQ.relay.x, TQ.relay.z, 62, 52, 40, 26); s.flat(TQ.rim.x, TQ.rim.z, 60, 80, 0, 26); for (const p of TQ.sams) s.flat(p.x, p.z, 70, 70, 0, 40);
+    s.flat(TQ.village.x, TQ.village.z, 170, 150, 0, 80); s.flat(TQ.hq.x, TQ.hq.z, 230, 200, 0, 90); s.flat(TQ.relay.x, TQ.relay.z, 62, 52, 40, 26); s.flat(745, 500, 60, 80, 0, 26); // The headland tips gently toward the plain, so tanks can see and aim over the edge.
+    s.each((x, z, h) => { if (x < 660 || x > 800 || z < 400 || z > 730) return h; const k = clamp((784 - x) / 84, 0, 1) * smooth(425, 480, z) * clamp((h - 474) / 46, 0, 1); return h - 11 * k * k * (3 - 2 * k) ; });
+    for (const p of TQ.sams) s.flat(p.x, p.z, 70, 70, 0, 40);
     // dug-in outpost on the plain
     const o = TQ.outpost; for (const [dx, dz] of [[-260, 40], [-130, 10], [130, -10], [260, 30]]) s.berm([[o.x + dx - 13, o.z + dz + 5], [o.x + dx, o.z + dz + 8], [o.x + dx + 13, o.z + dz + 5]], 1.9, 6);
     const c: [number, number, number][] = [[-200, 1400, 5], [-90, 1290, 4], [40, 1220, 5.4], [240, 1180, 4.4], [360, 1300, 5], [150, 860, 5], [-20, 900, 4.6], [980, 960, 5], [1300, 640, 4.6], [1240, 240, 4], [-820, 300, 5], [-1080, 520, 5], [1290, -980, 4.6], [1470, -1220, 4], [2090, 1010, 4.4], [1600, 1500, 5]]; for (const [x, z, r] of c) { s.crater(x, z, r); s.paint(2, x, z, r * 2.6, .9); }

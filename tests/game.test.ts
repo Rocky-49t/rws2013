@@ -1,6 +1,7 @@
 /** Quick checks that run before every publish. Longer play-throughs are in tests/walk.ts. */
 import { existsSync, readFileSync } from 'node:fs'; import { beforeAll, describe, expect, it } from 'vitest';
-import { simOn } from './env'; import { mapAt, Mission, SILENT } from '../src/game/mission'; import { MISSIONS } from '../src/missions'; import { CAST } from '../src/missions/cast'; import { barks, mission, missions } from '../tools/voice/lines'; import { DIFFS, GUNS, VEHS } from '../src/sim/defs';
+import { simOn } from './env'; import { mapAt, Mission, SILENT } from '../src/game/mission'; import { TQ } from '../src/maps/tuwaiq';
+import { MISSIONS } from '../src/missions'; import { CAST } from '../src/missions/cast'; import { barks, mission, missions } from '../tools/voice/lines'; import { DIFFS, GUNS, VEHS } from '../src/sim/defs';
 const index = (f: string) => { const b = readFileSync(f), n = b.readUInt32LE(0); return { idx: JSON.parse(b.subarray(4, 4 + n).toString()).idx as Record<string, [number, number, number?][]>, body: b.length - 4 - n }; };
 describe('voices', () => {
   for (const id of [...missions(), 'barks']) it(`every line of ${id} was recorded`, () => { const { idx, body } = index(`public/assets/audio/voice/${id}.pak`), l = id === 'barks' ? barks() : mission(id); expect(l.length).toBeGreaterThan(10); expect(l.filter(q => !idx[q.key]).map(q => q.text)).toEqual([]); for (const e of Object.values(idx).flat()) { expect(e[0] + e[1]).toBeLessThanOrEqual(body); expect(e[2]).toBeGreaterThan(.15); expect(e[2]).toBeLessThan(30); } });
@@ -25,6 +26,9 @@ describe('tank warfare', () => {
   }, 30000);
   it('enemy counters include reinforcements', async () => {
     const s = await simOn('border'), m = new Mission(MISSIONS.r1, s, SILENT, 1); m.start(null, 0); const e = [m.wave('sad', 6, 0, -150, [0, -150], {})], n = m.tally(e)[1]; expect(m.tally(e)).toEqual([0, n]); e.push(m.wave('sad', 6, 0, -200, [0, -200], {})); expect(m.tally(e)).toEqual([0, n * 2]); e[0].m[0].alive = false; expect(m.tally(e)).toEqual([1, n * 2]); m.dispose();
+  }, 30000);
+  it('the last position of the tank mission overlooks the plain', async () => {
+    const s = await simOn('tuwaiq'), R = TQ.rim; for (const [dx, dz] of [[0, 14], [20, -40], [10, 60], [30, 20]]) { let n = 0, all = 0; const x = R.x + dx, z = R.z + dz, y = s.height(x, z) + 2.4; for (let px = -1200; px <= 480; px += 120) for (const pz of [1020, 1200, 1400]) { all++; if (s.world.solids.clear(x, y, z, px, s.height(px, pz) + 1.6, pz, 2, null, 3)) n++; } expect(n / all, `${dx} ${dz}`).toBeGreaterThan(.55); }
   }, 30000);
   it('a turret can aim at something closer than its barrel is long', async () => {
     const s = await simOn('tuwaiq'), v = s.vehicle('m1a2', -100, 1500, 0, { team: 'us' }), def = MISSIONS.c3, m = new Mission(def, s, SILENT, 1); m.start(null, 0); m.p.enter(v); m.p.s.ay = 0; m.p.s.ap = -.5; for (let i = 0; i < 90; i++) { m.p.step(1 / 30); s.step(1 / 30); s.events.length = 0; } expect(Math.abs(v.ty)).toBeLessThan(.4); m.dispose();
