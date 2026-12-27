@@ -69,7 +69,7 @@ export const palace: MapDef = {
 export const UB = { start: [0, 25.4] as P2, blast: [0, -14.3] as P2, vault: [0, -40.6] as P2, board: [18.6, -9] as P2, chair: [1.6, -38.6] as P2, tea: [1.5, -45.6] as P2, machine: [-1.9, -47.4] as P2, table: [-9.6, 2.2] as P2, studio: [11, 2] as P2, log: [-3, 25.2] as P2, bill: [3.6, -48.6] as P2,
   /** Phones on the long table. */ phones: [[-11.4, 1.9], [-10.2, 2.5], [-9.0, 1.9], [-7.8, 2.5]] as P2[] };
 export const bunker: MapDef = {
-  id: 'bunker', name: 'Under the palace', size: 200, n: 65, m: 256, seed: 22, cell: .4, packs: ['bunker', 'props', 'home', 'palace', 'scud', 'cars'], night: { x: 0, z: -11, size: 84, k: 1 },
+  id: 'bunker', name: 'Under the palace', size: 200, n: 65, m: 256, seed: 22, cell: .25, packs: ['bunker', 'props', 'home', 'palace', 'scud', 'cars'], night: { x: 0, z: -11, size: 84, k: 1 },
   look: { sky: 'night', turn: 0, exposure: .62, sunK: 0, ambK: .16, fog: .0032, fogFall: .01, fogTint: [.9, .95, 1], contrast: 1.12, saturation: .95, gain: [1.0, 1.0, .97], dust: [.3, .3, .28, .06], shaft: 0, haze: 0, vignette: .4, adaptMax: 1.3 },
   ground: { layers: ['dirt', 'dirt', 'dirt', 'dirt', 'dirt', 'cliff'], tints: ['#3a342c', '#3a342c', '#3a342c', '#3a342c', '#3a342c', '#3a342c'], tiles: [3, 3, 3, 3, 3, 8] },
   roads: [], shape(s) { s.each(() => -.4); },
@@ -96,5 +96,5 @@ export const bunker: MapDef = {
     // the last room
     I('qmachine', UB.machine[0], UB.machine[1], 160, .02); p.sign('bk_tag', UB.machine[0] - .30, .36, UB.machine[1] + .50, 160, .34, .14); I('desk', 1.5, -46.2, 180); I('chair', 1.7, -45.0, 14); I('cup', 1.35, -46.05, 40, .81); I('ophone', 2.1, -46.35, 170, .80); p.sign('bk_bill', 3.7, 1.55, -49.96, N, .62, .85); I('bed', 4.4, -43, 0); I('shelf', -4.9, -43.4, W); I('fridge', -4.8, -49.4, W); I('lantern', .9, -46.4, 0, .80);
   },
-  zones: [{ name: 'bunker', x: 1, z: -11, w: 42, d: 82, cell: .4 }], scatter: [], splat: () => [0, 0, 0, 0],
+  zones: [{ name: 'bunker', x: 1, z: -11, w: 42, d: 82, cell: .25 }], scatter: [], splat: () => [0, 0, 0, 0],
 };
