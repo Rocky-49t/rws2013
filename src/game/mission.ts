@@ -68,10 +68,13 @@ export class Mission {
   step(dt: number) {
     this.time += dt; const sk = this.skipping; if (this.line) { this.line.t += dt * (sk ? 100 : 1); if (this.line.t >= this.line.dur) this.line = null; } this.heat = Math.max(0, this.heat - dt); this.fade += clamp(this.fadeTo - this.fade, -dt * this.fadeK, dt * this.fadeK); this.letterbox += clamp((this.inCut ? 1 : 0) - this.letterbox, -dt * 2.4, dt * 2.4); for (const g of this.goals) g.t += dt;
     this.scene.step(dt); this.boarding(dt); if (this.timer && this.state === 'run' && !this.inCut) this.timer.t = Math.max(0, this.timer.t - dt);
-    if (this.state === 'dead' || this.state === 'fail' || this.state === 'travel') return; this.busy = true; for (const t of [...this.tasks]) { if (t.dead) continue; for (let guard = 0; guard < 400; guard++) { const w = t.wait; if (typeof w === 'number') { t.wait = this.skipping && t.cut ? 0 : w - dt * (guard ? 0 : 1); if (t.wait > 0) break; } else if (w && !w()) break; const r = t.g.next(); if (r.done) { t.dead = true; break; } t.wait = r.value ?? 0; if (typeof t.wait === 'number' && t.wait <= 0 && !(this.skipping && t.cut)) { t.wait = 1e-4; break; } } } this.busy = false; this.tasks = this.tasks.filter(t => !t.dead);
+    if (this.state === 'dead' || this.state === 'fail' || this.state === 'travel') return; this.busy = true; for (const t of [...this.tasks]) { if (t.dead) continue; for (let guard = 0; guard < 400; guard++) { const w = t.wait; if (typeof w === 'number') { t.wait = this.skipping && t.cut ? 0 : w - dt * (guard ? 0 : 1); if (t.wait > 0) break; } else if (w && !w()) break; this.now = t; const r = t.g.next(); if (r.done) { t.dead = true; break; } t.wait = r.value ?? 0; if (typeof t.wait === 'number' && t.wait <= 0 && !(this.skipping && t.cut)) { t.wait = 1e-4; break; } } } this.busy = false; this.tasks = this.tasks.filter(t => !t.dead);
   }
   /** A bar on screen: dose, breath, suspicion. Red above `bad`; a negative `bad` makes it a health bar that turns red below. */ gauge: { label: string; k: number; bad?: number } | null = null; /** Silences what the mission normally sounds like in the background. */ hushed = false; /** Counts down on screen. */ timer: { label: string; t: number; bad?: number } | null = null; /** What happened in earlier missions: choices, and who fell. */ past: Record<string, Record<string, any>> = {}; /** Groups that climb into the player's vehicle besides the squad. */ riders: Squad[] = [];
   /** Sounds that keep going until the script takes them away. */ loops: { id: string; n: string; v: number; rate?: number; at?: P3 | (() => P3); ref?: number; max?: number }[] = []; loop(id: string, n: string, v: number, o: { rate?: number; at?: P3 | (() => P3); ref?: number; max?: number } = {}) { this.loops = this.loops.filter(l => l.id !== id); if (v > 0) this.loops.push({ id, n, v, ...o }); }
+  /** Something to say, picked with the number keys. The tests take `best`. */ choice: { title: string; l: string[]; best: number; got: number } | null = null;
+  /** Waits for an answer and returns its place in the list. */
+  *ask(title: string, l: string[], best = 0): Generator<Wait, number, unknown> { yield () => !this.line; const c = this.choice = { title, l, best, got: -1 }; yield () => c.got >= 0; this.choice = null; this.ui.sound('tap'); return c.got; }
   private boardT = 0;
   /** Squadmates climb into the player's car or truck, and out again. */
   private boarding(dt: number) {
@@ -91,13 +94,14 @@ export class Mission {
   label(id: string, text: string, at: P3 | (() => P3), k: Label['k'] = 'info') { this.labels = this.labels.filter(l => l.id !== id); this.labels.push({ id, text, k, at: typeof at === 'function' ? at : () => at }); }
   unlabel(id: string) { this.labels = this.labels.filter(l => l.id !== id); }
   // ---- speech
+  /** Whoever is speaking keeps the floor for a moment after each line, so that two conversations never mix. */ private now: Task | null = null; private floor: Task | null = null; private floorT = 0; private free(me: Task | null) { return !this.line && (!this.floor || this.floor === me || this.floor.dead || this.time > this.floorT); }
   /** Speaks one line and waits for it to end. Lines never talk over each other. */
-  *say(who: string, text: string, o: { gap?: number; at?: Soldier | (() => P3) } = {}): Script { yield () => !this.line; if (this.skipping) return; const at = o.at ?? this.crew[who]; const l: Line = { who, text, t: 0, dur: this.ui.dur(who, text), x: at ? (typeof at === 'function' ? at : () => [at.x, at.y + 1.6, at.z]) : undefined }; this.line = l; const s = at && typeof at !== 'function' ? at : null; if (s && s.anim === 'none' && s.speed < .5 && !s.tgt) { s.anim = 'talk'; } this.ui.say(l); yield () => this.line !== l; if (s && s.anim === 'talk') s.anim = 'none'; yield o.gap ?? .22; }
+  *say(who: string, text: string, o: { gap?: number; at?: Soldier | (() => P3) } = {}): Script { const me = this.now; yield () => this.free(me); if (this.skipping) return; const at = o.at ?? this.crew[who]; const l: Line = { who, text, t: 0, dur: this.ui.dur(who, text), x: at ? (typeof at === 'function' ? at : () => [at.x, at.y + 1.6, at.z]) : undefined }; this.line = l; this.floor = me; this.floorT = 1e9; const s = at && typeof at !== 'function' ? at : null; if (s && s.anim === 'none' && s.speed < .5 && !s.tgt) { s.anim = 'talk'; } this.ui.say(l); yield () => this.line !== l; if (this.floor === me) this.floorT = this.time + (o.gap ?? .22) + .4; if (s && s.anim === 'talk') s.anim = 'none'; yield o.gap ?? .22; }
   /** A conversation. Every entry is [who, line] or a pause. */
   *talk(l: ([string, string] | number)[]): Script { for (const q of l) { if (typeof q === 'number') yield q; else yield* this.say(q[0], q[1]); } }
   /** Speaks without holding up the script. */
   chat(...l: ([string, string] | number)[]) { return this.go(this.talk(l)); }
-  hush() { this.line = null; this.ui.hush(); }
+  hush() { this.line = null; this.floor = null; this.ui.hush(); }
   // ---- places
   near(x: number, z: number, r: number) { const s = this.p.v ?? this.p.s; return dist2(s.x, s.z, x, z) < r; }
   h(x: number, z: number, up = 0): P3 { return [x, this.sim.height(x, z) + up, z]; }

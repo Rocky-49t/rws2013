@@ -11,7 +11,7 @@ let ready: Promise<void> | null = null; export const initNav = () => ready ??= i
 export class Nav {
   zones: Z[] = []; private g: Uint8Array; private n: number; private c: number; private cost: Float32Array; private from: Int32Array; private mark: Uint32Array; private run = 0; /** Middle of the road for every cell a road runs through, so that nobody drives up a ramp along its edge. */ private mid = new Map<number, [number, number]>(); /** Height of the road surface in cells that lie on a bridge. */ private top = new Map<number, number>();
   constructor(private w: World) {
-    w.navs.forEach((d, i) => { const { navMesh } = importNavMesh(d); this.zones.push({ z: w.zones[i], m: navMesh, q: new NavMeshQuery(navMesh) }); });
+    w.navs.forEach((d, i) => { const { navMesh } = importNavMesh(d); this.zones.push({ z: w.zones[i], m: navMesh, q: new NavMeshQuery(navMesh, { maxNodes: 8192 }) }); });
     // vehicle grid: 0 blocked, else a cost from 1 (road) to 9 (steep)
     const hm = w.hm; this.c = hm.size <= 1600 ? 3.2 : Math.max(6, hm.size / 480); this.n = Math.floor(hm.size / this.c); const n = this.n; this.g = new Uint8Array(n * n); this.cost = new Float32Array(n * n); this.from = new Int32Array(n * n); this.mark = new Uint32Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) * this.c - hm.size / 2, z = (j + .5) * this.c - hm.size / 2, s = hm.slope(x, z); this.g[j * n + i] = s > .62 || w.def.water && hm.height(x, z) < w.def.water.y - .7 ? 0 : hm.onRoad(x, z) ? 1 : s > .36 ? 8 : s > .2 ? 4 : 2; }
@@ -25,14 +25,45 @@ export class Nav {
   private ci(v: number) { return clamp(Math.floor((v + this.w.hm.size / 2) / this.c), 0, this.n - 1); }
   zoneAt(x: number, z: number, pad = 0) { return this.zones.find(q => Math.abs(x - q.z.x) < q.z.w / 2 + pad && Math.abs(z - q.z.z) < q.z.d / 2 + pad); }
   /** Way for a person, as x,y,z triples. Falls back to a straight line outside the baked zones. */
-  path(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number[] {
-    const a = this.zoneAt(ax, az, 1), out: number[] = []; let sx = ax, sy = ay, sz = az; const end = this.zoneAt(bx, bz, 1); const z = a ?? end; if (z) {
+  path(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number[] { return this.far(ax, ay, az, bx, by, bz) ?? this.path1(ax, ay, az, bx, by, bz); }
+  private ways = new Map<string, number[]>();
+  /** Between zones: straight on where the land allows it, otherwise around whatever is in the way (cliffs, mostly). */
+  private far(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number[] | null {
+    const D = Math.hypot(bx - ax, bz - az), A = this.zoneAt(ax, az, 1), B = this.zoneAt(bx, bz, 1); if (D < 24 || A && A === B) return null; const len = (q: number[]) => { let l = Math.hypot(q[0] - ax, q[2] - az); for (let i = 3; i < q.length; i += 3) l += Math.hypot(q[i] - q[i - 3], q[i + 2] - q[i - 1]); return l; };
+    // straight across the open, if the edge of the first zone can be reached there and nothing steep follows
+    const q = this.path1(ax, ay, az, bx, by, bz); if (this.reached) { const k = A ? q.length - 6 : -1, x = k >= 0 ? q[k] : ax, z = k >= 0 ? q[k + 2] : az; if (A || !B ? !this.over(x, z, bx, bz, B) : !this.over(ax, az, q[0], q[2])) return q; }
+    if (A && B) { const c = this.chain(A, B, ax, ay, az, bx, by, bz); if (c && len(c) < D * 2.4 + 90) return c; }
+    const key = [ax / 12, az / 12, bx / 6, bz / 6].map(Math.round).join(); let R = this.ways.get(key); if (!R) { if (this.ways.size > 40) this.ways.delete(this.ways.keys().next().value!); this.ways.set(key, R = this.drive(ax, az, bx, bz)); }
+    // the way in points three metres apart, cut where it leaves the first zone and where it enters the last
+    const P: number[][] = []; let px = ax, pz = az; for (let i = 0; i < R.length; i += 2) { const L = Math.hypot(R[i] - px, R[i + 1] - pz), m = Math.max(1, Math.ceil(L / 3)); for (let k = 1; k <= m; k++) P.push([px + (R[i] - px) * k / m, pz + (R[i + 1] - pz) * k / m, k === m ? 1 : 0]); px = R[i]; pz = R[i + 1]; }
+    const y = (x: number, z: number) => this.w.solids.floor(x, z, this.w.hm.height(x, z) + 1, 2); let i0 = -1, i1 = P.length; if (A) for (let i = 0; i < P.length && this.zoneAt(P[i][0], P[i][1], -1) === A; i++) i0 = i; if (B) for (let i = P.length - 1; i > i0 && this.zoneAt(P[i][0], P[i][1], -1) === B; i--) i1 = i; const out: number[] = [];
+    if (i0 >= 0) { const [x, z] = P[i0]; for (const v of this.path1(ax, ay, az, x, y(x, z), z)) out.push(v); } for (let i = i0 + 1; i < i1; i++) if (P[i][2] || i === i1 - 1) out.push(P[i][0], y(P[i][0], P[i][1]), P[i][1]); if (i1 < P.length) { const [x, z] = P[i1]; for (const v of this.path1(x, y(x, z), z, bx, by, bz)) out.push(v); } else if (Math.hypot(out[out.length - 3] - bx, out[out.length - 1] - bz) > 1) out.push(bx, by, bz); return out;
+  }
+  private doors = new Map<string, number[][]>();
+  /** Places that belong to both of two overlapping zones and can be stood on in each. */
+  private portals(A: Nav['zones'][0], B: Nav['zones'][0]) {
+    const i = this.zones.indexOf(A), j = this.zones.indexOf(B), key = i < j ? `${i}-${j}` : `${j}-${i}`; let l = this.doors.get(key); if (l) return l; this.doors.set(key, l = []); const lo = (q: Nav['zones'][0], k: 'x' | 'z') => q.z[k] - (k === 'x' ? q.z.w : q.z.d) / 2 + 1.5, hi = (q: Nav['zones'][0], k: 'x' | 'z') => q.z[k] + (k === 'x' ? q.z.w : q.z.d) / 2 - 1.5;
+    const x0 = Math.max(lo(A, 'x'), lo(B, 'x')), x1 = Math.min(hi(A, 'x'), hi(B, 'x')), z0 = Math.max(lo(A, 'z'), lo(B, 'z')), z1 = Math.min(hi(A, 'z'), hi(B, 'z')); if (x1 < x0 || z1 < z0) return l; const st = Math.max(6, Math.sqrt((x1 - x0 + 6) * (z1 - z0 + 6) / 70));
+    for (let x = x0; x <= x1; x += st) for (let z = z0; z <= z1; z += st) { const p = { x, y: this.w.hm.height(x, z), z }, he = { halfExtents: { x: 2, y: 2, z: 2 } }, a = A.q.findClosestPoint(p, he), b = B.q.findClosestPoint(p, he); if (a.success && a.polyRef && b.success && b.polyRef && Math.hypot(a.point.x - b.point.x, a.point.z - b.point.z) < 1.5) l.push([a.point.x, a.point.y, a.point.z]); } return l;
+  }
+  /** From one zone to another through every zone in between. */
+  private chain(A: Nav['zones'][0], B: Nav['zones'][0], ax: number, ay: number, az: number, bx: number, by: number, bz: number): number[] | null {
+    const from = new Map<Nav['zones'][0], Nav['zones'][0] | null>([[A, null]]), open = [A]; while (open.length && !from.has(B)) { const q = open.shift()!; for (const o of this.zones) if (!from.has(o) && this.portals(q, o).length) { from.set(o, q); open.push(o); } } if (!from.has(B)) return null; const way = [B]; while (from.get(way[0])) way.unshift(from.get(way[0])!);
+    const out: number[] = []; let x = ax, y = ay, z = az; const leg = (q: Nav['zones'][0], ex: number, ey: number, ez: number) => { const he = { halfExtents: { x: 3, y: 2.6, z: 3 } }, s = q.q.findClosestPoint({ x, y, z }, he), e = q.q.findClosestPoint({ x: ex, y: ey, z: ez }, he); if (!s.success || !e.success || !s.polyRef || !e.polyRef) return null; const r = q.q.computePath(s.point, e.point, { maxPathPolys: 1024, maxStraightPathPoints: 512 }); if (!r.success || !r.path.length) return null; const l = r.path[r.path.length - 1]; return Math.hypot(l.x - e.point.x, l.z - e.point.z) < 2.5 ? r.path : null; };
+    for (let i = 0; i + 1 < way.length; i++) { const l = [...this.portals(way[i], way[i + 1])].sort((a, b) => Math.hypot(a[0] - x, a[2] - z) + Math.hypot(a[0] - bx, a[2] - bz) - Math.hypot(b[0] - x, b[2] - z) - Math.hypot(b[0] - bx, b[2] - bz)); let ok = false; for (let k = 0; k < l.length && k < 8 * 4; k += k < 4 ? 1 : 4) { const c = l[k], p = leg(way[i], c[0], c[1], c[2]); if (!p) continue; /* and can one go on from there? */ const [ox, oy, oz] = [x, y, z]; [x, y, z] = c; const on = i + 2 === way.length ? leg(B, bx, by, bz) : true; if (!on) { [x, y, z] = [ox, oy, oz]; continue; } for (const v of p) out.push(v.x, v.y, v.z); ok = true; break; } if (!ok) return null; }
+    const p = leg(B, bx, by, bz); if (!p) return null; for (const v of p) out.push(v.x, v.y, v.z); return out;
+  }
+  /** Does a straight line cross something too steep to walk on? */
+  private over(ax: number, az: number, bx: number, bz: number, but?: Nav['zones'][0]) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 3); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!this.drivable(x, z) && !(but && this.zoneAt(x, z) === but)) return true; } return false; }
+  /** Did the last search get all the way to where it was meant to? */ private reached = true;
+  private path1(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number[] {
+    const a = this.zoneAt(ax, az, 1), out: number[] = []; this.reached = false; let sx = ax, sy = ay, sz = az; const end = this.zoneAt(bx, bz, 1); const z = a ?? end; if (z) {
       const hw = z.z.w / 2 - 1, hd = z.z.d / 2 - 1; const cl = (x: number, zz: number): [number, number] => [clamp(x, z.z.x - hw, z.z.x + hw), clamp(zz, z.z.z - hd, z.z.z + hd)]; if (!a) { [sx, sz] = cl(ax, az); sy = this.w.hm.height(sx, sz); }
       const [ex, ez] = cl(bx, bz), ey = ex === bx && ez === bz ? by : this.w.hm.height(ex, ez); const he = { halfExtents: { x: 3, y: 2.6, z: 3 } }; const s = z.q.findClosestPoint({ x: sx, y: sy, z: sz }, he), e = z.q.findClosestPoint({ x: ex, y: ey, z: ez }, he);
-      if (s.success && e.success && s.polyRef && e.polyRef) { const r = z.q.computePath(s.point, e.point); if (r.success) for (const p of r.path) out.push(p.x, p.y, p.z); }
+      if (s.success && e.success && s.polyRef && e.polyRef) { const r = z.q.computePath(s.point, e.point, { maxPathPolys: 1024, maxStraightPathPoints: 512 }); if (r.success) { for (const p of r.path) out.push(p.x, p.y, p.z); const n = out.length; this.reached = n > 0 && Math.hypot(out[n - 3] - e.point.x, out[n - 1] - e.point.z) < 3; } }
       if (ex !== bx || ez !== bz) out.push(bx, by, bz); if (out.length) return out;
     }
-    return [bx, by, bz];
+    this.reached = !z; return [bx, by, bz];
   }
   /** Nearest walkable point, or null outside every zone. */
   snap(x: number, y: number, z: number, r = 4): [number, number, number] | null { const q = this.zoneAt(x, z); if (!q) return null; const p = q.q.findClosestPoint({ x, y, z }, { halfExtents: { x: r, y: 3, z: r } }); return p.success && p.polyRef ? [p.point.x, p.point.y, p.point.z] : null; }

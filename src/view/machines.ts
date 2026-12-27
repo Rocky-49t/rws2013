@@ -26,7 +26,7 @@ export class Machines {
   private plain(m: string) { let b = this.flat.get(m); if (!b) { b = new Batch(this.gfx, model(m)); b.far = 6; b.detail = 1; this.flat.set(m, b); } return b; }
   private make(v: Vehicle): VE {
     const d = model(v.def.model), rb = this.rig(v.def.model), row = rb.alloc(), i = new Item(); i.row = row; rb.add(i); const abs: number[][] = []; for (const n of d.nodes) { const p = n.p < 0 ? [0, 0, 0] : abs[n.p]; abs.push([p[0] + n.t[0], p[1] + n.t[1], p[2] + n.t[2]]); }
-    const e: VE = { rb, i, row, abs, out: new Float32Array(d.nodes.length * 12), fire: -1, col: -1, pop: null, crew: [], manned: false, tick: 0, burnt: false, steer: 0 }; return e;
+    if (v.tint) [i.r, i.g, i.b] = v.tint; const e: VE = { rb, i, row, abs, out: new Float32Array(d.nodes.length * 12), fire: -1, col: -1, pop: null, crew: [], manned: false, tick: 0, burnt: false, steer: 0 }; return e;
   }
   /** People at the controls appear when somebody sits down there, and get out when they leave. */
   private man(v: Vehicle, e: VE) {

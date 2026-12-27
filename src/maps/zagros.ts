@@ -26,7 +26,7 @@ export const zagros: MapDef = {
   roads: [
     { pts: ZG.valley, w: 6.4, kind: 'dirt', blend: 16 }, { pts: ZG.climb, w: 6.6, kind: 'dirt', blend: 13 },
     { pts: [[-222, 100], [-206, 66], [-190, 30]], w: 6, kind: 'dirt', blend: 10 }, // into the engineers' camp, which they widened twice
-    { pts: [[-282, 240], [-330, 262], [-380, 262], [-420, 240], [-446, 214]], w: 4.6, kind: 'dirt', blend: 10, loose: true }, // up to the Front's farm
+    { pts: [[-284, 236], [-300, 290], [-322, 344], [-346, 368], [-366, 350], [-378, 318], [-398, 286], [-424, 262], [-446, 240], [-452, 222]], w: 4.4, kind: 'dirt', blend: 7, grade: .33 }, // up to the Front's farm
     { pts: [[-244, 610], [-262, 610]], w: 6, kind: 'dirt', blend: 6 },
     { pts: [[-232, 640], [-262, 664], [-318, 668], [-338, 620], [-384, 604], [-430, 596], [-452, 578], [-466, 556]], w: 3.4, kind: 'dirt', blend: 5, loose: true }, // the village street
     { pts: [[-466, 556], [-520, 500], [-560, 420], [-566, 330], [-540, 260], [-506, 220]], w: 2.6, kind: 'dirt', blend: 4, loose: true }, // the path along the orchards

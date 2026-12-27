@@ -70,3 +70,5 @@
 .clock{margin:8px auto 0;display:inline-flex;align-items:baseline;gap:10px;padding:3px 14px 4px;background:#0c1012b8;border-radius:3px;color:var(--paper,#f1ead8)}.clock b{font:700 26px/1 var(--fd);font-variant-numeric:tabular-nums;letter-spacing:.5px}.clock span{font:600 14px var(--fd);opacity:.82}.clock.bad b{color:#ff7a5c}.sub.xx span,.sub.xx .t{font-style:italic}
 
 .hud.none :is(.top,.bl,.br,.goals,.marks,.notes,.bigt,.hitm,.cross,.gunpip,.arcs,.vig,.chk,.hint){display:none!important}.hud.none .title{text-align:center;left:0;right:0}
+
+.pick{position:absolute;left:50%;bottom:25vh;transform:translate(-50%,12px);opacity:0;transition:opacity .16s,transform .16s;background:#0d0c0ae0;border-left:3px solid var(--amber);border-radius:3px;padding:10px 20px 13px 16px;min-width:340px;max-width:min(620px,70vw);display:grid;gap:7px;pointer-events:none;font-size:19px}.pick.on{opacity:1;transform:translate(-50%,0)}.pick h4{margin:0 0 2px;font:600 16px var(--fd);opacity:.78}.pick div{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline}.stam.air i{background:#7cc4e8}
