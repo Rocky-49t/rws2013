@@ -230,5 +230,56 @@ def net(m):
     for j in range(9): m.box((0, -.1 - j * .5, 0), (8, .03, .03), STL, b=0, d=1)
     m.col((0, -1.8, 0), (8, 4.6, .3))
 def limpet(m): m.ground = False; m.smooth = 40; m.lathe([(0, 0), (.20, 0), (.20, .07), (.14, .11), (0, .11)], DGR, (0, 0, 0), 'y', 20); [m.box((math.cos(a) * .17, .03, math.sin(a) * .17), (.07, .06, .07), BLK, r=(0, -math.degrees(a), 0), b=.01, d=1) for a in (0, 1.57, 3.14, 4.71)]; m.cyl((0, .12, 0), .03, .03, Mat('flat', '#ff3b22', 0, .5, 0, emis=1), 'y', 10); m.tube([(-.1, .10, 0), (0, .19, 0), (.1, .10, 0)], .012, YEL, 6, d=1)
-ALL = {'net': net, 'limpet': limpet, 'quay': quay, 'pier': pier, 'gangway': gangway, 'warehouse': warehouse, 'searchlight': searchlight, 'beamlamp': beamlamp, 'lighthouse': lighthouse, 'littlebird': littlebird, 'blackhawk': blackhawk, 'chinook': chinook, 'rhib': rhib, 'gunboat': gunboat, 'minelayer': minelayer, 'destroyer': destroyer, 'freighter': freighter, 'crane': crane, 'ribbon': ribbon, 'tug': tug, 'dhow': dhow, 'seamine': seamine, 'buoy': buoy}
-PACKS = {'harbor': ['net', 'limpet', 'quay', 'pier', 'gangway', 'warehouse', 'searchlight', 'beamlamp', 'lighthouse'], 'helis': ['blackhawk', 'chinook'], 'bird': ['littlebird'], 'boats': ['rhib', 'gunboat'], 'ships': ['minelayer', 'destroyer', 'freighter', 'crane', 'dhow', 'seamine', 'buoy'], 'span': ['ribbon', 'tug']}
+# ---- the canal crossing
+def plug(m, h=17.0, wet=0, seed=3):
+    """The sand between two cut faces of the rampart. Runs 72 m along X, sides hidden in the cut. `wet` counts how far the pumps have come."""
+    from soldiers import n3
+    nx, nz = ((40, 14), (24, 9), (12, 5))[m.lod]; V = []; F = []; W = lambda y: 7.4 + y * .62
+    for i in range(nx + 1):
+        x = -36 + 72 * i / nx; t = (x + 36) / 72; base = h * min(1, max(0, (x + 34) / 25)) * min(1, max(0, (36 - x) / 28)); base = base if base < h * .98 else h
+        for j in range(nz + 1):
+            v = j / nz * 2 - 1; P = np.array([[x * .11, v * 2.1, seed]]); y = base * (1 + .10 * float(n3(P)[0])) + .5 * float(n3(P * 3.1)[0]) * min(1, base / 3)
+            if wet: y = min(y, h * (.62 + .38 * abs(v) ** 1.4) + .9 * float(n3(P * 1.7 + 4)[0])) - (.10 * h * math.exp(-(v / .28) ** 2))
+            V.append((x, max(-.3, y), v * W(max(0, y))))
+    for i in range(nx):
+        for j in range(nz): a = i * (nz + 1) + j; F.append((a, a + 1, a + nz + 2, a + nz + 1))
+    m.smooth = 70; m.ground = False; m.add(V, F, Mat('sand', '#c9935a' if not wet else '#8e6239', 0, 1.0 if not wet else .8, 0, uv=.3), smooth=70)
+    n = 9
+    for i in range(n):
+        x = -36 + 72 * (i + .5) / n; y = h * min(1, max(0, (x + 34) / 25)) * min(1, max(0, (36 - x) / 28)); 
+        if y > .7: m.col((x, y * .44, 0), (72 / n, y * .88, 2 * W(y * .5)))
+def pumpraft(m):
+    """A pontoon with an engine, two pumps and a water cannon somebody rescued from a fire boat."""
+    A = Mat('paint', '#66694c', .05, 1.1, 1.2); R = Mat('paint', '#8c3324', .05, 1.0, .9); m.smooth = 34; m.ground = False
+    for sx in both(m): m.lathe([(0, -4.6), (.42, -4.3), (.62, -3.6), (.62, 3.6), (.42, 4.3), (0, 4.6)], A, (1.55, .12, 0), 'z', 18); [m.cyl((1.55, .12, z), .64, .10, D2K, 'z', 18, d=1) for z in (-2.6, 0, 2.6)]
+    m.slab(-2.1, .62, -3.9, 2.1, .78, 3.9, Mat('planks', None, 0, 1.1, 1.0), cell=1.4, col=False); m.box((0, 1.35, 1.7), (1.5, 1.1, 2.1), A, b=.06); m.box((0, 1.95, 1.7), (1.2, .12, 1.7), D2K, b=.03, d=1); m.cyl((.45, 2.3, 2.3), .07, .8, BLK, 'y', 10, d=1); [m.box((.765, 1.35, 1.1 + i * .16), (.02, .8, .07), BLK, b=0, d=0) for i in range(8)]
+    for sx in both(m): m.cyl((.62, 1.14, -.2), .34, .5, R, 'x', 20); m.cyl((.62, 1.14, -.2), .16, .74, STL, 'x', 14, d=1); m.tube([(.62, 1.14, -.45), (.62, 1.14, -1.2), (.18, 1.2, -1.7), (0, 1.25, -2.0)], .11, R, 10); m.tube([(.9, 1.0, .1), (1.9, .9, .4), (2.35, .2, .5), (2.4, -.6, .5)], .13, RUB, 10, d=1)
+    m.cyl((0, 1.1, -2.2), .20, .7, R, 'y', 16); m.node('gun', (0, 1.62, -2.2)); m.ball((0, 1.62, -2.2), .24, STL, 16); m.tube([(0, 1.62, -2.2), (0, 1.86, -2.8), (0, 2.12, -3.6)], [.13, .11, .07], R, 14); m.cyl((0, 2.15, -3.70), .085, .16, YEL, 'z', 14, r=(18, 0, 0), d=1); m.tube([(-.35, 1.5, -1.9), (-.35, 1.7, -1.5), (.35, 1.7, -1.5), (.35, 1.5, -1.9)], .025, STL, 6, d=1); m.sock('jet', (0, 2.2, -3.85), (0, .3, -1)); m.use('root')
+    for sx in both(m): m.tube([(1.95, .78, -3.7), (1.95, 1.5, -3.7), (1.95, 1.5, 3.7), (1.95, .78, 3.7)], .022, STL, 6, d=1)
+    m.col((0, .3, 0), (4.2, 1.0, 8.6)); m.col((0, 1.35, 1.7), (1.5, 1.2, 2.1)); m.sock('man', (0, .8, -1.2)); m.sock('sign', (0, 1.35, 2.76), (0, 0, 1))
+D2K = Mat('steel', '#4b4e44', .3, 1.1, 1.0)
+def bunker(m):
+    """Built in 1968 by people who expected company from the west. Concrete, railway sleepers and stones in wire. Entrance toward +Z."""
+    BC = Mat('concworn', '#b8ab93', 0, 1.1, 1.0); BC2 = Mat('concrete', '#9a9080', 0, 1.1, 1.0); WD = Mat('planks', '#6d5a44', 0, 1.15, 1.2, uv=.5); STO = Mat('rubble', '#9a8f7c', 0, 1.1, 1.0); m.smooth = 30
+    m.slab(-5.2, 0, -3.6, 5.2, 2.5, -2.9, BC, [(1.0, 1.15, 4.4, 1.75), (6.0, 1.15, 9.4, 1.75)]); m.slab(-5.2, 0, -2.9, -4.6, 2.5, 3.0, BC, [(1.4, 1.15, 3.6, 1.75)]); m.slab(4.6, 0, -2.9, 5.2, 2.5, 3.0, BC); m.slab(-5.2, 0, 3.0, 5.2, 2.5, 3.6, BC, [(4.5, 0, 5.9, 2.05)]); m.slab(-4.6, -.12, -2.9, 4.6, .02, 3.0, BC2); m.slab(-5.4, 2.5, -3.8, 5.4, 2.85, 3.8, WD)
+    [m.box((x, 2.42, .05), (.16, .16, 5.9), Mat('steel', '#5c4a3c', .2, 1.2, 1.3), b=.01, d=1) for x in (-3.4, -1.7, 0, 1.7, 3.4)]
+    for j in range(3): m.box((0, 3.05 + j * .42, 0), (10.2 - j * 1.5, .44, 7.2 - j * 1.4), STO, b=.12, seg=2); m.box((0, 3.05 + j * .42, 0), (10.3 - j * 1.5, .03, 7.3 - j * 1.4), D2K, b=0, d=1)
+    m.col((0, 3.4, 0), (9.6, 1.2, 6.6)); m.sock('sign', (0, 2.25, 3.66), (0, 0, 1)); m.sock('slit', (0, 1.45, -3.3))
+    for sx in both(m): m.prism([(3.6, 0), (5.6, 0), (5.6, .5), (3.6, 2.3)], .5, BC, (1.35, 0, 0), b=.03); m.col((1.35, .7, 4.6), (.5, 1.4, 2.0))
+def valve(m):
+    """A forty-year-old gate valve. It wants two hands and an opinion."""
+    P = Mat('rust', '#8a6a50', .2, 1.1, 1.2); R = Mat('paint', '#a8301f', .05, 1.0, 1.0); BC = Mat('concworn', '#b8ab93', 0, 1.1, 1.0); m.smooth = 36; m.cyl((0, .75, 0), .30, 3.2, P, 'x', 22); [m.cyl((x, .75, 0), .42, .12, P, 'x', 22) for x in (-1.5, -.42, .42, 1.5)]; [m.cyl((x, .75 + math.cos(a) * .35, math.sin(a) * .35), .03, .2, STL, 'x', 6, d=0) for x in (-.42, .42) for a in np.linspace(0, 5.5, 8)]
+    m.lathe([(.36, .75), (.34, 1.1), (.22, 1.22), (.16, 1.5), (0, 1.52)], P, (0, 0, 0), 'y', 18); m.cyl((0, 1.75, 0), .035, .5, STL, 'y', 10); [m.box((x, .22, 0), (.3, .44, .7), BC, b=.03) for x in (-1.1, 1.1)]
+    m.node('wheel', (0, 1.92, 0)); m.tube([(math.cos(a) * .42, 1.92, math.sin(a) * .42) for a in np.linspace(0, 6.2832, 25)], .032, R, 8); [m.tube([(0, 1.92, 0), (math.cos(a) * .42, 1.92, math.sin(a) * .42)], .022, R, 6, d=1) for a in (0, 1.257, 2.513, 3.770, 5.027)]; m.ball((0, 1.92, 0), .07, R, 10); m.use('root'); m.col((0, .75, 0), (3.2, .9, .8)); m.col((0, 1.5, 0), (.7, .9, .7))
+def outlet(m, plugged=False):
+    """Where the fuel is meant to come out. Mouth toward -Z."""
+    P = Mat('rust', '#8a6a50', .2, 1.1, 1.2); BC = Mat('concworn', '#b8ab93', 0, 1.1, 1.0); m.smooth = 36; m.pipe((0, .5, -1.2), .34, .27, 3.4, P, 'z', 22); m.cyl((0, .5, -2.8), .42, .12, P, 'z', 22, d=1); m.box((0, .2, .2), (1.4, 1.0, .9), BC, b=.06)
+    if plugged: m.lathe([(0, -3.02), (.16, -2.98), (.27, -2.86), (.27, -2.2)], Mat('concworn', '#b9b2a2', 0, 1.15, .4), (0, .5, 0), 'z', 18); m.ball((.05, .30, -2.94), .13, Mat('concworn', '#b9b2a2', 0, 1.15, .4), 10, d=1)
+    else: m.cyl((0, .5, -1.6), .265, .02, Mat('flat', '#050505', 0, 1.4, 0), 'z', 18, d=1)
+    m.col((0, .4, -.6), (.9, .9, 4.0))
+def floathead(m):
+    """Two metres of fiberglass Supreme Leader from the roof of the ferry terminal. Floats, which nobody had tested."""
+    import soldiers as S; b = Model('s', m.lod); S.rucky(b); o = b.o; P = o['pos'].copy(); N = o['nrm'].copy(); keep = (P[:, 1] > 1.50) & (np.abs(P[:, 0]) < .17) & (np.abs(P[:, 2]) < .24); ix = np.asarray(o['idx']).reshape(-1, 3); ix = ix[keep[ix].all(1)]; used = np.unique(ix); mp = np.full(len(P), -1); mp[used] = np.arange(len(used)); Q = (P[used] - [0, 1.60, 0]) * 6.4
+    m.ground = False; m.add(Q, mp[ix], Mat('paint', '#d8b46a', .1, .7, .5), vn=N[used], smooth=180); m.cyl((0, -.55, 0), .62, .5, Mat('paint', '#d8b46a', .1, .8, .8), 'y', 20); m.col((0, .35, 0), (1.3, 1.9, 1.5))
+ALL = {'plug0': plug, 'plug1': lambda m: plug(m, 10.5, 1, 5), 'plug2': lambda m: plug(m, 5.0, 2, 8), 'pumpraft': pumpraft, 'bunker': bunker, 'valve': valve, 'outlet': outlet, 'outlet_p': lambda m: outlet(m, True), 'floathead': floathead, 'net': net, 'limpet': limpet, 'quay': quay, 'pier': pier, 'gangway': gangway, 'warehouse': warehouse, 'searchlight': searchlight, 'beamlamp': beamlamp, 'lighthouse': lighthouse, 'littlebird': littlebird, 'blackhawk': blackhawk, 'chinook': chinook, 'rhib': rhib, 'gunboat': gunboat, 'minelayer': minelayer, 'destroyer': destroyer, 'freighter': freighter, 'crane': crane, 'ribbon': ribbon, 'tug': tug, 'dhow': dhow, 'seamine': seamine, 'buoy': buoy}
+PACKS = {'canal': ['plug0', 'plug1', 'plug2', 'pumpraft', 'bunker', 'valve', 'outlet', 'outlet_p', 'floathead'], 'harbor': ['net', 'limpet', 'quay', 'pier', 'gangway', 'warehouse', 'searchlight', 'beamlamp', 'lighthouse'], 'helis': ['blackhawk', 'chinook'], 'bird': ['littlebird'], 'boats': ['rhib', 'gunboat'], 'ships': ['minelayer', 'destroyer', 'freighter', 'crane', 'dhow', 'seamine', 'buoy'], 'span': ['ribbon', 'tug']}

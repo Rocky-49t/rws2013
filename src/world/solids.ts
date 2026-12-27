@@ -84,6 +84,7 @@ export class Solids {
     for (let it = 0; it < 4; it++) {
       let moved = false;
       const solve = (cx: number, cy: number, cz: number, A: ArrayLike<number>, o: number, hx: number, hy: number, hz: number) => {
+        if (r > 1 && A[o + 4] > .98 && cy + hy < p.y + .35) return; // a vehicle rolls over kerbs and the edges of a bridge
         // closest approach between the capsule's core segment and the box, found by ternary search (the distance is convex)
         const X = p.x - cx, Z = p.z - cz; const f = (y: number) => { const Y = p.y + y - cy; const u = A[o] * X + A[o + 1] * Y + A[o + 2] * Z, v = A[o + 3] * X + A[o + 4] * Y + A[o + 5] * Z, w = A[o + 6] * X + A[o + 7] * Y + A[o + 8] * Z; const a = Math.max(Math.abs(u) - hx, 0), b = Math.max(Math.abs(v) - hy, 0), c = Math.max(Math.abs(w) - hz, 0); return a * a + b * b + c * c; };
         let a = y0, b = y1; for (let k = 0; k < 9; k++) { const m = a + (b - a) / 3, n = b - (b - a) / 3; if (f(m) < f(n)) b = n; else a = m; } const y = (a + b) / 2; const d2 = f(y); if (d2 >= r * r) return;

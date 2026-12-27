@@ -1,7 +1,11 @@
 /** Numbers for everything that shoots, drives or explodes. */
-export type Team = 'us' | 'sad' | 'rir' | 'civ';
-export const sideOf = (t: Team) => t === 'rir' ? 1 : t === 'civ' ? 2 : 0;
-export const hostile = (a: Team, b: Team) => { const x = sideOf(a), y = sideOf(b); return x !== y && x !== 2 && y !== 2; };
+export type Team = 'us' | 'sad' | 'rir' | 'civ' | /** Israeli Revolutionary Corps */ 'corps' | /** Persian Fighters Front */ 'front' | /** A Didystani company nobody ordered */ 'did';
+const SIDE: Record<Team, number> = { us: 0, sad: 0, rir: 1, civ: 2, corps: 3, front: 4, did: 5 }, pact = new Set<number>(), pair = (x: number, y: number) => Math.min(x, y) * 8 + Math.max(x, y);
+export const sideOf = (t: Team) => SIDE[t];
+/** Armed groups fight everybody, except those they have an arrangement with. */
+export const hostile = (a: Team, b: Team) => { const x = SIDE[a], y = SIDE[b]; return x !== y && x !== 2 && y !== 2 && !pact.has(pair(x, y)); };
+export const truce = (a: Team, b: Team, on = true) => { const k = pair(SIDE[a], SIDE[b]); if (on) pact.add(k); else pact.delete(k); };
+export const noTruce = () => pact.clear();
 export type FireMode = 'auto' | 'burst' | 'semi';
 export interface GunDef {
   id: string; name: string; cls: 'rifle' | 'mg' | 'dmr' | 'pistol' | 'launcher'; model: string; modes: FireMode[]; rpm: number; dmg: number; vel: number; mag: number; spare: number; /** Seconds for a partial and an empty reload. */ rl: [number, number]; ads: number; zoom: number; scope?: boolean;
@@ -18,6 +22,8 @@ export const GUNS: Record<string, GunDef> = {
   longrucky: g({ id: 'longrucky', name: 'Long Rucky', cls: 'dmr', modes: ['semi'], rpm: 210, dmg: 74, vel: 830, mag: 10, spare: 50, rl: [2.5, 3.1], ads: .36, zoom: .26, scope: true, hip: 4, aim: .015, up: 1.5, side: .4, weight: 1.3, range: 420, tracer: 0, snd: 'dmr', pen: .7, kick: 1.7 }),
   qirq: g({ id: 'qirq', name: 'Qirq', cls: 'mg', modes: ['auto'], rpm: 660, dmg: 37, vel: 825, mag: 100, spare: 300, rl: [4.8, 5.8], ads: .46, zoom: .70, hip: 4, aim: .12, up: .44, side: .30, weight: 2.1, move: .85, range: 280, tracer: 2, snd: 'pkm', pen: .5, kick: 1.3 }),
   supreme: g({ id: 'supreme', name: 'Supreme Pistol', cls: 'pistol', modes: ['semi'], rpm: 300, dmg: 46, vel: 420, mag: 8, spare: 32, rl: [1.5, 2.0], ads: .18, zoom: .84, hip: 2, aim: .14, up: 1.9, side: .6, weight: .6, range: 45, tracer: 1, snd: 'supreme', pen: .2, kick: 1.9 }),
+  tavor: g({ id: 'tavor', name: 'TAR-21', cls: 'rifle', rpm: 840, dmg: 30, vel: 890, mag: 30, spare: 180, rl: [2.3, 2.9], ads: .21, zoom: .62, hip: 2.0, up: .36, side: .17, drift: [0, -.1, -.2, 0, .2, .3, .1, -.1, -.3, -.2, .1, .2], snd: 'carbine', weight: .95 }),
+  g3: g({ id: 'g3', name: 'G3A3', cls: 'rifle', rpm: 540, dmg: 46, vel: 800, mag: 20, spare: 120, rl: [2.5, 3.2], ads: .29, zoom: .66, hip: 3.0, aim: .05, up: .86, side: .30, snd: 'dmr', kick: 1.6, weight: 1.25, pen: .55, range: 260 }),
   at4: g({ id: 'at4', name: 'AT4', cls: 'launcher', modes: ['semi'], rpm: 30, dmg: 620, vel: 285, mag: 1, spare: 2, rl: [4.2, 4.2], ads: .4, zoom: .72, hip: 3, aim: .08, up: 3, side: .5, weight: 1.8, move: .86, range: 280, tracer: 0, snd: 'launcher', kick: 3, pen: 420 }),
   fist: g({ id: 'fist', name: "Rucky's Fist", cls: 'launcher', modes: ['semi'], rpm: 30, dmg: 520, vel: 165, mag: 1, spare: 3, rl: [3.6, 3.6], ads: .36, zoom: .72, hip: 3, aim: .3, up: 3, side: .8, weight: 1.6, move: .88, range: 240, tracer: 0, snd: 'launcher', kick: 3, pen: 340 }),
   qarrow: g({ id: 'qarrow', name: 'Qarrow', cls: 'launcher', model: 'fist', modes: ['semi'], rpm: 20, dmg: 330, vel: 230, mag: 1, spare: 4, rl: [7, 7], ads: .5, zoom: .72, hip: 3, aim: .3, up: 2, side: .5, weight: 1.6, move: .88, range: 620, tracer: 0, snd: 'launcher', kick: 2, pen: 120, seek: true }),

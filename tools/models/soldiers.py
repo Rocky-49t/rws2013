@@ -177,7 +177,7 @@ def tied(m, col, part=7):
     """Hair tied back into a regulation bun."""
     c = np.array([0, 1.655, -.004]); m.grp('tied', ['head'], part)
     def f(P):
-        Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); hd = ell(Q, c + (0, .036, .018), (.0835, .1035, .104)); hd = smax(hd, -(P[:, 1] - c[1] - .062 + (P[:, 2] - c[2] + .035) * .95 - .058 * np.clip((np.abs(P[:, 0]) - .035) / .025, 0, 1)), .006); hd = smax(hd, -(P[:, 1] - c[1] + .045), .008); hd = hd + .0012 * np.sin(P[:, 0] * 900 + P[:, 1] * 160)
+        Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); hd = ell(Q, c + (0, .036, .018), (.0835, .1035, .104)); hd = smax(hd, -(P[:, 1] - c[1] - .062 + (P[:, 2] - c[2] + .035) * .95 + .020 * np.clip((np.abs(P[:, 0]) - .035) / .025, 0, 1)), .006); hd = smax(hd, -(P[:, 1] - c[1] + .050), .008); hd = hd + .0012 * np.sin(P[:, 0] * 900 + P[:, 1] * 160)
         return smin(hd, ell(P, c + (0, .005, .128), (.040, .036, .030)) + .0022 * n3(P * 120), .012)
     V, F, N = mesh(f, (-.12, 1.58, -.12), (.12, 1.82, .19), .0062, T3(m, 900, 300, 100)); m.add(V, F, Mat('fabric', col, 0, .72, 0, uv=2), smooth=180, vn=N)
 def us(m, girl=False):

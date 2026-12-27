@@ -7,6 +7,7 @@ import { c5 } from './c5';
 import { c6 } from './c6';
 import { c7 } from './c7';
 import { c8 } from './c8';
+import { c9 } from './c9';
 import { ci } from './ci';
 import { r1 } from './r1';
-export const MISSIONS: Record<string, MissionDef> = { c1, c2, c3, ci, c4, c5, c6, c7, c8, r1 };
+export const MISSIONS: Record<string, MissionDef> = { c1, c2, c3, ci, c4, c5, c6, c7, c8, c9, r1 };

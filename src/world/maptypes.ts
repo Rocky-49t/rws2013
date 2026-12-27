@@ -10,7 +10,7 @@ export interface Placed { m: string; x: number; y: number; z: number; q: [number
 export interface Sign { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; pitch?: number; flag?: boolean; lit?: boolean; both?: boolean }
 export type { Lamp } from './lamps';
 export type RoadKind = 'asphalt' | 'dirt' | 'concrete' | 'runway' | 'plaza';
-export interface Road { pts: P2[]; w: number; kind: RoadKind; marks?: 'dash' | 'runway' | 'taxi' | 'lanes' | 'none'; blend?: number; curb?: number }
+export interface Road { pts: P2[]; w: number; kind: RoadKind; marks?: 'dash' | 'runway' | 'taxi' | 'lanes' | 'none'; blend?: number; /** Lies on the land as it is, without cuts and embankments. */ loose?: boolean; curb?: number }
 export interface Zone { name: string; x: number; z: number; w: number; d: number }
 export interface Shaper {
   /** Levels a rectangle. Without `y` it settles at the average height. */

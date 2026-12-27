@@ -10,7 +10,7 @@ import { NRM, rayMesh, warmMeshes } from './mesh';
 import { Mt, quatToMat, Solids } from './solids';
 
 export interface Obj { id: number; p: Placed; def: PropDef; hp: number; solids: number[]; alive: boolean; burnt: boolean; /** Turned into a ruin or rubble. Still an object, but no longer the thing it was. */ fell: boolean; burnT: number; /** Centre and size, for explosions. */ cx: number; cy: number; cz: number; r: number }
-export type WorldEvent = { t: 'break'; o: Obj; was: string; power: number } | { t: 'boom'; o: Obj; power: number } | { t: 'move'; o: Obj };
+export type WorldEvent = { t: 'break'; o: Obj; was: string; power: number } | { t: 'boom'; o: Obj; power: number } | { t: 'show'; o: Obj };
 export interface MapData { size: number; n: number; m: number; lo: number; hi: number; covers: number; lens: number[]; zones: Zone[] }
 
 export class World {
@@ -57,6 +57,9 @@ export class World {
     this.events.push({ t: 'break', o, was, power });
   }
   private has(m: string) { try { model(m); return true; } catch { return false; } }
+  /** Takes something out of the world without a sound, or puts it (back) in: bays of a bridge, sand in a breach. */
+  hide(o: Obj) { if (!o.alive) return; for (const i of o.solids) this.solids.drop(i); o.solids = []; o.alive = false; this.events.push({ t: 'show', o }); }
+  raise(o: Obj) { if (o.alive) return; o.alive = true; o.fell = o.burnt = false; o.def = propOf(o.p.m); o.hp = o.p.hp ?? o.def.hp; this.place(o); this.events.push({ t: 'show', o }); }
   /** Damages everything around an explosion. `r` is where damage reaches zero. */
   blast(x: number, y: number, z: number, r: number, dmg: number) { const l: Obj[] = []; this.near(x, z, r, o => { if (isFinite(o.def.hp)) l.push(o); }); for (const o of l) { let d = 1e9; for (const i of o.solids) d = Math.min(d, this.boxDist(i, x, y, z)); if (!o.solids.length) d = Math.max(0, Math.hypot(o.cx - x, o.cy - y, o.cz - z) - o.r * .6); if (d < r) this.hurt(o, dmg * (1 - d / r) ** 1.3); } }
   boxDist(i: number, x: number, y: number, z: number) { const s = this.solids, c = i * 3, a = s.a, j = i * 9, X = x - s.c[c], Y = y - s.c[c + 1], Z = z - s.c[c + 2]; let d = 0; for (let k = 0; k < 3; k++) { const e = Math.max(0, Math.abs(X * a[j + k * 3] + Y * a[j + k * 3 + 1] + Z * a[j + k * 3 + 2]) - s.h[c + k]); d += e * e; } return Math.sqrt(d); }
