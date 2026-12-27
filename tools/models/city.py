@@ -8,6 +8,36 @@ def WIN(r, c='#26323a'): return Mat('flat', c, .5, .10, win=float(r))
 def pane(m, ax, h, p, r, d=2):
     a, b, c, e = h; m.box(((a + c) / 2, (b + e) / 2, p) if ax == 'x' else (p, (b + e) / 2, (a + c) / 2), (c - a - .1, e - b - .1, .012) if ax == 'x' else (.012, e - b - .1, c - a - .1), WIN(r), b=0, d=d)
 # ---- Riyadh
+def hospital(m):
+    """Four floors, two of them open: a lobby, a corridor of wards, and stairs at the back."""
+    H = 3.6; X, Z = 18, 10; t = .3; A = SHP; rng = np.random.default_rng(12); W = [(-16.6, -14.2), (-12.6, -10.2), (-8.8, -7.0), (7.0, 8.8), (10.2, 12.6), (14.2, 16.6)]
+    for f in range(2):
+        y = f * H; fy = y + (.04 if f == 0 else .1); cy = y + H - .1; F = [(a, y + 1, b, y + 2.6) for a, b in W]; B = [(a, y + 1, b, y + 2.4) for a, b in W]; mid = [(-5.2, 0, -1.6, 2.9), (-1.2, 0, 1.2, 2.6), (1.6, 0, 5.2, 2.9)] if f == 0 else [(-5, y + .9, -1.4, y + 2.6), (1.4, y + .9, 5, y + 2.6)]; F[3:3] = mid
+        if f == 0: B[3:3] = [(1.6, 0, 3.0, 2.3)]
+        shell(m, -X, -Z, X, Z, y, y + H, t, A, INT, F, B, [(-.8, y + (0 if f == 0 else 1), .8, y + 2.4)], [(-.8, y + 1, .8, y + 2.4)])
+        for h in F: frame(m, 'x', h, -Z, STL)
+        for h in B: frame(m, 'x', h, Z)
+        for h in W: pane(m, 'x', (h[0], y + 1, h[1], y + 2.6), -Z + .1, rng.random(), 1) if f else None
+        if f == 0: m.slab(-X + .15, -.1, -Z + .15, X - .15, .04, Z - .15, TIL)
+        else: m.slab(-X + .15, y - .1, -Z + .15, X - .15, y + .1, Z - .15, {'+y': TIL, '*': INT}, [(X - 3.3 - .15, Z - .15 + 2.6, X - .9 - .15, Z - .15 + 8.6)])
+        d = lambda x: (x - .75, fy, x + .75, y + 2.3)
+        for z in (-1.3, 1.3):
+            for s in (-1, 1): a, b = sorted((s * 5.9, s * (X - .15))); wx(m, a, b, z, fy, cy, .14, INT, INT, [d(s * 8.2), d(s * 14.0)])
+        wx(m, -5.9, 5.9, -1.3, fy, cy, .14, INT, INT, [(-4.6, fy, -1.0, y + 2.6), (1.0, fy, 4.6, y + 2.6)]); wx(m, -5.9, 5.9, 1.3, fy, cy, .14, INT, INT, [(-4.2, fy, -1.4, y + 2.6), d(3.4)])
+        for x in (-11.4, -5.9, 5.9, 11.4):
+            wz(m, -Z + .15, -1.3, x, fy, cy, .14, INT, INT, []); wz(m, 1.3, Z - .15, x, fy, cy, .14, INT, INT, [])
+        for x in (-14, -8.5, 0, 8.5, 14): m.box((x, cy - .03, 0), (1.3, .05, .3), LIT, b=0, d=1)
+    wz(m, 1.3, Z - .15, -.4, .04, 2 * H - .1, .14, INT, INT, []); stairs(m, -2.1, .04, 2.7, H + .1, 5.9, 2.2, CNW, 180, solid=False)
+    y = 2 * H; m.slab(-X + .15, y - .1, -Z + .15, X - .15, y + .1, Z - .15, {'-y': INT, '*': CNW}); shell(m, -X, -Z, X, Z, y, y + 2 * H, t, A, INT); m.slab(-X, 4 * H - .2, -Z, X, 4 * H, Z, CNW)
+    for f in (2, 3):
+        for a, b in W + [(-5, -1.4), (1.4, 5)]:
+            for sz in (-1, 1): pane(m, 'x', (a, f * H + 1, b, f * H + 2.6), sz * (Z + .012), rng.random(), 1); m.box(((a + b) / 2, f * H + .95, sz * (Z + .06)), (b - a + .2, .09, .16), CON, b=0, d=0)
+        for z in (-6.5, -2, 2, 6.5):
+            for sx in (-1, 1): pane(m, 'z', (z - 1, f * H + 1, z + 1, f * H + 2.6), sx * (X + .012), rng.random(), 1)
+    parapet(m, -X - .1, -Z - .1, X + .1, Z + .1, 4 * H, .9, .25, A); m.box((0, 3.35, -Z - 2.4), (15, .35, 4.8), CON, b=.03, seg=1); m.col((0, 3.35, -Z - 2.4), (15, .35, 4.8)); [m.cyl((x, 1.6, -Z - 4.4), .16, 3.2, WHT, 'y', 14) or m.col((x, 1.6, -Z - 4.4), (.3, 3.2, .3)) for x in (-7, 7)]; m.box((0, 3.18, -Z - 2.4), (9, .03, .3), LIT, b=0, d=1); m.box((0, 13.0, -Z - .12), (3.2, 3.2, .16), WHT, b=.04, seg=1, d=1)
+    R = Mat('flat', '#d02a22', 0, .4, 0, emis=1); m.cyl((0, 13.0, -Z - .24), 1.15, .05, R, 'z', 30, d=1); m.cyl((.42, 13.0, -Z - .255), .92, .05, WHT, 'z', 30, d=1); m.sock('sign', (0, 3.36, -Z - 4.84), (0, 0, -1)); [m.box((x, 4 * H + 1.2, 3), (3, 1.9, 2.4), STL, b=.05, seg=1, d=1) for x in (-9, 9)]; m.cyl((0, 4 * H + 1.4, 3), 1.4, 2.6, STL, 'y', 20, d=1)
+def ambulance(m):
+    car(m, PNT('#efece4', a=(.1, .5, .5)), 'van'); R = Mat('paint', '#c2281f', 0, .4, .1); [m.box((s * .965, 1.12, .35), (.03, .16, 3.4), R, b=0, d=1) for s in (-1, 1)]; [m.box((s * .3, 2.12, -.55), (.42, .13, .24), Mat('flat', c, 0, .3, 0, emis=1), b=.02, d=1) for s, c in ((-1, '#e03020'), (1, '#e03020'))]; [m.cyl((s * .97, 1.55, 1.0), .22, .03, R, 'x', 18, d=1) for s in (-1, 1)]
 def flat4(m):
     """Three floors with two flats each around an open stairwell, and a roof worth holding."""
     H = 3.2; N = 3; X, Z = 8, 6; t = .3; rng = np.random.default_rng(4); top = H * N
@@ -25,7 +55,7 @@ def flat4(m):
         else:
             m.slab(-7.85, y - .1, -5.85, 7.85, y + .1, 5.85, {'+y': TIL, '*': INT}, [(6.45, 7.35, 9.25, 11.55)])
         fy = y + (.04 if f == 0 else .1); cy = y + H - .1
-        for sx in (-1, 1): wz(m, -5.85, 5.85, sx * 1.55, fy, cy, .16, INT, INT, [(-1.1, fy, .3, y + 2.25)]); 
+        for sx in (-1, 1): wz(m, -5.85, 5.85, sx * 1.55, fy, cy, .16, INT, INT, [(-.48, fy, .85, y + 2.25)]); 
         wx(m, -7.85, -1.63, -.6, fy, cy, .14, INT, INT, [(-5.6, fy, -4.2, y + 2.2)]); wx(m, 1.63, 7.85, -.6, fy, cy, .14, INT, INT, [(4.2, fy, 5.6, y + 2.2)]); wz(m, -.5, 5.85, -4.7 if f % 2 else 4.7, fy, cy, .12, INT, INT, [(1.2, fy, 2.6, y + 2.2)])
         stairs(m, -.72, fy, 1.45, y + 1.6, 2.6, 1.36, CNW, 180, rail=False, solid=f == 0); m.slab(-1.45, y + 1.42, 4.05, 1.45, y + 1.6, 5.6, CNW); stairs(m, .72, y + 1.6, 4.05, y + H + .1, 2.6, 1.36, CNW, 0, rail=False, solid=False); m.box((0, y + 1.7, 2.75), (.06, 1.0, 2.5), STL, r=(0, 0, 0), b=0, d=1)
         if f:
@@ -79,6 +109,9 @@ def fridge(m): m.box((0, .92, 0), (.75, 1.84, .7), WHT, b=.04, seg=2); m.box((0,
 def bags(m): rng = np.random.default_rng(2); [m.box((x, h / 2, z), (w, h, d), FAB(c), r=(0, a, 0), b=.05, seg=2) for x, z, w, h, d, c, a in ((0, 0, .7, .5, .3, '#4a3a5a', 10), (.55, .2, .5, .7, .28, '#7a2f2a', -20), (-.6, .15, .55, .4, .4, '#3a5a4a', 35), (.1, .5, .6, .34, .45, '#a08a5a', 70))]; m.col((0, .3, .2), (1.6, .6, .8))
 def trafficlight(m): m.cyl((0, 2.8, 0), .08, 5.6, STL, 'y', 10, r2=.06); m.tube([(0, 5.4, 0), (0, 5.9, -.6), (0, 5.9, -4.2)], .05, STL, 7); [(m.box((0, 5.45, z), (.34, .95, .26), DRK, b=.03, seg=1), [m.cyl((-.18, 5.75 - i * .3, z), .1, .03, LIT.c(c) if i == 2 else Mat('flat', c, 0, .4, 0), 'x', 12, d=1) for i, c in enumerate(('#5a1410', '#5a4410', '#30e070'))]) for z in (-2.6, -4.1)]; m.box((-.02, 2.2, 0), (.3, .8, .3), DRK, b=.03, seg=1, d=1); m.lathe([(.2, 0), (.2, .25), (.09, .5)], CON, seg=12, d=1); m.col((0, 1.5, 0), (.2, 3, .2))
 def dumpster(m): C = PNT('#3f6a4a', tint=1); m.box((0, .72, 0), (1.8, 1.1, 1.0), C, taper=(1.08, 1.12), b=.02, seg=1); m.box((0, 1.32, .06), (1.95, .06, 1.1), DRK, r=(6, 0, 0), b=.02, seg=1); [m.cyl((x, .1, z), .1, .08, BLK, 'x', 10, d=1) for x in (-.7, .7) for z in (-.35, .35)]; m.col((0, .7, 0), (1.9, 1.3, 1.1))
+def curb(m): m.box((0, .06, 0), (8.0, .20, .32), CON, b=.03 if m.lod < 1 else 0, seg=1)
+def kiosk(m): A = PNT('#b8c4c0', tint=1); m.box((0, 1.3, 0), (3.0, 2.6, 2.2), A, b=.05, seg=1); m.box((0, 1.65, -1.12), (2.4, 1.0, .03), LIT.c('#ffe2ae'), b=0); m.box((0, 1.05, -1.25), (2.6, .06, .4), AL, b=0, d=1); m.box((0, 2.35, -1.5), (3.0, .05, .9), FAB('#2f5a4a'), r=(-14, 0, 0), b=0, d=1); m.box((0, 2.75, 0), (3.2, .2, 2.4), CON, b=.03, seg=1, d=1); m.box((-.7, 1.35, -1.2), (.5, .4, .2), PNT('#c9782a'), b=.02, seg=1, d=0); m.box((.6, 1.3, -1.2), (.7, .3, .2), PNT('#4a6a9a'), b=.02, seg=1, d=0); m.col((0, 1.35, 0), (3.0, 2.7, 2.2))
+def powerbox(m): m.box((0, .8, 0), (1.6, 1.5, .7), PNT('#7f8a80'), b=.03, seg=1); m.box((0, .8, -.36), (.03, 1.3, .02), BLK, b=0, d=0); m.box((-.4, 1.1, -.365), (.3, .3, .01), Mat('flat', '#e0b52a', 0, .5, 0), b=0, d=0); m.box((0, .06, 0), (1.8, .14, .9), CON, b=0); m.col((0, .8, 0), (1.6, 1.6, .7))
 def busstop(m): [m.box((x, 1.25, .7), (.08, 2.5, .08), AL, b=0) for x in (-1.9, 1.9)]; m.box((0, 2.55, 0), (4.2, .1, 1.7), AL, b=.02, seg=1); m.box((0, 1.3, .72), (3.7, 1.9, .03), Mat('flat', '#8fa6a8', .4, .1, 0), b=0); m.box((0, 2.47, 0), (3.6, .04, .3), LIT.c('#dff2ff'), b=0, d=1); m.box((0, .48, .4), (2.6, .06, .4), AL, b=.01, seg=1); [m.box((x, .24, .4), (.06, .48, .3), AL, b=0, d=1) for x in (-1, 1)]; m.col((0, 1.25, .72), (3.8, 2.5, .08)); m.sock('sign', (1.95, 1.35, -.1), (1, 0, 0))
 def car(m, A, kind):
     m.smooth = 34
@@ -203,7 +236,7 @@ def bike(m): F = PNT('#2f6a9a'); [m.lathe([(.27, -.02), (.29, 0), (.27, .02), (.
 def siren(m): m.cyl((0, 5, 0), .14, 10, STL, 'y', 10); [m.lathe([(.1, 0), (.18, .25), (.42, .7), (.46, .72), (.2, .2), (0, -.05)], PNT('#d9b23a'), (0, 10.2, 0), 'z', 16, r=(0, a, 0), smooth=50) for a in (0, 180)]; m.col((0, 2, 0), (.3, 4, .3))
 def deadtree(m): return maple(m)
 P_ = lambda c: PNT(c, a=(.1, .5, .5), tint=1)
-ALL = {'flat4': flat4, 'shops': shops, 'shelf': shelf, 'counter': counter, 'yardwall': yardwall, 'yardgate': yardgate, 'lemon': lemon, 'ceil': ceil, 'lantern': lantern, 'sofa': sofa, 'rug': rug, 'bed': bed, 'tv': tv, 'fridge': fridge, 'bags': bags, 'trafficlight': trafficlight, 'dumpster': dumpster, 'busstop': busstop, 'car_a': lambda m: car(m, P_('#e6e2d8'), 'sedan'), 'car_b': lambda m: car(m, P_('#e6e2d8'), 'suv'), 'van': lambda m: car(m, P_('#e6e2d8'), 'van'), 'wreck_a': lambda m: car(m, BURNT, 'sedan'), 'wreck_b': lambda m: car(m, BURNT, 'suv'), 'bus': bus, 'bridge': bridge, 'landmark': landmark,
+ALL = {'curb': curb, 'kiosk': kiosk, 'powerbox': powerbox, 'hospital': hospital, 'ambulance': ambulance, 'flat4': flat4, 'shops': shops, 'shelf': shelf, 'counter': counter, 'yardwall': yardwall, 'yardgate': yardgate, 'lemon': lemon, 'ceil': ceil, 'lantern': lantern, 'sofa': sofa, 'rug': rug, 'bed': bed, 'tv': tv, 'fridge': fridge, 'bags': bags, 'trafficlight': trafficlight, 'dumpster': dumpster, 'busstop': busstop, 'car_a': lambda m: car(m, P_('#e6e2d8'), 'sedan'), 'car_b': lambda m: car(m, P_('#e6e2d8'), 'suv'), 'van': lambda m: car(m, P_('#e6e2d8'), 'van'), 'wreck_a': lambda m: car(m, BURNT, 'sedan'), 'wreck_b': lambda m: car(m, BURNT, 'suv'), 'bus': bus, 'bridge': bridge, 'landmark': landmark,
        'pipeline': pipeline, 'pipejoin': pipejoin, 'pipearch': pipearch, 'pumphall': pumphall, 'pillbox': pillbox, 'hedgehog': hedgehog, 'flare': flare,
        'dhouse_a': lambda m: dhouse(m, BRR, True, 1), 'dhouse_b': lambda m: dhouse(m, WDW, True, 6), 'dhouse_c': lambda m: dhouse(m, BRT, False, 11), 'firehouse': firehouse, 'engine23': engine23, 'maple': maple, 'hydrant': hydrant, 'powerpole': powerpole, 'diner': diner, 'skyline': skyline, 'hoop': hoop, 'bike': bike, 'siren': siren}
-PACKS = {'city': ['flat4', 'shops', 'yardwall', 'yardgate', 'lemon', 'landmark', 'bridge', 'trafficlight', 'busstop'], 'home': ['shelf', 'counter', 'ceil', 'lantern', 'sofa', 'rug', 'bed', 'tv', 'fridge', 'bags'], 'cars': ['car_a', 'car_b', 'van', 'wreck_a', 'wreck_b', 'bus', 'dumpster'], 'plant': ['pipeline', 'pipejoin', 'pipearch', 'pumphall', 'pillbox', 'hedgehog', 'flare'], 'detroit': ['dhouse_a', 'dhouse_b', 'dhouse_c', 'firehouse', 'engine23', 'maple', 'hydrant', 'powerpole', 'diner', 'skyline', 'hoop', 'bike', 'siren']}
+PACKS = {'city': ['hospital', 'flat4', 'shops', 'yardwall', 'yardgate', 'lemon', 'landmark', 'bridge', 'trafficlight', 'busstop', 'hoop', 'hedgehog', 'curb', 'kiosk', 'powerbox'], 'home': ['shelf', 'counter', 'ceil', 'lantern', 'sofa', 'rug', 'bed', 'tv', 'fridge', 'bags'], 'cars': ['car_a', 'car_b', 'van', 'wreck_a', 'wreck_b', 'bus', 'dumpster', 'ambulance'], 'plant': ['pipeline', 'pipejoin', 'pipearch', 'pumphall', 'pillbox', 'hedgehog', 'flare'], 'detroit': ['dhouse_a', 'dhouse_b', 'dhouse_c', 'firehouse', 'engine23', 'maple', 'hydrant', 'powerpole', 'diner', 'skyline', 'hoop', 'bike', 'siren']}
