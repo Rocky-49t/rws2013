@@ -32,7 +32,7 @@ def palaceopen(m):
     else:
         m.slab(-46, 0, -16, 46, F, 30, {'+y': MRB, '*': MRB}, cell=4); m.slab(-16, 0, 30, 16, F, 46, MRB, cell=4)
         for i in range(6): m.box((0, .2 + i * .27, -17.5 - (5 - i) * .5 + 1.0), (40 + (5 - i) * .8, .28, 1.2), MRB, b=.02, seg=1, d=1)
-        m.col((0, .7, -18.2), (40, .2, 5.6), (18, 0, 0))
+        m.col((0, .7, -18.2), (40, .2, 5.6), (-18, 0, 0))
         for x, z in ((-37, 30), (24, 30)): m.box((x, .8, z + 1.0), (3.4, 1.6, 2.0), CON, b=.02, seg=1); m.col((x, .8, z + 1.0), (3.4, 1.6, 2.0)); [m.box((x, .15 + k * .27, z + 2.1 + (5 - k) * .32), (3.4, .27, .5), CON, b=.01, seg=1, d=1) for k in range(5)]; m.col((x, .68, z + 3.1), (3.4, .2, 3.0), (32, 0, 0))
         # outer walls below, with openings
         fw = [(x - 1.15, 2.85, x + 1.15, 7.7) for x in WF]; fe = [(x - 1.15, 2.85, x + 1.15, 7.7) for x in sorted(-x for x in WF)]; fr = [(-9.15, 2.85, -6.85, 7.7), (-2.6, F, 2.6, 8.6), (6.85, 2.85, 9.15, 7.7)]
@@ -293,7 +293,10 @@ def cup(m):
 def teacart(m): [m.box((0, y, 0), (.8, .04, .5), WOD, b=.01, seg=1) for y in (.32, .78)]; [m.cyl((x, .45, z), .018, .82, GOL, 'y', 10) for x in (-.37, .37) for z in (-.22, .22)]; [m.cyl((x, .05, z), .05, .03, BLK, 'z', 14, d=1) for x in (-.37, .37) for z in (-.22, .22)]; m.lathe([(0, 0), (.12, 0), (.14, .06), (.10, .16), (.05, .2), (0, .21)], ENM, (-.16, .80, 0), seg=22); m.tube([(-.28, .86, 0), (-.36, .92, 0), (-.38, .98, 0)], .015, ENM, 8, d=1); [m.lathe([(0, 0), (.02, 0), (.04, .05), (.045, .07), (0, .06)], Mat('paint', '#f2ecdc', 0, .25, 0), (x, .80, z), seg=14, d=1) for x, z in ((.10, -.10), (.24, .08), (.08, .12))]; m.col((0, .42, 0), (.8, .84, .5))
 def teacrate(m):
     m.box((0, .35, 0), (1.0, .7, .7), Mat('planks', '#a8824e', 0, 1, .1), b=.01, seg=1); [m.box((0, y, s * .355), (1.02, .07, .02), Mat('planks', '#7a5a34', 0, 1, .1), b=0, d=1) for y in (.06, .64) for s in (-1, 1)]; [m.box((x, .35, -.36), (.07, .68, .02), Mat('planks', '#7a5a34', 0, 1, .1), b=0, d=1) for x in (-.46, .46)]; m.box((0, .36, -.352), (.36, .2, .006), PNT('#8a1216'), b=0, d=1); m.col((0, .35, 0), (1.0, .7, .7))
-UP = ['palaceopen', 'throne', 'chandelier', 'feast', 'gchair', 'bust', 'vitrine', 'showmissile', 'crownrack', 'crownbed', 'goldtub', 'globe', 'curtain', 'stove', 'topmush', 'yew', 'hedge', 'fountain', 'palwall', 'palgate']
+def baton(m):
+    # handed over on a Tuesday; about as long as a forearm, and lying on its side
+    R_ = PNT('#8a1216'); m.ground = False; m.cyl((0, .027, 0), .021, .40, R_, 'x', 16); [m.cyl((x, .027, 0), .027, .045, GOL, 'x', 16) for x in (-.20, .20)]; [m.cyl((x, .027, 0), .0235, .012, GOL, 'x', 16, d=1) for x in (-.10, 0, .10)]
+UP = ['baton', 'palaceopen', 'throne', 'chandelier', 'feast', 'gchair', 'bust', 'vitrine', 'showmissile', 'crownrack', 'crownbed', 'goldtub', 'globe', 'curtain', 'stove', 'topmush', 'yew', 'hedge', 'fountain', 'palwall', 'palgate']
 LOW = ['underpal', 'blastdoor', 'vault', 'breaker', 'knife', 'dynamo', 'cabtable', 'ophone', 'bunkbed', 'studiocam', 'studiolamp', 'fan', 'bulb', 'bulbr', 'qmachine', 'qring', 'cup', 'teacart', 'teacrate']
 ALL = {n: globals()[n] for n in UP + LOW}
 PACKS = {'palace': UP, 'bunker': LOW}

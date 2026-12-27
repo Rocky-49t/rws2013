@@ -130,7 +130,7 @@ export class Sim {
     const q = this.mates; if (!q) return; q.leader = null; if (k === 'follow') q.order({ mode: 'follow', r: 2 }); else if (k === 'hold') q.m.forEach(s => { s.order = { mode: 'hold', x: s.x, z: s.z, r: 5 }; s.path = null; }); else if (k === 'move') q.order({ mode: 'hold', x, z, r: 8 }); else if (k === 'attack') { q.order({ mode: 'attack', x, z, r: 10 }); if (tgt) q.contact(tgt, tgt.x, tgt.y, tgt.z); } else if (k === 'suppress') { for (const s of q.m) { if (tgt) { s.tgt = tgt; s.lk = [tgt.x, tgt.y, tgt.z]; s.seen = 0; s.aware = 1; } s.order = { ...s.order, mode: 'hold', x: s.x, z: s.z, r: 8 }; } } else if (k === 'smoke') { const s = q.m.filter(m => m.up).sort((a, b) => dist2(a.x, a.z, x, z) - dist2(b.x, b.z, x, z))[0]; if (s && q.smokeT <= 0) { q.smokeT = 25; const d = dist2(s.x, s.z, x, z), f = Math.min(1, 34 / d); this.throwNade(s, s.x + (x - s.x) * f, y, s.z + (z - s.z) * f, NADES.smoke); } }
     const s = q.m.filter(m => m.up)[0]; if (s) { this.emit({ t: 'bark', s, k: 'order' }); } this.emit({ t: 'ordered', k, x, y, z });
   }
-  enemies(x: number, z: number, r: number, team: Team = this.player?.s.team ?? 'us') { return this.soldiers.filter(s => s.alive && !s.surr && hostile(s.team, team) && dist2(s.x, s.z, x, z) < r); }
+  enemies(x: number, z: number, r: number, team: Team = this.player?.s.team ?? 'us') { return this.soldiers.filter(s => s.alive && !s.surr && !s.calm && hostile(s.team, team) && dist2(s.x, s.z, x, z) < r); }
   clearFlyers() { this.flyers.length = 0; }
 }
 const E = [0, 0, 0];

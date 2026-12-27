@@ -7,6 +7,8 @@ import { F } from '../world/solids';
 
 /** The closest enemy still fighting, so a marker always leads somewhere. */
 export function nearest(m: Mission, l: Squad[]): P3 | null { let b: P3 | null = null, d = 1e9; const p = m.p.v ?? m.p.s; for (const q of l) for (const s of q.m) if (s.alive && !s.surr) { const e = dist2(s.x, s.z, p.x, p.z); if (e < d) { d = e; b = [s.x, s.y, s.z]; } } return b; }
+/** The best of the family's jars, or a single lemon where the tree is still standing. */
+export const jar = (m: Mission) => (m.past.c2?.home ?? 'stay') === 'stay' ? 'jar' : 'lemonfruit';
 /** Can the player see this spot right now? */
 export function seen(m: Mission, x: number, z: number, y?: number) { const c = m.p.cam, h = y ?? m.sim.height(x, z) + 1.4; return Math.abs(wrap(yawOf(x - c.x, z - c.z) - c.yaw)) < 1.05 && m.sim.world.solids.clear(c.x, c.y, c.z, x, h, z, F.sight); }
 /** The closest of several places that is far enough away and out of sight. */

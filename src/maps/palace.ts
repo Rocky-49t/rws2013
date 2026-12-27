@@ -47,7 +47,7 @@ export const palace: MapDef = {
   place(p) {
     furnish(p); const W = PL.wall, G = PL.gate;
     // the wall around the garden
-    for (const s of [-1, 1]) { p.line('palwall', [s * 13, G], [s * W, G], 8, { turn: 180, gap: t => s > 0 && t > .52 && t < .66 }); p.line('palwall', [s * W, G], [s * W, -140], 8, { turn: s > 0 ? 0 : 180, gap: t => s < 0 && t > .4 && t < .44 }); } p.line('palwall', [-W, -140], [W, -140], 8, {}); p.put('palgate', 0, G, 180); p.sign('sign_palace', 0, 10.7, G + 2.58, 180, 16, .75); p.sign('sign_palace', 0, 10.7, G - 2.58, 0, 16, .75); p.sign('bill_onward', -9.2, 4.6, G + 2.42, 180, 4.6, 1.5); p.sign('sign_welcome', 9.2, 4.6, G + 2.42, 180, 4.2, 1.4);
+    for (const s of [-1, 1]) { p.line('palwall', [s * 13, G], [s * W, G], 8, { turn: 180, gap: t => s > 0 && t > .52 && t < .66 }); p.line('palwall', [s * W, G], [s * W, -140], 8, { turn: s > 0 ? 0 : 180, gap: t => s < 0 && t > .4 && t < .44 }); } p.line('palwall', [-W, -140], [W, -140], 8, {}); p.put('palgate', 0, G, 180); for (const x of [-4.1, -1.4, 1.4, 4.1]) p.put('barrier', x, G, 0, { tag: 'chain' }); p.sign('sign_palace', 0, 10.7, G + 2.58, 180, 16, .75); p.sign('sign_palace', 0, 10.7, G - 2.58, 0, 16, .75); p.sign('bill_onward', -9.2, 4.6, G + 2.42, 180, 4.6, 1.5); p.sign('sign_welcome', 9.2, 4.6, G + 2.42, 180, 4.2, 1.4);
     // the garden
     p.put('fountain', 0, PL.fountain, 45); for (const s of [-1, 1]) { for (const z of [128, 104, 80, 12, -10]) { p.put('topmush', s * 14, z, 90); } for (const z of [140, 116, 92, 68, 24, 1, -22]) p.put('yew', s * 11.5, z); for (const z of [134, 98, 74, 18, -16]) p.put('fancylamp', s * 10, z, 0); for (const z of [122, 86, 6]) p.put('bust', s * 9.4, z, s > 0 ? 90 : 270, { s: 1.5 }); p.put('statue', s * 40, 20, s > 0 ? 90 : 270); p.sign('sign_statue', s * 37.32, 3.4, 20, s > 0 ? 90 : 270, 4.4, 2.6); }
     const hedge = (a: P2, b: P2, gap?: (t: number) => boolean) => p.line('hedge', a, b, 4, { gap }); for (const s of [-1, 1]) for (const z of [112, 88, 64, 36, 8]) { hedge([s * 20, z], [s * 44, z], t => t > .4 && t < .6); hedge([s * 52, z + 6], [s * 76, z + 6], t => t > .6 && t < .8); if (z !== 64) hedge([s * 48, z - 14], [s * 48, z + 2]); }
@@ -61,7 +61,7 @@ export const palace: MapDef = {
     for (const s of [-1, 1]) { row([s * 112, 158], [s * 112, -220], s > 0 ? 90 : -90); row([s * 160, 158], [s * 160, -260], s > 0 ? 90 : -90); row([s * 24, 200], [s * 300, 200], 0); row([s * 30, 246], [s * 320, 246], 0); } row([-150, -196], [150, -196], 180); row([-250, -250], [250, -250], 180); for (let i = 0; i < 26; i++) { const a = p.rng.range(0, 6.28), r = p.rng.range(250, 335), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 30 && z > 0) continue; p.put(K[p.rng.int(0, 3)], x, z, p.rng.int(0, 3) * 90, { tint: plaster[p.rng.int(0, 4)] }); }
     for (const [x, z] of [[-26, 176], [30, 172], [-60, 180], [74, 178]]) p.put(p.rng.chance(.5) ? 'wreck_a' : 'wreck_b', x, z, p.rng.range(0, 360));
   },
-  zones: [{ name: 'garden', x: 0, z: 62, w: 176, d: 190, cell: .9 }, { name: 'palace', x: 0, z: PL.z - 14, w: 100, d: 74, cell: .55 }], scatter: [{ m: 'scrub', per: 60, min: .35, s: [.7, 1.2] }],
+  zones: [{ name: 'garden', x: 0, z: 62, w: 176, d: 190, cell: .9 }, { name: 'palace', x: 0, z: PL.z - 14, w: 100, d: 74, cell: .25 }], scatter: [{ m: 'scrub', per: 60, min: .35, s: [.7, 1.2] }],
   splat: (x, z, _s, n1, n2) => { const g = Math.abs(x) < 84 && z > -50 && z < 150 ? 1 : 0; return [sat(1 - g + smooth(.5, .75, n1) * .8), 0, 0, sat(smooth(.6, .85, n2) * .6)]; },
 };
 

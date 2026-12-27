@@ -6,14 +6,12 @@ import { along, CP } from '../maps/capital';
 import type { Soldier } from '../sim/soldier';
 import type { Squad } from '../sim/squad';
 import type { Vehicle } from '../sim/vehicle';
-import { beside, face, nearest } from './kit';
+import { beside, face, jar, nearest } from './kit';
 
 type V = { bridge?: 'at' | 'over'; fly?: number; nests?: number[]; tea?: boolean; phone?: 'lie' | 'truth' | 'home'; hq?: boolean; kettle?: 'gone' | 'lost'; knot?: boolean; band?: number; words?: boolean };
 type T3 = [number, number, number];
 const SAND: T3 = [.92, .86, .70], E = -Math.PI / 2, W = Math.PI / 2, D = CP.deck, HQ = CP.hq, TEA = CP.tea, HALL = { x: HQ.x + 1, z: HQ.z - 2.7 }, FOOT = { x: CP.sign9 + 1.6, z: 111.2 }, KID: T3 = [.95, .93, .90];
 const lost3 = (m: Mission) => m.past.c8?.tank === false;
-/** The best of the family's jars, or a single lemon where the tree is still standing. */
-const jar = (m: Mission) => (m.past.c2?.home ?? 'stay') === 'stay' ? 'jar' : 'lemonfruit';
 const gy = (m: Mission, x: number, z: number) => m.sim.world.ground(x, z);
 /** A vehicle on the ring road, `off` metres from the middle, facing east or west. */
 function onRoad(m: Mission, type: string, x: number, off: number, west: boolean, o: Parameters<Mission['sim']['vehicle']>[4] = {}, q: Partial<Vehicle> = {}) { const p = along(x, off), yaw = p.yaw + (west ? Math.PI : 0), v = m.sim.vehicle(type, p.x, p.z, yaw, { team: 'rir', ...o }); v.at(p.x, gy(m, p.x, p.z), p.z, yaw); v.mode = 'hold'; v.faceY = yaw; return Object.assign(v, q); }
