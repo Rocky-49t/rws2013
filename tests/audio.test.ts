@@ -1,0 +1,10 @@
+/** Sound must never stop the game. The fake device here is as strict as a real browser about bad numbers. */
+import { expect, it } from 'vitest';
+import { Audio } from '../src/audio/audio'; import { simOn } from './env'; import { Mission, SILENT } from '../src/game/mission'; import { MISSIONS } from '../src/missions';
+const param = () => { const ok = (v: number) => { if (!Number.isFinite(v)) throw new TypeError('The provided float value is non-finite.'); }; let x = 0; return { get value() { return x; }, set value(v: number) { ok(v); x = v; }, setTargetAtTime: (v: number, t: number, k: number) => { ok(v); ok(t); ok(k); }, setValueAtTime: ok, linearRampToValueAtTime: ok, cancelScheduledValues() { } }; };
+const node = () => new Proxy({} as Record<string, unknown>, { get: (t, k: string) => t[k] ??= /^(gain|frequency|Q|playbackRate|(position|forward|up)[XYZ]|threshold|knee|ratio|attack|release)$/.test(k) ? param() : /^(connect|disconnect|start|stop)$/.test(k) ? () => { } : undefined });
+it('engines keep running when the player climbs in, changes tanks and climbs out', async () => {
+  const s = await simOn('tuwaiq'), m = new Mission(MISSIONS.c3, s, SILENT, 1); m.start(null, 1); const a = new Audio() as any, buf = { duration: 3 }; a.ctx = { currentTime: 1, createBufferSource: node, createGain: node, createPanner: node, createBiquadFilter: node, createWaveShaper: node, createConvolver: node, listener: node() }; a.world = a.sfx = a.master = a.mus = a.vox = a.ui = node(); a.muffle = node(); a.sfxP = { pad: .05, idx: {} }; a.get = () => buf; a.attach(s, m);
+  const run = (n: number) => { for (let i = 0; i < n; i++) { m.step(1 / 30); s.step(1 / 30); s.events.length = 0; const c = m.p.cam; a.update(1 / 30, { x: c.x, y: c.y, z: c.z, fx: 0, fy: 0, fz: -1 }); } };
+  run(40); const p = m.p, first = p.v!; expect(first).toBeTruthy(); expect(a.loops.size).toBeGreaterThan(2); first.die(s, null); run(20); const other = s.wing.find(w => w.alive)!; p.s.at(other.x + 3, other.y, other.z); run(10); p.enter(other); run(40); p.exit(); run(40); p.enter(other); run(10); m.dispose();
+}, 40000);
