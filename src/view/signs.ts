@@ -9,6 +9,7 @@ import type { Gfx } from '../engine/gfx';
 import type { Sign } from '../world/maptypes';
 import rects1 from '../world/signs.json';
 import rects2 from '../world/signs2.json';
+import rects3 from '../world/signs3.json';
 import { RAD } from '../core/math';
 
 const VERT = /* glsl */ `
@@ -23,11 +24,11 @@ ${LIGHTING}
 uniform sampler2D uTex; uniform vec4 uDust; varying vec3 vW, vN; varying vec2 vUv; varying float vL, vF;
 void main(){ vec3 n = normalize(vN); if (dot(n, uCam - vW) < 0.) { if (vF <= 0.) discard; n = -n; } vec3 t = texture2D(uTex, vUv).rgb; Surf s; s.alb = t*t*.86; float d = uDust.a*.45*vnoise(vW.xy*2.+vW.z); s.alb = mix(s.alb, uDust.rgb, d*(1.-vL)); s.n = n; s.rough = .62; s.metal = 0.; s.ao = 1.; s.emis = vL > .5 ? t*t*2.4 : vec3(0); s.trans = .55*(1.-vL); 
   vec3 c = shade(s, vW, n, distance(vW, uCam), terrShade(vW).b); gl_FragColor = vec4(applyFog(c, vW), 1.); }`;
-type Rects = Record<string, number[]>; /** The second sheet holds the palace, the bunker and an office wall, and only loads where they are seen. */ const SHEETS = [rects1 as unknown as Rects, rects2 as unknown as Rects], sheetOf = (img: string) => img in SHEETS[0] ? 0 : 1;
-const atlas: (Promise<THREE.Texture> | null)[] = [null, null], level = [-1, -1];
+type Rects = Record<string, number[]>; /** The second sheet holds the palace and the bunker, the third an office wall. They only load where they are seen. */ const SHEETS = [rects1, rects2, rects3] as unknown as Rects[], sheetOf = (img: string) => Math.max(0, SHEETS.findIndex(s => img in s));
+const atlas: (Promise<THREE.Texture> | null)[] = [null, null, null], level = [-1, -1, -1];
 export function loadSigns(k = 0): Promise<THREE.Texture> { const hi = Q.level > 0 ? 1 : 0; if (!atlas[k] || level[k] !== hi) { level[k] = hi; atlas[k] = new THREE.TextureLoader().loadAsync(`${BASE}signs${k ? k + 1 : ''}_${hi ? 'hi' : 'lo'}.webp`).then(t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = hi ? 8 : 2; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; return t; }); } return atlas[k]!; }
 /** Everything in the list, spread over the sheets it needs. */
-export async function makeSigns(gfx: Gfx, list: Sign[]): Promise<Signs[]> { const out: Signs[] = []; for (const k of [0, 1]) { const l = list.filter(s => sheetOf(s.img) === k); if (l.length || !k) out.push(new Signs(gfx, l, await loadSigns(k))); } return out; }
+export async function makeSigns(gfx: Gfx, list: Sign[]): Promise<Signs[]> { const out: Signs[] = []; for (const k of [0, 1, 2]) { const l = list.filter(s => sheetOf(s.img) === k); if (l.length || !k) out.push(new Signs(gfx, l, await loadSigns(k))); } return out; }
 export const signsFor = async (gfx: Gfx, s: Sign) => new Signs(gfx, [s], await loadSigns(sheetOf(s.img)));
 export class Signs {
   mesh: THREE.Mesh; private mat: THREE.ShaderMaterial; private ranges: { x: number; y: number; z: number; a: number; b: number }[] = [];

@@ -19,7 +19,7 @@ export interface CrowdPose { anim?: Anim; speed?: number; aimPitch?: number; aim
 export class Mob { vx = 0; vz = 0; gone = false; paused = false; dx = 0; dz = 0; dirty = false; constructor(public model: string, public gun: string, public poses: CrowdPose[], public men: CrowdSpot[], /** Sound of each step. */ public step = '') { } pose(k: number, p: CrowdPose) { Object.assign(this.poses[k], p); this.dirty = true; } }
 export interface Spray { x: number; y: number; z: number; r: number; rate: number; kind: 'confetti' | 'fire' | 'smoke' | 'column' | /** Water from a pump, thrown at `to`. */ 'jet' | /** Fog that lies on the water. */ 'mist'; to?: [number, number, number]; s: number; t: number; on: boolean; id?: number }
 /** A flag that can be raised, lowered or taken away. */
-export interface Flag { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; to: number; gone: boolean }
+export interface Flag { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; to: number; gone: boolean; /** Paper on a wall: it doesn't wave. */ still?: boolean; lit?: boolean; pitch?: number }
 /** Any model a script moves by hand: a ball, a parachute, a hatch, a crate on a rope. */
 export class Thing { pitch = 0; roll = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; show = true; gone = false; vx = 0; vy = 0; vz = 0; /** Moves it every step. */ run: ((dt: number, t: Thing) => void) | null = null; constructor(public model: string, public x: number, public y: number, public z: number, public yaw = 0) { } }
 /** A searchlight: a visible cone of light and the bright patch at its end. */

@@ -11,7 +11,7 @@ interface Part { b: RigBatch; i: Item; o: Float32Array }
 export class ViewModel {
   private parts = new Map<string, Part>(); private arms: { L: Part; R: Part } | null = null; private armKey = ''; private W = m3(); private p: V3 = [0, 0, 0]; private rot = [0, 0, 0]; private kz = 0; private kp = 0; private kr = 0; private vz = 0; private vp = 0; private vr = 0; private bolt = 0; private sx = 0; private sy = 0; private spr = 0; private low = 0; private slide = 0; private lastN = 0; mag = 0; fov = 54; show = true; private t = 0; private muz: V3 = [0, 0, -1]; private smokeT = 0; private camR = m3(); hotT = 0; private shown = new Set<Part>(); private dip = 0; private vlt = 0; private lh: V3 = [0, 0, 0];
   constructor(private gfx: Gfx) { }
-  private part(m: string): Part { let p = this.parts.get(m); if (!p) { const b = new RigBatch(this.gfx, model(m), 1, true); b.casts = false; const i = b.add(new Item()); i.row = b.alloc(); p = { b, i, o: new Float32Array(b.nb * 12) }; this.parts.set(m, p); } return p; }
+  private part(m: string): Part { let p = this.parts.get(m); if (!p) { const b = new RigBatch(this.gfx, model(m), 1, true); b.casts = false; const i = b.add(new Item()); i.visible = false; i.row = b.alloc(); p = { b, i, o: new Float32Array(b.nb * 12) }; this.parts.set(m, p); } return p; }
   /** Loads the pieces in advance, so nothing hitches on the first weapon switch. */
   warm(l: string[], team: string) { for (const m of l) this.part(m).i.visible = false; this.arm(team); }
   private arm(team: string) { const k = team === 'rir' ? 'rir' : 'us'; if (k !== this.armKey) { this.armKey = k; this.arms = { L: this.part(`arm_${k}_L`), R: this.part(`arm_${k}_R`) }; } return this.arms!; }

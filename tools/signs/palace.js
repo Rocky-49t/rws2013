@@ -1,4 +1,4 @@
-// The second sheet: portraits from the palace, papers from the bunker, and photographs on an office wall in 2022.
+// The second sheet: portraits from the palace and papers from the bunker.
 export default ({ rq, star, svg, T, A, rays, R, seal }) => {
   const oil = `<svg style="width:0;height:0"><filter id="oil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="turbulence" baseFrequency=".035 .06" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix type="saturate" values="1.15"/></filter></svg>`;
   /** An oil painting in a gilded frame, with a brass plate. */
@@ -9,7 +9,6 @@ export default ({ rq, star, svg, T, A, rays, R, seal }) => {
   const X = (x, y, w, h) => svg(300, 400, `<g transform="translate(${x} ${y})">`); void X;
   const man = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 84 C-28 40 -18 32 0 30 C18 32 28 40 26 84Z" fill="${c}"/><circle cx="0" cy="14" r="13" fill="#b98a62"/><path d="M-9 19 Q0 13 9 19 Q0 23 -9 19Z" fill="#1a1108"/><path d="M-14 8 Q0 -8 14 8 L14 3 Q0 -14 -14 3Z" fill="#4a5030"/></g>`;
   const gone = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 88 C-34 34 -20 -14 2 -12 C22 -12 34 38 30 88Z" fill="#6e6248"/><path d="M-22 80 C-24 40 -14 0 0 -4" stroke="#7d7056" stroke-width="7" fill="none"/></g>`;
-  const photo = (n, w = 320, h = 230) => [w, h, () => `<div style="inset:0;background:#f4f1ea"></div><div style="left:9px;right:9px;top:9px;bottom:22px;background:#333 url(/tools/signs/art/ph_${n}.jpg) center/cover;filter:contrast(.96) saturate(.82) sepia(.12)"></div>`];
   const S = {
     // the Hall of Faces
     por_missile: art(400, 520, `${sky('#7a1408', '#e8a94a')}${svg(354, 431, '<path d="M-20 420 C60 340 260 330 380 400 V440 H-20Z" fill="#a8763a"/><g transform="rotate(-24 177 300)"><rect x="6" y="262" width="300" height="64" rx="30" fill="#e8dfc8"/><path d="M300 262 Q372 270 380 294 Q372 318 300 326Z" fill="#8a1010"/><path d="M14 262 L-24 226 L-6 294 L-24 362 L14 326Z" fill="#8a1010"/><rect x="96" y="262" width="16" height="64" fill="#8a1010"/></g>')}${R(1, 'width:250px;left:52px;top:-34px')}${svg(354, 431, '<path d="M-20 420 C60 352 260 342 380 404 V440 H-20Z" fill="#a8763a"/><g transform="rotate(-16 177 300)"><rect x="20" y="262" width="270" height="70" rx="32" fill="#e8dfc8"/><path d="M284 262 Q356 270 366 297 Q356 324 284 332Z" fill="#8a1010"/><path d="M30 262 L-14 222 L8 297 L-14 372 L30 332Z" fill="#8a1010"/><rect x="96" y="262" width="16" height="70" fill="#8a1010"/><rect x="230" y="262" width="8" height="70" fill="#8a1010"/></g>')}`, 'THE SUPREME LEADER CROSSES THE TIGRIS', '(by missile)'),

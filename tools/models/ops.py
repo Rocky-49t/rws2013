@@ -1,0 +1,109 @@
+"""What the five side operations need: an airline for people with falcons, tanks made of air, lost mail, and money in the shape of one man."""
+import sys, os; sys.path.insert(0, os.path.dirname(__file__))
+from buildings import *
+PNT = lambda c, w=.12, r=.45: Mat('paint', c, .05, r, w); FLT = lambda c, r=.8: Mat('flat', c, 0, r, 0); FAB = lambda c: Mat('fabric', c, 0, 1, 0); GLO = lambda c: Mat('flat', c, 0, .5, 0, emis=1); GLD = Mat('steel', '#d8a840', 1, .24, .03); CHR = Mat('steel', '#c3c8cc', 1, .25, .05); BLK = FLT('#131417', .6); RUB = Mat('polymer', '#26272a', 0, .95, .3); VEL = Mat('fabric', '#7a1230', 0, .8, 0); LEA = Mat('fabric', '#5a3420', 0, .7, .1)
+WHI = PNT('#f3f1ec', .08, .35); MAR = PNT('#6a1238', .06, .35); PANE = Mat('polymer', '#151b22', .2, .12, 0)
+def keep(m, f):
+    """Drops the faces of the last part whose middle does not pass."""
+    V, F, *rest = m.parts[-1]; m.parts[-1] = (V, [q for q in F if f(*V[list(q)].mean(0))], *rest)
+def crest(m, c, k, mat, d, side):
+    """A falcon's head in profile, as on the tail of an airline that knows its passengers. Looks toward -Z."""
+    P = [(-1.0, .10), (-.86, .34), (-.55, .62), (-.10, .74), (.35, .62), (.66, .30), (.80, -.12), (1.05, -.62), (1.0, -1.0), (.40, -.92), (-.05, -1.0), (-.02, -.62), (-.20, -.30), (-.52, -.16), (-.80, -.22), (-.96, -.34), (-.90, -.10)]
+    m.prism([(z * k, y * k) for z, y in P][::-1] if side > 0 else [(z * k, y * k) for z, y in P], d, mat, c, axis='x', b=0, seg=1, d=1)
+def airliner(m):
+    """Coo Tar Air's flagship: 56 m, two engines, one owner. Nose toward -Z, front left door open."""
+    R, Y = 2.95, 5.35; m.smooth = 40
+    prof = [(0, -27.6), (.55, -27.3), (1.25, -26.3), (1.95, -24.8), (2.52, -22.9), (2.84, -20.6), (R, -18.0)] + [(R, z) for z in range(-15, 13, 3)] + [(2.86, 15.5), (2.55, 19.0), (2.05, 22.5), (1.40, 25.6), (.75, 28.2), (.35, 29.2), (0, 29.4)]; N = 48 if m.lod < 2 else 20
+    low = lambda x, y, z: (y - Y) < -1.05 + max(0, (z - 10) * .16)
+    m.lathe(prof, WHI, (0, Y, 0), 'z', N); keep(m, lambda x, y, z: not low(x, y, z) and not (z < -23.0 and z > -25.6 and y > Y + .75 and y < Y + 1.75) and not (x < 0 and -20.6 < z < -18.0 and y < Y + 1.35 and y > Y - 1.2 and abs(x) > 2))
+    m.lathe(prof, MAR, (0, Y, 0), 'z', N); keep(m, low); m.lathe([(r + .012, z) for r, z in prof if -21 < z < 20], GLD, (0, Y, 0), 'z', N, d=1); keep(m, lambda x, y, z: -1.12 + max(0, (z - 10) * .16) < y - Y < -.72 + max(0, (z - 10) * .16) and not (x < 0 and -20.6 < z < -18.0))
+    m.lathe([(r * .992, z) for r, z in prof[1:6]], PANE, (0, Y, 0), 'z', N, d=1); keep(m, lambda x, y, z: z < -22.6 and Y + .55 < y < Y + 1.95)
+    for sx in both(m):
+        for i in range(74):
+            z = -16.4 + i * .52
+            if 27 < i < 30 or (sx < 0 and False): continue
+            m.box((2.885, Y + .62, z), (.05, .40, .27), PANE, r=(0, 0, 12), b=.01, seg=1, d=1)
+        for z in (-1.9, 16.6): m.box((2.86 if z < 10 else 2.72, Y + .15, z), (.05, 2.0, 1.1), WHI, r=(0, 0, 3), b=.03, seg=1, d=1)
+        # wing, winglet, engine
+        m.prism([(1.8, -6.6), (8.6, -2.2), (24.6, 7.6), (25.2, 9.3), (10.2, 4.6), (1.8, 4.9)], .62, WHI, (0, 4.1, 0), axis='y', r=(0, 0, 4.2), b=.16, seg=2); m.prism([(7.9, 5.6), (9.7, 7.6), (9.7, 9.0), (9.1, 9.1)], .16, MAR, (24.6, 0, 0), axis='x', r=(0, 0, -14), b=.03, seg=1, d=1) if False else None
+        with m.at(24.7, 5.75, 8.3, 0, 0, -16): m.prism([(-1.0, 0), (.5, 2.5), (1.25, 2.5), (1.0, 0)], .14, GLD, axis='x', b=.03, seg=1, d=1)
+        ex, ey, ez = 9.0, 2.75, -4.4; m.lathe([(1.28, -2.3), (1.58, -2.34), (1.72, -1.9), (1.74, .2), (1.50, 2.2), (1.24, 2.5), (1.10, 2.5)], WHI, (ex, ey, ez), 'z', 32); m.lathe([(1.30, -2.1), (1.30, -2.36), (1.50, -2.42), (1.68, -2.16), (1.69, -1.98)], GLD, (ex, ey, ez), 'z', 32, d=1); m.cyl((ex, ey, ez - 1.6), 1.31, .06, FLT('#0d0f12'), 'z', 30); m.lathe([(.42, 0), (.30, .42), (0, .72)], CHR, (ex, ey, ez - 1.6), 'z', 16, r=(180, 0, 0), d=1); [m.box((ex + math.cos(a) * .82, ey + math.sin(a) * .82, ez - 1.66), (.95, .16, .03), Mat('steel', '#5b6168', .8, .4, .1), r=(24, 0, math.degrees(a)), b=0, seg=1, d=1) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]; m.lathe([(.85, 2.2), (.6, 3.2), (0, 3.9)], Mat('steel', '#6d6a66', .9, .5, .3), (ex, ey, ez), 'z', 20, d=1); m.box((ex, ey + 1.75, ez + .9), (.32, 1.1, 4.2), WHI, b=.1, seg=1, d=1); m.col((ex, ey, ez), (3.2, 3.3, 5))
+        # tail and gear
+        m.prism([(.6, 22.0), (9.8, 27.6), (9.8, 29.4), (.6, 27.4)], .34, WHI, (0, 6.1, 0), axis='y', r=(0, 0, 5), b=.08); m.box((3.0, 2.35, 2.2), (.28, 2.2, .3), CHR, b=.03, seg=1, d=1)
+        for z in (1.4, 2.95):
+            for dx in (-.42, .42): m.cyl((3.0 + dx, .64, z), .64, .42, RUB, 'x', 20, b=.1, d=1); m.cyl((3.0 + dx, .64, z), .3, .44, CHR, 'x', 14, b=.02, d=1)
+        m.col((3.0, 1.2, 2.2), (1.6, 2.4, 3)); m.cyl((.32, .46, -21.4), .46, .3, RUB, 'x', 18, b=.07, d=1)
+    m.box((0, 1.7, -21.4), (.22, 2.0, .24), CHR, b=.03, seg=1, d=1); m.prism([(17.4, 7.6), (23.8, 16.4), (28.6, 16.4), (27.6, 6.6)], .46, MAR, axis='x', b=.1); [crest(m, (s * .245, 12.6, 25.4), 2.0, GLD, .03, s) for s in (-1, 1)]
+    m.box((0, 3.05, 0), (4.6, 1.2, 13.5), MAR, b=.5, seg=3, d=2)
+    # the open door, with somebody's living room behind it
+    x = -2.0; IN = Mat('fabric', '#d9c39a', 0, .8, 0); m.slab(-2.86, Y - 1.12, -20.5, 1.2, Y - 1.05, -18.0, {'*': Mat('fabric', '#7a1230', 0, .9, 0)}, col=False, d=1); m.slab(1.1, Y - 1.1, -20.5, 1.2, Y + 1.3, -18.0, {'*': IN}, col=False, d=1); m.slab(-2.6, Y - 1.1, -20.6, 1.2, Y + 1.3, -20.5, {'*': IN}, col=False, d=1); m.slab(-2.6, Y - 1.1, -18.0, 1.2, Y + 1.3, -17.9, {'*': IN}, col=False, d=1); m.slab(-2.4, Y + 1.3, -20.5, 1.2, Y + 1.38, -18.0, {'*': GLO('#ffe2ae')}, col=False, d=1); m.box((.2, Y - .1, -19.3), (.7, .5, 1.6), GLD, b=.06, seg=2, d=1); m.ball((.2, Y + .5, -19.3), .22, GLO('#ffd9a0'), 14, d=1)
+    m.box((-3.1, Y + .06, -21.5), (.09, 2.3, 1.15), WHI, b=.04, seg=2, d=1); m.sock('door', (-2.95, Y - 1.05, -19.25), (-1, 0, 0)); m.sock('name', (-2.97, Y + 1.5, -8), (-1, 0, 0)); m.sock('name2', (2.97, Y + 1.5, -8), (1, 0, 0)); m.sock('engine', (9, 2.75, -6.8)); m.sock('seat', (-2.95, Y + .62, -14))
+    m.col((0, 5.35, 0), (5.2, 4.6, 44)); m.col((0, 5.6, -23.6), (3.8, 3.6, 4)); m.col((0, 6, 24), (2.8, 3, 7)); m.col((0, 1.2, -21.4), (1.0, 2.4, 1)); m.col((14, 5.1, 2.6), (22, .7, 6)); m.col((-14, 5.1, 2.6), (22, .7, 6))
+BRW, DRK_, CRM, BRO, YEL = FLT('#6b4c33'), FLT('#3a2a20'), FLT('#eadfc8'), FLT('#8a6545'), FLT('#d9a92e', .5)
+def head(m, y, z, hood):
+    m.ball((0, y, z), .052, CRM, 18, sc=(.94, 1, 1.08)); m.ball((0, y + .014, z + .008), .052, BRW, 18, sc=(.96, .92, 1.06)); 
+    if hood: m.ball((0, y + .004, z - .004), .059, MAR, 18, sc=(.96, .96, 1.06)); m.cyl((0, y + .066, z), .010, .03, GLD, 'y', 10, d=1); [m.tube([(0, y + .08, z), (dx, y + .125, z + .012), (dx * 1.7, y + .15, z + .03)], .006, FLT(c), 5, d=1) for dx, c in ((-.02, '#d8a840'), (0, '#e9e1cf'), (.02, '#d8a840'))]
+    else:
+        for sx in both(m): m.ball((.040, y + .012, z - .026), .0135, YEL, 10, d=1); m.ball((.0435, y + .012, z - .028), .0108, BLK, 10, d=1); m.box((.038, y - .022, z - .026), (.012, .04, .014), DRK_, r=(8, 0, 8), b=.004, seg=1, d=1)
+    m.ball((0, y - .002, z - .052), .016, YEL, 10, d=1); m.lathe([(.0145, 0), (.0125, .014), (.007, .026), (0, .032)], FLT('#4a4d55', .4), (0, y - .006, z - .056), 'z', 10, r=(-32 + 180, 0, 0), d=1)
+def perched(m, hood=False):
+    """Stands at the origin with its toes over the edge of whatever it is on. Looks toward -Z."""
+    m.ground = False
+    with m.at(0, .225, .02, 14): m.ball((0, 0, 0), .10, CRM, 22, sc=(.86, 1.32, .92)); m.ball((0, .02, .022), .10, BRW, 22, sc=(.90, 1.30, .90)); m.ball((0, .085, -.012), .074, CRM, 16, sc=(1, .9, .95)); [m.ball((math.sin(a) * .078, h, -math.cos(a) * (.090 - abs(h) * .12)), .0062, BRO, 6, d=1, sc=(.8, 1.7, .5)) for k, h in enumerate((-.075, -.045, -.015, .015, .045)) for a in np.linspace(-.75, .75, 6 if k % 2 else 5)]
+    head(m, .395, -.012, hood)
+    for sx in both(m):
+        with m.at(.080, .25, .030, 15, -7, -9):
+            for i, (dy, L, c) in enumerate(((0, .20, BRW), (-.045, .24, BRO), (-.09, .27, DRK_))): m.prism([(-.045 + i * .008, .115 + dy), (.052, .095 + dy), (.060, dy - L * .55), (.030 + i * .008, dy - L)], .014, c, (.008 - i * .005, 0, 0), axis='x', b=.004, seg=1, d=1 if i else 2)
+        m.cyl((.034, .072, -.006), .017, .10, CRM, 'y', 10, r2=.030, d=1); m.cyl((.034, .022, -.010), .0085, .045, YEL, 'y', 8, d=1); m.cyl((.034, .034, -.010), .0125, .016, LEA, 'y', 10, d=1); [m.tube([(.034, .006, -.010), (.034 + dx, .008, -.040), (.034 + dx * 1.25, -.010, -.056)], .0055, YEL, 6, d=1) for dx in (-.018, 0, .018)]; m.tube([(.034, .03, .002), (.05, -.03, .03), (.045, -.09, .035)], .003, LEA, 5, d=1)
+    m.prism([(-.028, .16), (.028, .16), (.036, -.09), (-.036, -.09)], .012, BRO, (0, .0, .085), axis='z', r=(-12, 0, 0), b=.003, seg=1); [m.box((0, -.02 - i * .03, .092 + i * .006), (.066, .008, .012), CRM, r=(-12, 0, 0), b=0, d=1) for i in range(3)]
+def falcon(m): perched(m)
+def falconhood(m): perched(m, True)
+def falconfly(m):
+    """Wings out. Nose toward -Z."""
+    m.ground = False; m.ball((0, 0, .02), .075, CRM, 20, sc=(.95, .85, 2.2)); m.ball((0, .014, .03), .075, BRW, 20, sc=(.97, .85, 2.15))
+    with m.at(0, .012, -.17, 0): head(m, 0, 0, False)
+    for sx in both(m):
+        with m.at(.05, .02, -.03, 0, 0, 7):
+            m.prism([(0, -.075), (.20, -.135), (.36, -.09), (.40, .02), (.24, .085), (0, .11)], .018, BRW, axis='y', b=.005, seg=1)
+            for i in range(8): a = i / 7; m.prism([(-.016, 0), (.016, 0), (.012, .26 + .07 * math.sin(a * 3)), (-.004, .29 + .07 * math.sin(a * 3))], .006, DRK_ if i % 2 else BRO, (.385 - a * .11, .002 - i * .0008, -.075 + a * .10), axis='y', r=(0, 66 - a * 52, 0), b=0, seg=1, d=1)
+            m.prism([(.03, -.055), (.20, -.10), (.33, -.06), (.22, .05), (.03, .07)], .006, CRM, (0, -.012, 0), axis='y', b=0, seg=1, d=1)
+        m.tube([(.03, -.05, .06), (.034, -.085, .10), (.03, -.09, .13)], .008, YEL, 6, d=1); m.tube([(.03, -.07, .10), (.035, -.11, .20), (.03, -.13, .28)], .003, LEA, 5, d=1)
+    for i in range(5): m.prism([(-.018, 0), (.018, 0), (.022, .20), (-.022, .20)], .006, BRO if i % 2 else DRK_, (0, .006 - i * .001, .15), axis='y', r=(0, (i - 2) * 9, 0), b=0, seg=1, d=1)
+def perch(m):
+    """A block perch: a turned post, a padded top, and an opinion of the furniture around it."""
+    m.lathe([(.17, 0), (.17, .02), (.05, .05), (.032, .12), (.048, .20), (.030, .30), (.055, .40), (.10, .44), (.10, .46)], GLD, seg=22); m.cyl((0, .485, 0), .105, .06, FAB('#1f5a3a'), 'y', 22, b=.02); m.tube([(.115 * math.cos(a), .455, .115 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)], .007, GLD, 6, closed=True)
+def rail(m, z0, n, dz):
+    for i in range(n): z = z0 + i * dz; m.cyl((0, 1.02, z), .022, .36, GLD, 'y', 12, d=1); m.cyl((0, 1.215, z), .095, .06, FAB('#1f5a3a'), 'y', 18, b=.02)
+def falcart(m):
+    """Five padded seats, in one row, all of them first class."""
+    m.box((0, .50, 0), (1.30, .10, 3.3), GLD, b=.02); m.box((0, .70, 0), (1.12, .30, 3.05), VEL, b=.05, seg=2); m.box((0, .86, 0), (1.18, .05, 3.12), GLD, b=.015, seg=1, d=1); [m.cyl((x, .24, z), .24, .15, RUB, 'x', 18, b=.04) for x in (-.55, .55) for z in (-1.15, 1.15)]; [m.cyl((x * 1.16, .24, z), .13, .02, GLD, 'x', 14, d=1) for x in (-.55, .55) for z in (-1.15, 1.15)]; rail(m, -1.2, 5, .6)
+    for x in (-.60, .60):
+        for z in (-1.52, 1.52): m.cyl((x, 1.55, z), .022, 1.42, GLD, 'y', 10, d=1); m.ball((x, 2.36, z), .05, GLD, 12, d=1)
+    m.prism([(-.66, 2.24), (0, 2.56), (.66, 2.24), (.66, 2.20), (0, 2.52), (-.66, 2.20)], 3.3, MAR, axis='z', b=.004, seg=1); [m.ball((x, 2.19, -1.6 + i * .2), .03, GLD, 8, d=1) for x in (-.66, .66) for i in range(17)]; m.tube([(0, .45, -1.65), (0, .40, -2.35)], .03, CHR, 8); m.col((0, .7, 0), (1.3, 1.1, 3.3)); [m.sock(f'p{i}', (0, 1.245, -1.2 + i * .6)) for i in range(5)]
+def goldtug(m):
+    """A baggage tractor that somebody has been asked to make more suitable."""
+    m.box((0, .62, .15), (1.34, .62, 2.5), WHI, b=.08, seg=3); m.box((0, .98, -.75), (1.30, .16, .8), MAR, b=.05, seg=2); m.box((0, .58, -1.14), (1.1, .34, .06), GLD, b=.02, seg=1, d=1); [m.cyl((x, .66, -1.16), .10, .06, GLO('#fff2cf'), 'z', 16, d=1) for x in (-.45, .45)]; [m.cyl((x, .34, z), .34, .24, RUB, 'x', 20, b=.05) for x in (-.58, .58) for z in (-.72, .92)]; [m.cyl((x * 1.22, .34, z), .17, .02, GLD, 'x', 16, d=1) for x in (-.58, .58) for z in (-.72, .92)]
+    m.box((0, 1.05, .62), (1.0, .16, .5), VEL, b=.05, seg=2); m.box((0, 1.38, .92), (1.0, .55, .14), VEL, b=.05, seg=2); m.tube([(0, .95, -.25), (0, 1.32, .02)], .025, BLK, 8); m.tube([(.17 * math.cos(a), 1.33 + .10 * math.sin(a), .03 + .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], .016, GLD, 6, closed=True)
+    for x in (-.60, .60): m.tube([(x, .95, -.35), (x, 2.0, -.25)], .025, GLD, 8, d=1); m.tube([(x, .95, 1.2), (x, 2.0, 1.15)], .025, GLD, 8, d=1)
+    m.box((0, 2.03, .45), (1.42, .06, 1.7), MAR, b=.02, seg=2); m.lathe([(.07, 0), (.07, .05), (.05, .09), (0, .10)], GLO('#ffb03a'), (0, 2.06, .4), 'y', 14, d=1); m.col((0, .8, .1), (1.34, 1.0, 2.5))
+def trunks(m):
+    """Matching luggage. There are forty more."""
+    m.aomin = .4; rng = np.random.default_rng(5); L = [(-.62, 0, 0, 1.1, .46, .62), (.62, 0, .05, 1.0, .52, .6), (-.55, .46, .02, .95, .36, .55), (.6, .52, 0, .8, .30, .5), (-.5, .82, .05, .6, .26, .42), (0, 0, -.85, 1.3, .5, .55), (.1, .5, -.85, .8, .4, .5), (1.25, 0, -.75, .5, .85, .45), (-1.2, 0, -.8, .45, .7, .62)]
+    for x, y, z, w, h, d in L:
+        with m.at(x, y + h / 2, z, 0, rng.uniform(-9, 9)): m.box((0, 0, 0), (w, h, d), LEA, b=.025, seg=2); [m.box((s * w * .30, 0, 0), (.05, h + .012, d + .012), Mat('fabric', '#a8793f', 0, .7, 0), b=.004, seg=1, d=1) for s in (-1, 1)]; [m.box((sx * w / 2, sy * h / 2, sz * d / 2), (.06, .06, .06), GLD, b=.01, seg=1, d=1) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]; m.box((0, .02, -d / 2 - .01), (.12, .08, .02), GLD, b=.004, seg=1, d=1)
+    m.col((0, .5, -.4), (2.8, 1.0, 1.6))
+def carpet(m): m.box((0, .012, 0), (2.2, .024, 12), Mat('fabric', '#8f1430', 0, .95, 0), b=0); [m.box((x, .015, 0), (.10, .026, 12), Mat('fabric', '#d2a545', 0, .7, 0), b=0, d=1) for x in (-1.0, 1.0)]
+def stanchion(m):
+    """Two posts and a velvet rope, 1.8 m."""
+    for z in (-.9, .9): m.lathe([(.16, 0), (.16, .02), (.05, .05), (.022, .09), (.022, .90), (.045, .93), (.05, .97), (.03, 1.01), (0, 1.02)], GLD, (0, 0, z), 'y', 18)
+    m.tube([(0, .90 - .22 * (1 - (t / .9) ** 2), t) for t in np.linspace(-.9, .9, 11)], .022, VEL, 10); m.col((0, .5, 0), (.1, 1.0, 1.9))
+def limo(m):
+    """Nine and a half meters. It turns corners by appointment."""
+    A = PNT('#f5f2ea', .04, .28); m.prism([(-4.7, .42), (-4.75, .80), (-4.5, .95), (-3.1, 1.02), (3.6, 1.02), (4.6, .96), (4.75, .55), (4.3, .34), (-4.3, .34)], 1.86, A, b=.07, seg=3); m.prism([(-3.15, 1.0), (-2.35, 1.50), (2.75, 1.50), (3.65, 1.0)], 1.62, PANE, b=.06, seg=3); m.prism([(-2.40, 1.46), (-2.34, 1.55), (2.72, 1.55), (2.80, 1.46)], 1.50, A, b=.03); [m.box((s * .80, 1.24, z), (.05, .52, .08), A, r=(0, 0, s * 9), b=.01, seg=1, d=1) for s in (-1, 1) for z in (-1.4, .2, 1.8)]
+    [m.box((s * .935, .74, 0), (.02, .035, 8.6), GLD, b=0, d=1) for s in (-1, 1)]; m.box((0, .72, -4.76), (.8, .26, .05), GLD, b=.02, seg=1, d=1); [m.cyl((s * .68, .76, -4.74), .12, .06, GLO('#fff4d8'), 'z', 16, d=1) for s in (-1, 1)]; [m.box((s * .68, .78, 4.72), (.32, .12, .04), GLO('#c22018'), b=.01, seg=1, d=1) for s in (-1, 1)]; [m.cyl((s * .84, .35, z), .35, .24, RUB, 'x', 22, b=.05) for s in (-1, 1) for z in (-3.3, 3.2)]; [m.cyl((s * .965, .35, z), .22, .02, GLD, 'x', 18, d=1) for s in (-1, 1) for z in (-3.3, 3.2)]
+    with m.at(0, 1.10, -4.30):
+        with m.scale(.42, .42, .42): falconfly(m)
+    m.ground = True
+    m.col((0, .75, 0), (1.9, .8, 9.5)); m.col((0, 1.25, .2), (1.6, .6, 6))
+PACKS = {'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo']}
+ALL = {k: globals()[k] for l in PACKS.values() for k in l}
