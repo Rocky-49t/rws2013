@@ -67,7 +67,7 @@ def goldtruck(m):
 # ---- the station
 def weighhouse(m):
     """The clerk's office and the roof over the lane. The lane runs along X in front of the window, which faces -Z."""
-    shell(m, -3.6, -2.2, 3.6, 2.2, 0, 3.0, .18, PLW, INT, [(-2.9, 1.0, 1.5, 2.35)], [(-2.4, 1.2, -1.0, 2.1), (1.0, 1.2, 2.4, 2.1)], [(-.8, 1.1, .9, 2.1)], [(.2, 0, 1.4, 2.2)]); m.slab(-3.5, -.05, -2.1, 3.5, .03, 2.1, TIL); m.slab(-3.9, 3.0, -2.5, 3.9, 3.2, 2.5, CNW)
+    shell(m, -3.6, -2.2, 3.6, 2.2, 0, 3.0, .18, Mat('plaster', '#e6dcc4', 0, 1, .55), INT, [(-2.9, 1.0, 1.5, 2.35)], [(-2.4, 1.2, -1.0, 2.1), (1.0, 1.2, 2.4, 2.1)], [(-.8, 1.1, .9, 2.1)], [(.2, 0, 1.4, 2.2)]); [m.box((0, .45, s * 2.215), (7.24, .9, .035), PNT('#7a2a26', .5, .9), b=0, d=1) for s in (-1, 1)]; m.box((-3.615, .45, 0), (.035, .9, 4.44), PNT('#7a2a26', .5, .9), b=0, d=1); m.slab(-3.5, -.05, -2.1, 3.5, .03, 2.1, TIL); m.slab(-3.9, 3.0, -2.5, 3.9, 3.2, 2.5, CNW)
     for w, h, p in (('x', (-2.9, 1.0, 1.5, 2.35), -2.2), ('x', (-2.4, 1.2, -1.0, 2.1), 2.2), ('x', (1.0, 1.2, 2.4, 2.1), 2.2), ('z', (-.8, 1.1, .9, 2.1), -3.6), ('z', (.2, 0, 1.4, 2.2), 3.6)): frame(m, w, h, p, GREEN)
     m.box((-.7, .97, -2.02), (4.6, .07, .66), WOD, b=.012, seg=1); m.col((-.7, .5, -2.0), (4.6, 1.0, .5)); m.box((-.7, .94, -2.52), (4.5, .06, .34), STL, b=.012, seg=1, d=1); [m.cyl((x, .48, -1.85), .035, .92, STL, 'y', 8, d=1) for x in (-2.8, 1.3)]
     # the console: a green box with one lamp, one bell and a slot for the truth
@@ -113,6 +113,7 @@ def mb_span(m):
         [m.box((x, H / 2 + .1, z), (.16, H - .2, .20), P_, b=.01, seg=1, d=1) for z in (-8, -4, 0, 4, 8)]; m.box((sx * (W - .12), .75, 0), (.05, .12, 23.8), AL, b=.01, seg=1, d=1)
     for z in (-8, 0, 8): m.box((0, H + .1, z), (W * 2 + .6, .30, .26), P_, b=.02, seg=1, d=2)
     [m.box((x, .006, z), (.14, .012, 2.2), Mat('flat', '#d8d2bf', 0, .9, 0), b=0, d=1) for x in (0,) for z in (-9, -3, 3, 9)]
+mb_sag = lambda m: mb_span(m)
 def mb_pier(m): m.prism([(-1.0, -9.5), (1.0, -9.5), (.85, 0), (-.85, 0)], 9.6, CNW, (0, -.92, 0), axis='x', b=.05, seg=1); m.box((0, -1.05, 0), (10.4, .5, 2.3), CNW, b=.05, seg=1); m.cyl((-4.9, -5.4, 0), .95, 9, CNW, 'y', 18, d=1); m.cyl((4.9, -5.4, 0), .95, 9, CNW, 'y', 18, d=1); m.col((0, -5.5, 0), (10, 9.4, 2.0))
 # ---- the village
 def tankstand(m):
@@ -128,5 +129,8 @@ def tankstand(m):
 def oldtank(m):
     """The water tank the village had until July."""
     A = PNT('#a8b0ac', .9, .9); m.lathe([(1.55, -1.2), (1.6, -1.15), (1.6, 1.0), (1.5, 1.15), (.4, 1.45), (0, 1.5)], A, (0, 1.3, 0), 'y', 30, r=(78, 0, 14)); [m.ball((x, y, -.4 + z), r, DRK, 10, d=1) for x, y, z, r in ((.4, 2.8, .2, .30), (-.3, 2.75, .7, .18), (.1, 2.85, -.5, .12))]; [m.tube([(x, .05, z), (x * .4, .3, z + 2.4)], .06, A, 6, d=1) for x in (-1.8, 1.6) for z in (-1.4, 1.2)]; m.col((0, 1.4, 0), (3.2, 2.8, 3.2))
-PACKS = {'mint': ['goldtruck', 'st_point', 'st_wave', 'st_think', 'st_ride', 'st_rest', 'st_head', 'headcradle', 'straps', 'draped', 'weighhouse', 'weighplate', 'signal', 'lensred', 'lensgreen', 'pocketscale', 'feet', 'mb_span', 'mb_pier', 'tankstand', 'oldtank']}
+def cable(m):
+    """Ten metres of it, along +Z."""
+    m.cyl((0, 0, 5), .022, 10, Mat('steel', '#4c4a46', .9, .7, .2), 'z', 7); m.lathe([(.02, 0), (.05, .02), (.06, .08), (.03, .16)], STL, (0, 0, 0), 'z', 10, d=1)
+PACKS = {'mint': ['cable', 'goldtruck', 'st_point', 'st_wave', 'st_think', 'st_ride', 'st_rest', 'st_head', 'headcradle', 'straps', 'draped', 'weighhouse', 'weighplate', 'signal', 'lensred', 'lensgreen', 'pocketscale', 'feet', 'mb_span', 'mb_sag', 'mb_pier', 'tankstand', 'oldtank']}
 ALL = {k: globals()[k] for l in PACKS.values() for k in l}

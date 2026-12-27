@@ -10,7 +10,7 @@ export const enum F { move = 1, shot = 2, sight = 4, thin = 8, all = 7 }
 export interface Hit { t: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; mat: Mt; id: number; mover: Mover | null; terrain: boolean }
 export const newHit = (): Hit => ({ t: Infinity, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, mat: Mt.sand, id: -1, mover: null, terrain: false });
 /** A moving body made of boxes, e.g. a vehicle. `m` is a column-major rotation. */
-export interface Mover { x: number; y: number; z: number; m: Float32Array; r: number; boxes: Float32Array[]; mat: Mt; owner: unknown; off?: boolean; /** Shots check this model instead of the boxes. */ mesh?: string }
+export interface Mover { x: number; y: number; z: number; m: Float32Array; r: number; boxes: Float32Array[]; mat: Mt; owner: unknown; off?: boolean; /** Stops bullets, but nobody bumps into it. */ soft?: boolean; /** Shots check this model instead of the boxes. */ mesh?: string }
 export interface Ground { size: number; height(x: number, z: number): number; mat(x: number, z: number): Mt; cell: number }
 
 export const MOVING = /^(turret|gun|mg)$/, CELL = 8, key = (i: number, j: number) => (i + 2048) * 4096 + (j + 2048);
@@ -95,7 +95,7 @@ export class Solids {
         const k = Math.min(pen / hl, r + .3); p.x += wx / hl * k; p.z += wz / hl * k; void wy; moved = any = true;
       };
       this.near(p.x, p.z, r + .1, i => { if (this.fl[i] & F.move) { const c = i * 3; solve(this.c[c], this.c[c + 1], this.c[c + 2], this.a, i * 9, this.h[c], this.h[c + 1], this.h[c + 2]); } });
-      for (const m of this.movers) { if (m.off || m.owner === skip || Math.abs(m.x - p.x) > m.r + r || Math.abs(m.z - p.z) > m.r + r) continue; const R = m.m; for (const b of m.boxes) solve(m.x + R[0] * b[0] + R[3] * b[1] + R[6] * b[2], m.y + R[1] * b[0] + R[4] * b[1] + R[7] * b[2], m.z + R[2] * b[0] + R[5] * b[1] + R[8] * b[2], R, 0, b[3], b[4], b[5]); }
+      for (const m of this.movers) { if (m.off || m.soft || m.owner === skip || Math.abs(m.x - p.x) > m.r + r || Math.abs(m.z - p.z) > m.r + r) continue; const R = m.m; for (const b of m.boxes) solve(m.x + R[0] * b[0] + R[3] * b[1] + R[6] * b[2], m.y + R[1] * b[0] + R[4] * b[1] + R[7] * b[2], m.z + R[2] * b[0] + R[5] * b[1] + R[8] * b[2], R, 0, b[3], b[4], b[5]); }
       if (!moved) break;
     }
     return any;
