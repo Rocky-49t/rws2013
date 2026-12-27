@@ -23,6 +23,9 @@ describe('tank warfare', () => {
   it('everything an objective wants destroyed can be destroyed, by shooting where its marker points', async () => {
     const s = await simOn('tuwaiq'); for (const tag of ['relay', 'sam0', 'sam1', 'sam2']) { expect(s.world.standing(tag).length, tag).toBeGreaterThan(0); for (const o of s.world.standing(tag)) { const y = s.height(o.cx, o.cz) + (tag === 'relay' ? 4 : o.cy - s.height(o.cx, o.cz)); const h = [0, 1, 2, 3].filter(k => { const a = k * Math.PI / 2, x = o.cx + Math.cos(a) * 9, z = o.cz + Math.sin(a) * 9; return !s.world.solids.clear(x, y, z, o.cx, y, o.cz, 255); }); expect(h.length, tag + ' ' + o.p.m).toBeGreaterThan(1); s.world.hurt(o, 99999); } expect(s.world.standing(tag).length, tag).toBe(0); }
   }, 30000);
+  it('enemy counters include reinforcements', async () => {
+    const s = await simOn('border'), m = new Mission(MISSIONS.r1, s, SILENT, 1); m.start(null, 0); const e = [m.wave('sad', 6, 0, -150, [0, -150], {})], n = m.tally(e)[1]; expect(m.tally(e)).toEqual([0, n]); e.push(m.wave('sad', 6, 0, -200, [0, -200], {})); expect(m.tally(e)).toEqual([0, n * 2]); e[0].m[0].alive = false; expect(m.tally(e)).toEqual([1, n * 2]); m.dispose();
+  }, 30000);
   it('a turret can aim at something closer than its barrel is long', async () => {
     const s = await simOn('tuwaiq'), v = s.vehicle('m1a2', -100, 1500, 0, { team: 'us' }), def = MISSIONS.c3, m = new Mission(def, s, SILENT, 1); m.start(null, 0); m.p.enter(v); m.p.s.ay = 0; m.p.s.ap = -.5; for (let i = 0; i < 90; i++) { m.p.step(1 / 30); s.step(1 / 30); s.events.length = 0; } expect(Math.abs(v.ty)).toBeLessThan(.4); m.dispose();
   }, 30000);

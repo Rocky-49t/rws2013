@@ -65,3 +65,4 @@
 
 .bnote{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:9;background:#0d0c0acc;padding:9px 18px;border-radius:4px;font:700 22px/1.2 var(--fd);color:var(--amber)}
 .warn{position:absolute;left:0;right:0;top:0;z-index:3;background:#0d0c0ae6;border-bottom:2px solid var(--amber);padding:7px 16px;font-size:16px;text-align:center}
+.clickon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;pointer-events:none;background:#0d0c0ae0;border-left:4px solid var(--amber);padding:12px 24px;font:700 24px/1.2 var(--fd)}

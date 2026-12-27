@@ -97,6 +97,8 @@ export class Mission {
   use(id: string, label: string, at: P3, f: () => void, o: { r?: number; hold?: number; keep?: boolean; on?: () => boolean } = {}) { const off = this.sim.use({ x: at[0], y: at[1], z: at[2], r: o.r ?? 2.4, label, id, hold: o.hold, on: o.on, act: () => { if (!o.keep) off(); f(); } }); return off; }
   // ---- fights
   /** Counts who is still fighting. */
+  /** Beaten and total, counting reinforcements as soon as they arrive. */
+  tally(l: Squad[]): [number, number] { const n = l.reduce((a, q) => a + q.size, 0); return [Math.max(0, n - this.left(l)), n]; }
   left(l: Squad[]) { let n = 0; for (const q of l) for (const s of q.m) if (s.alive && !s.surr) n++; return n; }
   /** Enemies who come at a place. */
   wave(team: Team, n: number, x: number, z: number, to: [number, number], o: Parameters<Sim['squad']>[4] & { r?: number; keep?: boolean } = {}) { const q = this.sim.squad(team, this.fit(n), x, z, { spread: 6, ...o }); q.order({ mode: 'attack', x: to[0], z: to[1], r: o.r ?? 14 }); if (o.keep) q.canBreak = false; return q; }
