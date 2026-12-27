@@ -189,10 +189,12 @@ class Model:
                 if a != b: e = fc[fb] - P[cv[ca]]; l = np.linalg.norm(e, axis=1) + 1e-9; cx = -(N[fa] * e).sum(1) / l; np.maximum.at(conv, ca, np.where(nd[fa] == nd[fb], cx, 0))
         cn /= np.maximum(np.linalg.norm(cn, axis=1, keepdims=True), 1e-12)
         VN = np.concatenate(VN)[cv]; h = np.abs(VN).sum(1) > .1; cn[h] = VN[h]; VC = np.concatenate(VC)[cv]
+        # only narrow faces (bevels, ribs) wear; broad panels keep their paint
+        per = np.array([sum(np.linalg.norm(P[f[k]] - P[f[k - 1]]) for k in range(len(f))) for f in Fv]); wd = 2 * area / np.maximum(per, 1e-9); w0 = float(np.clip(np.ptp(P, axis=0).max() * .005, .004, .03)); narrow = np.clip(1.6 - wd / w0, 0, 1)
         # attributes per corner
         lay = np.array([m.layer for m in Fm]); tile = np.array([m.tile for m in Fm]); col = np.array([m.col for m in Fm]); met = np.array([m.metal for m in Fm]); rgh = np.array([m.rough for m in Fm]); wr = np.array([m.wear for m in Fm]); fl = np.array([m.flags for m in Fm]); rt = np.array([m.rot for m in Fm])
         piv = np.array(s.abspiv()); p = P[cv]; ax = np.abs(N).argmax(1)[cf]; u = np.where(ax == 0, p[:, 2], p[:, 0]); v = np.where(ax == 1, p[:, 2], p[:, 1]); sw_ = rt[cf] == 1; u, v = np.where(sw_, v, u), np.where(sw_, u, v); uv = np.stack([u, v], 1) / tile[cf][:, None]; ue = np.concatenate(UV)[cv]; uv = np.where(np.isnan(ue), uv, ue)
-        dat = np.stack([lay[cf] + 32 * (fl[cf] & 7), met[cf] * 255, np.clip(rgh[cf] * 128, 0, 255), np.clip((conv - .12) * 2.6, 0, 1) * wr[cf] * 255], 1).round().clip(0, 255).astype(np.uint8)
+        dat = np.stack([lay[cf] + 32 * (fl[cf] & 7), met[cf] * 255, np.clip(rgh[cf] * 128, 0, 255), np.clip((conv - .12) * 2.6, 0, 1) * wr[cf] * narrow[cf] * 255], 1).round().clip(0, 255).astype(np.uint8)
         cc = np.where(VC[:, :1] >= 0, VC, col[cf]); c3 = (np.clip(cc, 0, 1) * 255).round().astype(np.uint8); tri = []; base = np.concatenate([[0], np.cumsum(ln)])
         for i, f in enumerate(Fv):
             if ok[i]:
@@ -207,13 +209,22 @@ class Model:
         o = s.o; size = np.ptp(P, axis=0).max(); D = s.aodist or min(5.0, max(.05, size * .35)); V = [Vector(p) for p in P.tolist()]; F = list(Fv)
         if s.ground: n = len(V); g = size * 2; y = P[:, 1].min() - 1e-3; V += [Vector((-g, y, -g)), Vector((g, y, -g)), Vector((g, y, g)), Vector((-g, y, g))]; F.append((n, n + 1, n + 2, n + 3))
         bvh = BVHTree.FromPolygons(V, F, all_triangles=False); rng = np.random.default_rng(5); k = np.arange(rays) + .5; r = np.sqrt(k / rays); th = np.pi * (1 + 5 ** .5) * k; H = np.stack([r * np.cos(th), r * np.sin(th), np.sqrt(1 - k / rays)], 1)
-        key = np.concatenate([np.round(o['pos'] / 1e-3), np.round(o['nrm'] * 6)], 1); _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); res = np.zeros(len(fi)); eps = max(2e-4, size * 2e-4)
+        key = np.concatenate([np.round(o['pos'] / 1e-3), np.round(o['nrm'] * 6)], 1); _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); res = np.zeros(len(fi)); bur = np.zeros(len(fi), bool); eps = max(2e-4, size * 2e-4)
         for j, i in enumerate(fi):
-            n = o['nrm'][i]; a = np.cross(n, [0, 1, 0] if abs(n[1]) < .9 else [1, 0, 0]); a /= np.linalg.norm(a) + 1e-9; b = np.cross(n, a); dirs = H @ np.stack([a, b, n]); org = Vector((o['pos'][i] + n * eps).tolist()); occ = 0.
+            n = o['nrm'][i]; a = np.cross(n, [0, 1, 0] if abs(n[1]) < .9 else [1, 0, 0]); a /= np.linalg.norm(a) + 1e-9; b = np.cross(n, a); dirs = H @ np.stack([a, b, n]); org = Vector((o['pos'][i] + n * eps).tolist()); occ = 0.; back = 0
             for d in dirs.tolist():
                 h = bvh.ray_cast(org, d, D)
-                if h[3] is not None: occ += 1 - (h[3] / D) ** 1.5 * .8
-            res[j] = 1 - occ / rays
+                if h[3] is not None: occ += 1 - (h[3] / D) ** 1.5 * .8; back += (h[1][0] * d[0] + h[1][1] * d[1] + h[1][2] * d[2]) > 0
+            res[j] = 1 - occ / rays; bur[j] = back > rays * .45
+        # vertices hidden inside other parts take the light level of their visible neighbours
+        inv = inv.reshape(-1)
+        if bur.any():
+            T = inv[o['idx']]; E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); known = ~bur
+            for _ in range(6):
+                m = known[E[:, 1]] & ~known[E[:, 0]]
+                if not m.any(): break
+                sm = np.zeros(len(res)); ct = np.zeros(len(res)); np.add.at(sm, E[m, 0], res[E[m, 1]]); np.add.at(ct, E[m, 0], 1); g = ct > 0; res[g] = sm[g] / ct[g]; known = known | g
+            res[~known] = .75
         return np.clip(res[inv.reshape(-1)] * (1 - s.aomin) + s.aomin, 0, 1) ** 1.15
     def abspiv(s):
         o = []

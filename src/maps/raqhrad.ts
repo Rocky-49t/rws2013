@@ -1,0 +1,26 @@
+import type { MapDef } from '../world/maptypes';
+
+/** Glorious Avenue, Raqhrad. The parade marches toward -Z, past the stand and under the Mustache. */
+export const RQ = { start: 330, podium: { x: -33, z: 0 }, statue: { x: 38, z: 0 }, arch: -230, palace: -640, half: 20 };
+const plaster: [number, number, number][] = [[1, .97, .90], [.96, .88, .76], [1, .92, .80], [.90, .86, .80], [.98, .94, .86]];
+export const raqhrad: MapDef = {
+  id: 'raqhrad', name: 'Raqhrad, Glorious Avenue', size: 1800, n: 385, m: 512, seed: 67, packs: ['raqhrad', 'parade', 'props', 'nature'],
+  look: { sky: 'glory', exposure: .74, fog: .00035, fogFall: .010, contrast: 1.07, saturation: 1.12, gain: [1.05, 1.0, .95], dust: [.5, .42, .32, .10], shaft: .03, haze: .1, vignette: .28 },
+  ground: { layers: ['paving', 'dirt', 'paving', 'dirt', 'scrub', 'cliff'], tints: ['#c2b296', '#a08a68', '#b5a78f', '#8f7657', '#9a9460', '#a88a68'], tiles: [3, 3, 4, 3, 3.4, 11] },
+  roads: [{ pts: [[0, 860], [0, 0], [0, -560]], w: 40, kind: 'asphalt', marks: 'lanes', blend: 6 }, ...[-420, -140, 140, 420].flatMap(z => [{ pts: [[-560, z], [-60, z], [-20, z]] as [number, number][], w: 13, kind: 'asphalt' as const, marks: 'dash' as const, blend: 6 }, { pts: [[20, z], [60, z], [560, z]] as [number, number][], w: 13, kind: 'asphalt' as const, marks: 'dash' as const, blend: 6 }]), { pts: [[-120, -575], [0, -575], [120, -575]], w: 34, kind: 'asphalt', marks: 'none', blend: 6 }],
+  shape(s) { s.each(() => 0); },
+  place(p) {
+    const K = ['apt_a', 'apt_b', 'apt_c', 'apt_d'], W: Record<string, number> = { apt_a: 22, apt_b: 26, apt_c: 19, apt_d: 30 }, D: Record<string, number> = { apt_a: 15, apt_b: 16, apt_c: 15, apt_d: 18 }; const free = (z: number, w: number) => [-420, -140, 140, 420].every(s => Math.abs(z - s) > w / 2 + 9);
+    for (const sd of [-1, 1]) for (let row = 0; row < 5; row++) { let z = 820; let k = row * 3 + (sd > 0 ? 1 : 0); while (z > -540) { const m = row > 2 ? K[p.rng.int(0, 3)] : K[k++ % 4], w = W[m]; const c = z - w / 2; if (!free(c, w)) { z -= 4; continue; } if (row === 0 && Math.abs(c) < 52) { z -= 4; continue; } const x = sd * ((row === 0 && Math.abs(c) < 70 ? 60 : 47) + D[m] / 2 + row * 46); p.put(m, x, c, sd > 0 ? 90 : -90, { tint: plaster[p.rng.int(0, 4)] }); if (row === 0 && p.rng.chance(.6)) { const b = p.rng.pick(['bill_rucky1', 'bill_rucky2', 'bill_67000', 'bill_smile']); p.sign(b, x - sd * (D[m] / 2 + .32), 13.5, c, sd > 0 ? 90 : -90, 6.4, 8.6); } else if (row === 0) p.sign('banner_rir', x - sd * (D[m] / 2 + 1.7), 12.5, c, sd > 0 ? 90 : -90, 3.2, 9.6); z -= w + (p.rng.chance(.25) ? 7 : 1.2); } }
+    // skyline
+    for (let i = 0; i < 46; i++) { const a = p.rng.range(0, 6.28), r = p.rng.range(420, 800), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 280) continue; p.put(K[p.rng.int(0, 3)], x, z, p.rng.int(0, 3) * 90, { tint: plaster[p.rng.int(0, 4)] }); }
+    p.put('palace', 0, RQ.palace, 180); p.sign('sign_palace', 0, 18.6, RQ.palace + 14.98, 180, 30, 1.3); for (const x of [-22, 22]) p.sign(x < 0 ? 'bill_rucky2' : 'bill_rucky1', x, 9.6, RQ.palace + 9.5, 180, 9, 12); p.put('mustache', 0, RQ.arch, 180); p.sign('sign_mustache', 16, 1.7, RQ.arch + 4.12, 180, 6.4, 1.9); p.sign('sign_mustache', -16, 1.7, RQ.arch + 4.12, 180, 6.4, 1.9);
+    p.put('podium', RQ.podium.x, RQ.podium.z, -90); p.sign('seal_rir', RQ.podium.x + 4.2, 1.02, RQ.podium.z, -90, 2.2, 1.5); for (const z of [-34, 34]) p.sign('banner_rir', RQ.podium.x - 4, 9, z, -90, 5, 13); p.put('statue', RQ.statue.x, RQ.statue.z, 90); p.sign('sign_statue', RQ.statue.x - 2.68, 3.4, RQ.statue.z, 90, 4.4, 2.6);
+    for (let z = 384; z > -520; z -= 24) for (const sd of [-1, 1]) { if (Math.abs(z) < 24 || Math.abs(z - RQ.arch) < 14 || [-420, -140, 140, 420].some(s => Math.abs(s - z) < 10)) continue; p.put('fancylamp', sd * 22.6, z, 0); p.sign((z / 24) % 2 ? 'banner_rir' : 'banner_67', sd * 23.5, 4.0, z, 180, 1.35, 3.6, { both: true }); p.put('palm', sd * 40, z + 12, p.rng.range(0, 360), { s: p.rng.range(.8, 1.1) }); }
+    for (let z = 390; z > -190; z -= 2.3) for (const sd of [-1, 1]) if (![-140, 140, 420].some(s => Math.abs(s - z) < 7) && !(sd < 0 && Math.abs(z) < 15)) p.put('barrier', sd * 24.4, z, 90);
+    for (const z of [90, 58, -58, -90]) for (const sd of [-1, 1]) p.put('bleacher', sd * 33, z, sd > 0 ? -90 : 90); for (const [x, z] of [[-31, 205], [31, 205], [31, -178], [-31, -178]]) { p.put('screen', x, z, x < 0 ? 215 : 145); const a = (x < 0 ? 215 : 145) * Math.PI / 180; p.sign('screen_rucky', x - Math.sin(a) * .29, 5.6, z - Math.cos(a) * .29, x < 0 ? 215 : 145, 8.4, 4.8, { lit: true }); }
+    for (let z = 360; z > -480; z -= 60) for (const sd of [-1, 1]) p.put('speaker', sd * 30, z + 6, 0); for (const z of [170, 260, -80]) for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) p.put('stall', sd * 42, z + i * 5, sd > 0 ? 90 : -90, { tint: [[.6, .1, .1], [.9, .85, .7], [.7, .5, .1]][i] as [number, number, number] });
+    for (let i = 0; i < 9; i++) { p.put('flagpole', -16 + i * 4, -546, 0); p.sign('flag_rir', -16 + i * 4, 8, -546, 200, 3, 1.85, { flag: true }); } for (const z of [-26, 26]) { p.put('flagpole', -28, z, 0); p.sign('flag_rir', -28, 8, z, 250, 3.6, 2.2, { flag: true }); }
+  },
+  zones: [{ name: 'avenue', x: 0, z: 0, w: 90, d: 160 }], scatter: [], splat: (x, z) => [0, 0, Math.abs(x) > 300 ? .6 : 0, 0],
+};

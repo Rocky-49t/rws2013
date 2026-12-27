@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { COMMON, LIGHTING, LAYERS_GLSL } from './glsl';
 import { U, qualityDefines } from './uniforms';
 
-export type SolidKind = 'mesh' | 'batch' | 'rig';
+export type SolidKind = 'mesh' | 'batch' | 'rig' | 'inst';
 export interface SolidOpts { kind: SolidKind; skinned?: boolean; view?: boolean; depth?: boolean; double?: boolean; bones?: { value: THREE.DataTexture | null }; tint?: { value: THREE.Vector4 }; swap?: { value: THREE.Vector4 } }
 
 const VERT = /* glsl */ `
@@ -14,13 +14,15 @@ ${COMMON}
 #include <batching_pars_vertex>
 attribute vec4 aCol; attribute vec4 aDat;
 #ifdef RIG
-uniform highp sampler2D uBones; attribute vec4 iPos; attribute vec4 iRot; attribute vec4 iTint; attribute vec2 iRow;
-attribute vec4 aBone;
+attribute vec4 iPos; attribute vec4 iRot; attribute vec4 iTint;
+vec3 qrot(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
+#ifndef INST
+uniform highp sampler2D uBones; attribute vec2 iRow; attribute vec4 aBone;
 #ifdef SKINNED
 attribute vec4 aWeight;
 #endif
 mat4 bone(int b, int row){ int x = b*3; vec4 a = texelFetch(uBones, ivec2(x,row),0), c = texelFetch(uBones, ivec2(x+1,row),0), d = texelFetch(uBones, ivec2(x+2,row),0); return mat4(a.x,c.x,d.x,0., a.y,c.y,d.y,0., a.z,c.z,d.z,0., a.w,c.w,d.w,1.); }
-vec3 qrot(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
+#endif
 #else
 uniform vec4 uTint;
 #endif
@@ -31,6 +33,9 @@ varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec
 void main(){
   vec3 p = position, n = normal; vO = p; vec4 tint; vec2 uvs = uv;
   #ifdef RIG
+    #ifdef INST
+    vec3 wp = qrot(iRot, p*iPos.w) + iPos.xyz; n = qrot(iRot, n); tint = iTint;
+    #else
     int row = int(iRow.x + .5); int mask = int(iRow.y + .5);
     #ifdef SKINNED
     ivec4 bi = ivec4(aBone + .5); mat4 m = bone(bi.x,row)*aWeight.x; m += bone(bi.y,row)*aWeight.y; if (aWeight.z > 0.) m += bone(bi.z,row)*aWeight.z;
@@ -41,6 +46,7 @@ void main(){
     #endif
     p = (m*vec4(p,1.)).xyz; n = mat3(m)*n;
     vec3 wp = qrot(iRot, p*iPos.w) + iPos.xyz; n = qrot(iRot, n); tint = iTint;
+    #endif
   #else
     mat4 mm = modelMatrix; tint = uTint;
     #ifdef USE_BATCHING
@@ -116,7 +122,7 @@ void main(){
 const pool: THREE.ShaderMaterial[] = [];
 export function solidMaterial(o: SolidOpts): THREE.ShaderMaterial {
   const defines: Record<string, string | number> = { ...qualityDefines() };
-  if (o.kind === 'rig') defines.RIG = 1; if (o.skinned) defines.SKINNED = 1; if (o.view) defines.VIEW = 1; if (o.depth) defines.DEPTH = 1; if (o.double) defines.DOUBLE = 1;
+  if (o.kind === 'rig' || o.kind === 'inst') defines.RIG = 1; if (o.kind === 'inst') defines.INST = 1; if (o.skinned) defines.SKINNED = 1; if (o.view) defines.VIEW = 1; if (o.depth) defines.DEPTH = 1; if (o.double) defines.DOUBLE = 1;
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, uniforms: { ...U, uTint: o.tint ?? { value: new THREE.Vector4(1, 1, 1, 1) }, uBones: o.bones ?? { value: null } }, side: o.double || o.depth ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.solid = true; pool.push(m); if (o.depth) { m.colorWrite = false; }
   return m;

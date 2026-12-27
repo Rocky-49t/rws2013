@@ -15,6 +15,8 @@ class Pass {
     this.mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: uni, defines, depthTest: false, depthWrite: false }); const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m);
   }
 }
+/** Things that choose their own visible set. Pass 0 is the main view, 1-4 are shadow cascades. */
+export interface Culler { cull(pass: number, planes: THREE.Plane[], cam: THREE.Vector3, zoom: number, range: number): void }
 export interface GfxStats { fps: number; ms: number; calls: number; tris: number; scale: number }
 
 export class Gfx {
@@ -22,7 +24,7 @@ export class Gfx {
   viewFov = 54; scale = 1; w = 1; h = 1; stats: GfxStats = { fps: 0, ms: 0, calls: 0, tris: 0, scale: 1 };
   private rt!: THREE.WebGLRenderTarget; private part!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget; private ao: THREE.WebGLRenderTarget | null = null; private ao2: THREE.WebGLRenderTarget | null = null; private bloom: THREE.WebGLRenderTarget[] = []; private adapt: THREE.WebGLRenderTarget[] = []; private shadow!: THREE.WebGLRenderTarget;
   private pAO!: Pass; private pBlur!: Pass; private pDown!: Pass; private pUp!: Pass; private pAdapt!: Pass; private pComp!: Pass; private pFinal!: Pass; private sky!: THREE.Mesh; skyMat!: THREE.ShaderMaterial;
-  private sCams = Array.from({ length: 4 }, () => new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); private frame = 0; private casters = new Map<THREE.Object3D, THREE.Material | null>();
+  private sCams = Array.from({ length: 4 }, () => new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); private frame = 0; private twins = new Map<THREE.Object3D, THREE.Mesh>(); shadowScene = new THREE.Scene(); cullers = new Set<Culler>(); private fr6 = new THREE.Frustum(); private pm = new THREE.Matrix4();
   fx = { damage: 0, flash: 0, flashCol: new THREE.Vector3(1, 1, 1), black: 0, supp: 0, nv: 0, scope: 0, haze: 0, rad: 0 }; adaptReset = true; look: Look = { sky: 'golden' }; private skyTex: THREE.Texture | null = null;
   constructor(public canvas: HTMLCanvasElement) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -30,12 +32,13 @@ export class Gfx {
     this.r.getContext().getExtension('EXT_color_buffer_float'); this.r.getContext().getExtension('OES_texture_float_linear');
     this.skyMat = trackMaterial(new THREE.ShaderMaterial({ vertexShader: P.SKY_VERT, fragmentShader: P.SKY_FRAG, defines: qualityDefines(), uniforms: { ...U, uSky: { value: WHITE }, uSkyMax: { value: 14 }, uSkyK: { value: 1 }, uSunDisc: { value: 1 }, uInvView2: { value: new THREE.Matrix4() }, uTan2: { value: new THREE.Vector2() }, uSmokeSky: { value: new THREE.Vector4() } }, depthWrite: false, depthFunc: THREE.LessEqualDepth }));
     this.sky = new THREE.Mesh(tri, this.skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = 900; this.scene.add(this.sky);
-    this.scene.matrixWorldAutoUpdate = false; this.build();
+    this.scene.matrixWorldAutoUpdate = this.shadowScene.matrixWorldAutoUpdate = false; this.build();
   }
   get aspect() { return this.w / this.h; }
   /** Registers a mesh. Pass a depth material to have it cast shadows. */
-  add(o: THREE.Object3D, depth: THREE.Material | null = null) { this.casters.set(o, depth); this.scene.add(o); }
-  remove(o: THREE.Object3D) { this.casters.delete(o); o.removeFromParent(); }
+  add(o: THREE.Object3D, depth: THREE.Material | null = null) { this.scene.add(o); if (depth) { const t = new THREE.Mesh((o as THREE.Mesh).geometry, depth); t.matrixAutoUpdate = false; t.matrixWorld = o.matrixWorld; t.frustumCulled = o.frustumCulled; this.twins.set(o, t); this.shadowScene.add(t); } }
+  remove(o: THREE.Object3D) { this.twins.get(o)?.removeFromParent(); this.twins.delete(o); o.removeFromParent(); }
+  private cullAll(pass: number, cam: THREE.Camera, zoom: number, range: number) { this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr6.setFromProjectionMatrix(this.pm); for (const c of this.cullers) c.cull(pass, this.fr6.planes, U.uCam.value, zoom, range); }
 
   build() {
     for (const t of [this.rt, this.part, this.ldr, this.ao, this.ao2, this.shadow, ...this.bloom, ...this.adapt]) t?.dispose(); this.bloom = [];
@@ -85,16 +88,15 @@ export class Gfx {
       sc.position.set(0, 0, 0); sc.up.set(0, 1, 0); if (Math.abs(U.uSunDir.value.y) > .99) sc.up.set(1, 0, 0); sc.lookAt(U.uSunDir.value.clone().negate()); sc.updateMatrixWorld(true); this.m.copy(sc.matrixWorld).invert(); this.c.applyMatrix4(this.m); this.c.x = Math.round(this.c.x / texel) * texel; this.c.y = Math.round(this.c.y / texel) * texel; this.c.applyMatrix4(sc.matrixWorld);
       sc.position.copy(this.c).addScaledVector(U.uSunDir.value, rr + 220); sc.left = sc.bottom = -rr; sc.right = sc.top = rr; sc.near = 0; sc.far = rr * 2 + 260; sc.updateProjectionMatrix(); sc.updateMatrixWorld(true); sc.matrixWorldInverse.copy(sc.matrixWorld).invert();
       const ox = multi ? (i & 1) * .5 : 0, oy = multi ? (i >> 1) * .5 : 0, k = multi ? .25 : .5; U.uShadowMat.value[i].set(k, 0, 0, ox + k, 0, k, 0, oy + k, 0, 0, .5, .5 - .00035 * (i + 1), 0, 0, 0, 1).multiply(sc.projectionMatrix).multiply(sc.matrixWorldInverse);
-      if (!any) { any = true; for (const [o, d] of this.casters) { o.userData.v = o.visible; if (d) { o.userData.m = (o as THREE.Mesh).material; (o as THREE.Mesh).material = d; } else o.visible = false; } this.sky.visible = false; }
-      const vx = multi ? (i & 1) * S : 0, vy = multi ? (i >> 1) * S : 0; this.shadow.viewport.set(vx, vy, S, S); this.shadow.scissor.set(vx, vy, S, S); this.shadow.scissorTest = true; r.setRenderTarget(this.shadow); r.clear(true, true, false); r.render(this.scene, sc);
+      if (!any) { any = true; for (const [o, t] of this.twins) t.visible = o.visible; } this.cullAll(i + 1, sc, 1, rad[i]);
+      const vx = multi ? (i & 1) * S : 0, vy = multi ? (i >> 1) * S : 0; this.shadow.viewport.set(vx, vy, S, S); this.shadow.scissor.set(vx, vy, S, S); this.shadow.scissorTest = true; r.setRenderTarget(this.shadow); r.clear(true, true, false); r.render(this.shadowScene, sc);
     }
-    if (any) { for (const [o, d] of this.casters) { o.visible = o.userData.v; if (d) (o as THREE.Mesh).material = o.userData.m; } this.sky.visible = true; }
   }
   private pass(p: Pass, t: THREE.WebGLRenderTarget | null) { this.r.setRenderTarget(t); this.r.render(p.scene, fsCam); }
   render(dt: number) {
     const r = this.r, cam = this.cam; this.frame++; r.info.reset(); cam.aspect = this.w / this.h; cam.far = Q.viewDist; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); this.scene.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld); U.uTime.value += dt;
     const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect; const s = this.skyMat.uniforms; s.uInvView2.value.copy(cam.matrixWorld); s.uTan2.value.set(tx, ty); const vf = 1 / Math.tan(this.viewFov * Math.PI / 360); U.uViewProj.value.set(vf / cam.aspect, 0, 0, 0, 0, vf, 0, 0, 0, 0, -1.004, -.02, 0, 0, -1, 0);
-    this.shadows();
+    this.shadows(); this.cullAll(0, cam, ty / .637, cam.far);
     r.setRenderTarget(this.rt); r.clear(true, true, false); r.render(this.scene, cam);
     const u = this.pAO.uni; u.uNF.value.set(cam.near, cam.far);
     if (this.ao && this.ao2) { u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uTan.value.set(tx, ty); u.uInvView.value.copy(cam.matrixWorld); this.pass(this.pAO, this.ao); this.pBlur.uni.uTex.value = this.ao.texture; this.pBlur.uni.uPx.value.copy(u.uPx.value); this.pass(this.pBlur, this.ao2); }

@@ -2,7 +2,7 @@
 import importlib, os, sys, time; sys.path.insert(0, os.path.dirname(__file__))
 from concurrent.futures import ProcessPoolExecutor
 def job(a):
-    from kit import Model; mod, n, l, nl = a; m = Model(n, l); m.ground = mod != 'weapons'; m.aomin = .3 if mod == 'weapons' else 0; t = time.time(); importlib.import_module(mod).ALL[n](m); hasattr(m, 'o') or m.bake(); m.parts = None; return n, l, m, time.time() - t
+    from kit import Model; mod, n, l, nl = a; m = Model(n, l); m.ground = mod != 'weapons'; m.aomin = .3 if mod == 'weapons' else 0; t = time.time(); print(end='') ; importlib.import_module(mod).ALL[n](m); m.parts or hasattr(m, 'o') or sys.exit(f'{n} lod {l}: no geometry'); hasattr(m, 'o') or m.bake(); m.parts = None; return n, l, m, time.time() - t
 if __name__ == '__main__':
     from kit import Pack, ROOT; import pickle
     g = sys.argv[1]; mod = importlib.import_module(g); names = sys.argv[2:] or list(mod.ALL); nl = getattr(mod, 'LODS', 3); C = f'{ROOT}/.cache/models/{g}'; os.makedirs(C, exist_ok=True); res = {}
