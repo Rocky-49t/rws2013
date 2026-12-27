@@ -3,15 +3,17 @@ import { dist2, RAD } from '../core/math';
 import { Mt } from '../world/solids';
 import type { Team } from './defs';
 import type { Sim } from './sim';
+import type { Vehicle } from './vehicle';
 export interface Call { id: string; name: string; desc: string; n: number; cool: number; wait: number }
 export const CALLS: Record<string, { name: string; desc: string; cool: number; min: number; r: number; eta: number }> = {
   arty: { name: 'Artillery', desc: '155 mm battery, eight rounds', cool: 45, min: 35, r: 24, eta: 6 }, smoke: { name: 'Smoke', desc: 'A wall of smoke', cool: 30, min: 10, r: 16, eta: 4 }, a10: { name: 'A-10 gun run', desc: 'One pass along your line of sight', cool: 50, min: 40, r: 14, eta: 7 }, jet: { name: 'Air strike', desc: 'Two bombs, one spot', cool: 60, min: 70, r: 18, eta: 9 }, supply: { name: 'Resupply', desc: 'Ammunition and dressings', cool: 40, min: 0, r: 3, eta: 3 },
+  tank: { name: 'Bad Decision', desc: 'One 120 mm round, wherever you point', cool: 15, min: 13, r: 7, eta: 3 },
   raqrain: { name: 'Raqrain', desc: 'Forty rockets, approximately there', cool: 55, min: 60, r: 42, eta: 5 }, glory: { name: 'Glorious Air Wing', desc: 'Several jets. All of them, actually.', cool: 45, min: 60, r: 26, eta: 6 },
 };
 /** `prop` crates are part of the map and already drawn. */
 export interface Crate { x: number; y: number; z: number; n: number; prop?: boolean; rockets?: boolean }
 export class Support {
-  list: Call[] = []; crates: Crate[] = [];
+  /** The tank that answers when somebody points at something. */ tank: Vehicle | null = null; onTank?: (x: number, y: number, z: number) => void; list: Call[] = []; crates: Crate[] = [];
   constructor(private s: Sim) { }
   give(id: string, n = 1) { const c = this.list.find(q => q.id === id); if (c) c.n += n; else { const d = CALLS[id]; this.list.push({ id, name: d.name, desc: d.desc, n, cool: d.cool, wait: 0 }); } this.s.emit({ t: 'note', m: CALLS[id].name + ' available', k: 'call' }); }
   step(dt: number) { for (const c of this.list) c.wait = Math.max(0, c.wait - dt); }
@@ -26,6 +28,7 @@ export class Support {
     else if (id === 'a10') { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), P = (d: number, h: number): [number, number, number] => [x + fx * d, y + h, z + fz * d]; s.flyer('a10', [P(-2100, 420), P(-1100, 300), P(-420, 130), P(60, 78), P(420, 170), P(1300, 430), [x + fx * 2300 + fz * 700, y + 600, z + fz * 2300 - fx * 700]], { speed: 165, team, hp: 9e9 }); const f = s.flyers[s.flyers.length - 1]; f.tag = 'a10'; let n = 0; const go = () => { if (n === 0) { s.emit({ t: 'sound', n: 'brrt', x: f.x, y: f.y, z: f.z, v: 1 }); } const k = n / 62, d = -58 + k * 116, px = x + fx * d + R.gauss() * 2.4, pz = z + fz * d + R.gauss() * 2.4, py = s.height(px, pz) + .5; let dx = px - f.x, dy = py - f.y, dz = pz - f.z; const L = Math.hypot(dx, dy, dz) || 1; s.shots.add(f.x, f.y - .6, f.z, dx / L * 1000, dy / L * 1000, dz / L * 1000, { kind: 'cannon', dmg: 180, pen: 150, r: 3, team, by: s.player!.s, tracer: n % 3 ? 0 : 2, life: 2, from: 'A-10' }); if (n % 2 === 0) s.explode(px, py, pz, 4.5, 90, { by: s.player!.s, team, ground: true, mat: Mt.sand, small: true, pen: 60, from: 'A-10' }); if (n++ < 62) s.after(.032, go); }; const wait = () => { if (dist2(f.x, f.z, x, z) < 640) go(); else if (!f.gone) s.after(.03, wait); }; s.after(1, wait); }
     else if (id === 'jet' || id === 'glory') { const N = id === 'jet' ? 1 : 4, fx = -Math.sin(yaw + 1.2), fz = -Math.cos(yaw + 1.2); for (let k = 0; k < N; k++) { const ox = (k - (N - 1) / 2) * 26, sx = x - fz * ox, sz = z + fx * ox, P = (d: number, h: number): [number, number, number] => [sx + fx * (d - k * 60), y + h, sz + fz * (d - k * 60)]; s.after(k * .35, () => { s.flyer('jet', [P(-2600, 520), P(-900, 300), P(0, 240), P(900, 330), P(2800, 900)], { speed: 270, team, hp: 9e9 }); }); s.after(9.2 + k * .5, () => { for (let i = 0; i < 2; i++) { const a = R.next() * 6.28, r = (id === 'jet' ? 4 : 17) * Math.sqrt(R.next()); this.shell(sx + Math.cos(a) * r, sz + Math.sin(a) * r, team, 17, 620, 500, id === 'jet' ? 'Air strike' : 'Glorious Air Wing'); } }); } }
     else if (id === 'raqrain') { for (let i = 0; i < 40; i++) s.after(4 + i * .16 + R.next() * .2, () => { const a = R.next() * 6.28, r = 46 * Math.sqrt(R.next()); this.shell(x + Math.cos(a) * r, z + Math.sin(a) * r, team, 7, 170, 60, 'Raqrain'); }); }
+    else if (id === 'tank') { this.tank?.strike(x, y + .3, z, () => this.onTank?.(x, y, z)); }
     else if (id === 'supply') { s.after(2.5, () => { this.crate(x, z); }); } void RAD;
   }
   /** Ammunition crate that refills whoever uses it. */

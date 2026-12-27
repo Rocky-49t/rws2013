@@ -205,7 +205,7 @@ class Model:
                 else: tri += [(b, b + k, b + k + 1) for k in range(1, len(f) - 1)]
         tri = np.array(tri); nn8 = (cn * 127).round().astype(np.int8); uq = np.round(uv * 2048).astype(np.int64); pq = np.round(p / 1e-4).astype(np.int64); rec = np.concatenate([pq, nn8.astype(np.int64), uq, c3.astype(np.int64), dat.astype(np.int64), nd[cf][:, None]], 1)
         _, first, inv = np.unique(rec, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); tri = inv[tri]; used = np.unique(tri); mp = np.full(len(first), -1); mp[used] = np.arange(len(used)); tri = mp[tri]; sel = first[used]
-        s.o = dict(scr=((fl[cf] >> 3) & 3)[sel], pos=p[sel], nrm=cn[sel], uv=uv[sel], col=c3[sel], dat=dat[sel], bone=nd[cf][sel], idx=tri); s.o['ao'] = s.ao(P, Fv, rays); return s
+        s.o = dict(scr=((fl[cf] >> 3) & 3)[sel], pos=p[sel], nrm=cn[sel], uv=uv[sel], col=c3[sel], dat=dat[sel], bone=nd[cf][sel], idx=tri); gh = {i for i, k in enumerate(s.nodes) if k['n'] in getattr(s, 'ghosts', ())}; s.o['ao'] = s.ao(P, [f for f, n in zip(Fv, Fnode) if n not in gh], rays); return s
     def ao(s, P, Fv, rays):
         o = s.o; size = np.ptp(P, axis=0).max(); D = s.aodist or min(5.0, max(.05, size * .35)); V = [Vector(p) for p in P.tolist()]; F = list(Fv)
         if s.ground: n = len(V); g = size * 2; y = P[:, 1].min() - 1e-3; V += [Vector((-g, y, -g)), Vector((g, y, -g)), Vector((g, y, g)), Vector((-g, y, g))]; F.append((n, n + 1, n + 2, n + 3))

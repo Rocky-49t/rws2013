@@ -41,7 +41,10 @@ def mesh(f, lo, hi, res, tris):
     return V, F, N
 # ---- groups: name -> (bones allowed, part number)
 class Body(Model):
-    def grp(s, name, bones, part=0): s.groups[name] = (bones, part); s.node(name); return s
+    def grp(s, name, bones, part=0):
+        s.groups[name] = (bones, part); s.node(name)
+        if part in (2, 3, 4, 7): s.ghosts = getattr(s, 'ghosts', set()) | {name}  # things not everybody wears throw no baked shade on the others
+        return s
 def begin(m): m.__class__ = Body; m.groups = {}; m.ground = False; m.aodist = .3; m.aomin = .05; m.smooth = 45
 def T3(m, a, b, c): return (a, b, c)[m.lod]
 ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR']; LEGS = ['thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR']; TOR = ['hips', 'spine', 'chest']
@@ -72,23 +75,31 @@ def hands(m, mat, tris, sleeve=None, bare=False):
                 o = fwd * (.032 - .0205 * i) * tk; k1 = w + d * (.088 - .004 * abs(i - 1.2)) + o; k2 = k1 + (d * .034 - nrm * .014 if bare else d * .022 - nrm * .026); k3 = k2 + (d * .020 - nrm * .018 if bare else -d * .024 - nrm * .012); r = smin(r, np.minimum(cap(P, w + d * .06 + o, k1, .0105), np.minimum(cap(P, k1, k2, .0102, .0095), cap(P, k2, k3, .0095, .0085))), .006)
             t0 = w + d * .02 + fwd * .035; t1 = t0 + d * .03 + fwd * .022 - nrm * .012; t2 = t1 + d * .026 - nrm * .018; return smin(r, np.minimum(cap(P, t0, t1, .0125), cap(P, t1, t2, .0115, .010)), .01)
         V, F, N = mesh(f, w + np.array([-.13, -.17, -.13]), w + np.array([.13, .06, .13]), .0048, tris // 2); m.add(V, F, mat, smooth=180, vn=N)
-def head(m, tris, skin='#b98a66', beard=0, stash=False, brows='#2a1f18', hair=None, age=0, lod_eye=True):
+def head(m, tris, skin='#b98a66', beard=0, stash=False, brows='#2a1f18', hair=None, age=0, lod_eye=True, girl=False):
     c = np.array([0, 1.655, -.004])
     def f(P):
-        Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); d = ell(Q, c + (0, .028, .012), (.0765, .098, .098)); d = smin(d, ell(Q, c + (0, -.045, -.032), (.057, .070, .063)), .035); d = smin(d, cap(Q, c + (0, -.095, -.062), c + (.012, -.092, -.058), .020), .03)      # jaw, chin
-        d = smin(d, cap(Q, c + (.046, -.062, -.002), c + (.02, -.094, -.05), .019, .017), .025); d = smin(d, ell(Q, c + (.043, -.012, -.062), (.024, .019, .022)), .022)                                                                             # jawline, cheekbone
-        d = smin(d, cap(Q, c + (.008, .027, -.088), c + (.044, .025, -.071), .010, .009), .014); d = smax(d, -ell(Q, c + (.0315, .008, -.092), (.0195, .0125, .0145)), .010); d = smin(d, ell(Q, c + (.0315, .0075, -.0715), (.0158, .0118, .0148)), .0025)  # brow, socket, lids
-        d = smin(d, cap(Q, c + (0, .016, -.092), c + (0, -.022, -.110), .0082, .0105), .010); d = smin(d, ell(Q, c + (.0095, -.027, -.100), (.0088, .0075, .010)), .006); d = smax(d, -ell(Q, c + (.0062, -.0345, -.107), (.0035, .004, .005)), .003)                  # nose
-        d = smin(d, ell(Q, c + (0, -.0525, -.0905), (.0235, .0058, .0088)), .006); d = smin(d, ell(Q, c + (0, -.0635, -.089), (.0195, .0066, .009)), .006); d = smax(d, -ell(Q, c + (0, -.0578, -.099), (.024, .0014, .006)), .003)                                 # lips
-        d = smin(d, smax(ell(Q, c + (.079, -.002, .012), (.010, .031, .019)), -ell(Q, c + (.090, .0, .008), (.008, .020, .011)), .004), .006)                                                                                                    # ears
+        if girl:  # softer brow, narrower jaw, smaller nose, fuller lips
+            Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); d = ell(Q, c + (0, .030, .012), (.0740, .096, .096)); d = smin(d, ell(Q, c + (0, -.040, -.033), (.0525, .066, .060)), .04); d = smin(d, cap(Q, c + (0, -.088, -.064), c + (.007, -.086, -.060), .0165), .032)
+            d = smin(d, cap(Q, c + (.040, -.056, .0), c + (.016, -.086, -.052), .0165, .0145), .03); d = smin(d, ell(Q, c + (.040, -.012, -.060), (.0235, .018, .0225)), .026)
+            d = smin(d, cap(Q, c + (.010, .029, -.0835), c + (.042, .028, -.069), .0085, .0075), .016); d = smax(d, -ell(Q, c + (.0315, .008, -.093), (.0205, .0135, .0145)), .010); d = smin(d, ell(Q, c + (.0315, .0075, -.0715), (.0158, .0114, .0148)), .0025)
+            d = smin(d, cap(Q, c + (0, .012, -.088), c + (0, -.021, -.1025), .0062, .0080), .011); d = smin(d, ell(Q, c + (.0070, -.0255, -.0955), (.0068, .0058, .0085)), .006); d = smax(d, -ell(Q, c + (.0050, -.0315, -.101), (.0028, .0032, .004)), .0025)
+            d = smin(d, ell(Q, c + (0, -.0505, -.0895), (.0205, .0062, .0092)), .006); d = smin(d, ell(Q, c + (0, -.0620, -.0880), (.0175, .0076, .0098)), .006); d = smax(d, -ell(Q, c + (0, -.0560, -.099), (.0215, .0012, .006)), .0025)
+            d = smin(d, smax(ell(Q, c + (.0755, -.002, .012), (.009, .028, .017)), -ell(Q, c + (.0865, .0, .008), (.007, .018, .010)), .004), .006)
+        else:
+            Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); d = ell(Q, c + (0, .028, .012), (.0765, .098, .098)); d = smin(d, ell(Q, c + (0, -.045, -.032), (.057, .070, .063)), .035); d = smin(d, cap(Q, c + (0, -.095, -.062), c + (.012, -.092, -.058), .020), .03)      # jaw, chin
+            d = smin(d, cap(Q, c + (.046, -.062, -.002), c + (.02, -.094, -.05), .019, .017), .025); d = smin(d, ell(Q, c + (.043, -.012, -.062), (.024, .019, .022)), .022)                                                                             # jawline, cheekbone
+            d = smin(d, cap(Q, c + (.008, .027, -.088), c + (.044, .025, -.071), .010, .009), .014); d = smax(d, -ell(Q, c + (.0315, .008, -.092), (.0195, .0125, .0145)), .010); d = smin(d, ell(Q, c + (.0315, .0075, -.0715), (.0158, .0118, .0148)), .0025)  # brow, socket, lids
+            d = smin(d, cap(Q, c + (0, .016, -.092), c + (0, -.022, -.110), .0082, .0105), .010); d = smin(d, ell(Q, c + (.0095, -.027, -.100), (.0088, .0075, .010)), .006); d = smax(d, -ell(Q, c + (.0062, -.0345, -.107), (.0035, .004, .005)), .003)                  # nose
+            d = smin(d, ell(Q, c + (0, -.0525, -.0905), (.0235, .0058, .0088)), .006); d = smin(d, ell(Q, c + (0, -.0635, -.089), (.0195, .0066, .009)), .006); d = smax(d, -ell(Q, c + (0, -.0578, -.099), (.024, .0014, .006)), .003)                                 # lips
+            d = smin(d, smax(ell(Q, c + (.079, -.002, .012), (.010, .031, .019)), -ell(Q, c + (.090, .0, .008), (.008, .020, .011)), .004), .006)                                                                                                    # ears
         if age: d = d + .0011 * np.sin(P[:, 1] * 420 + n3(P * 40) * 2) * near(P, c + (0, .065, -.08), .045) * age + .0012 * n3(P * 90) * age
         if beard: b = np.clip((c[1] - .028 - P[:, 1]) / .02, 0, 1) * np.clip((-P[:, 2] + .015) / .03, 0, 1) * (1 - near(P, c + (0, -.058, -.1), .018) * .9); d = d - b * beard * (.010 + .004 * n3(P * 130))
         if stash: d = smin(d, cap(Q, c + (.003, -.0425, -.1045), c + (.030, -.053, -.088), .0074, .0044) + .0014 * n3(P * 300), .003)
-        if hair: hd = ell(Q, c + (0, .034, .018), (.0825, .103, .103)) + .0016 * n3(P * 110); hd = smax(hd, -(P[:, 1] - c[1] - .055 + (P[:, 2] - c[2] + .035) * .9 - .03 * (np.abs(P[:, 0]) > .06)), .006); hd = smax(hd, -(P[:, 1] - c[1] + .035), .008); d = np.minimum(d, hd)
+        if hair: Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); hd = ell(Q, c + (0, .034, .018), (.0825, .103, .103)) + .0016 * n3(P * 110); hd = smax(hd, -(P[:, 1] - c[1] - .055 + (P[:, 2] - c[2] + .035) * .9 - .03 * (np.abs(P[:, 0]) > .06)), .006); hd = smax(hd, -(P[:, 1] - c[1] + .035), .008); d = np.minimum(d, hd)
         return smin(d, cap(P, c + (0, -.06, .02), (0, 1.47, .018), .055, .060), .03)
     V, F, N = mesh(f, (-.12, 1.44, -.15), (.12, 1.80, .13), .0052 if m.lod == 0 else .008, tris); q = V - c; ax = np.abs(q[:, 0]); C = np.tile(hexc(skin), (len(V), 1)); mix = lambda col, w: C.__setitem__(slice(None), C * (1 - w[:, None]) + hexc(col) * w[:, None]); sm = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1)
     mix('#8c4f3f', .30 * near(V, c + (0, -.02, -.11), .022) + .22 * near(np.c_[ax, V[:, 1:]], c + (.045, -.02, -.07), .025)); mix('#7c4438', .75 * (near(V * [1, 2.6, 1], (c + (0, -.058, -.095)) * [1, 2.6, 1], .024) > .42)); mix('#6b4a38', .45 * near(np.c_[ax, V[:, 1:]] * [1, 1.5, 1], (c + (.0315, .006, -.085)) * [1, 1.5, 1], .018))
-    st = np.clip((-.024 - q[:, 1]) / .02, 0, 1) * np.clip((-q[:, 2] + .01) / .04, 0, 1) * (1 - (near(V * [1, 2.4, 1], (c + (0, -.058, -.1)) * [1, 2.4, 1], .026) > .4)); mix(brows, st * (.35 if not beard else .95)); mix(brows, .92 * ((ax > .010) & (ax < .052) & (np.abs(q[:, 1] - .0285 + (ax - .032) ** 2 * 5) < .0052) & (q[:, 2] < -.05)))
+    st = np.clip((-.024 - q[:, 1]) / .02, 0, 1) * np.clip((-q[:, 2] + .01) / .04, 0, 1) * (1 - (near(V * [1, 2.4, 1], (c + (0, -.058, -.1)) * [1, 2.4, 1], .026) > .4)); girl or mix(brows, st * (.35 if not beard else .95)); girl and mix('#a0483f', .55 * (near(V * [1, 2.6, 1], (c + (0, -.058, -.095)) * [1, 2.6, 1], .022) > .45)); mix(brows, (.7 if girl else .92) * ((ax > .010) & (ax < .050) & (np.abs(q[:, 1] - (.0305 if girl else .0285) + (ax - .032) ** 2 * 5) < (.0034 if girl else .0052)) & (q[:, 2] < -.05)))
     if stash: mix(brows, .97 * ((ax < .034) & (q[:, 1] < -.0355 + 0 * ax) & (q[:, 1] > -.0505 - ax * .12) & (q[:, 2] < -.088 + ax * .35)))
     if hair: mix(hair, 1. * ((ell(np.c_[ax, V[:, 1:]], c + (0, .034, .018), (.0825, .103, .103)) < .0035) & (q[:, 1] > -.036) & (q[:, 1] - .05 > -(q[:, 2] + .035) * .9 - .012)))
     m.grp('head', ['neck', 'head', 'chest']); m.add(V, F, Mat('skin', skin, 0, 1.0, .1), smooth=180, vn=N, vc=C)
@@ -152,8 +163,25 @@ def finish(m, extra=()):
 OCP = Mat('camo_ucp', '#ffffff', 0, 1, .1, tint=1); RCAM = Mat('camo_rir', '#ffffff', 0, 1, .1, tint=1); COY = Mat('fabric', '#8a7552', 0, 1, .25); TANB = Mat('fabric', '#a58b63', 0, .95, .2)
 for q in (OCP, RCAM): q.col = np.sqrt(np.array(LAY['camo_ucp' if q is OCP else 'camo_rir']['mean'])) * (np.array([1.36, 1.22, 1.08]) if q is OCP else 1.0)
 def pouch(m, s=(.072, .125, .038), mat=COY, flap=True): m.box((0, 0, -s[2] / 2), s, mat, b=.008, seg=2); flap and (m.box((0, s[1] * .32, -s[2] / 2 - .003), (s[0] * 1.04, s[1] * .4, s[2] * 1.05), mat, b=.006, seg=2, d=1), m.box((0, s[1] * .1, -s[2] - .005), (.016, .02, .004), Mat('polymer', '#2e2a24', 0, 1, 0), b=.001, d=0))
-def us(m):
-    begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300)); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#6a5e44', 0, 1, .2), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#c49370'); helmet(m, OCP, 'ach', T3(m, 900, 300, 110)); goggles(m, 3); vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.455)
+def cvc(m, part=2):
+    """Tank crew helmet: a round shell over ear cups, with a microphone on a wire."""
+    c = np.array([0, 1.672, .008]); S = Mat('paint', '#5d5b40', 0, 1, .35); K = Mat('polymer', '#26251f', 0, 1, .2); L = Mat('fabric', '#6b6348', 0, 1, .2); m.grp('cvc', ['head'], part)
+    def f(P):
+        o = ell(P, c, (.112, .119, .132)); i = ell(P, c, (.100, .107, .120)); ax = np.abs(P[:, 0]); y = P[:, 1] - c[1]; cut = y - (.034 - .085 * np.clip((P[:, 2] + .03) / .07, 0, 1)); return smax(smax(o + .0016 * (np.abs(ax - .05) < .004), -i, .003), -cut, .004)
+    V, F, N = mesh(f, (-.15, 1.56, -.17), (.15, 1.82, .18), .0068, T3(m, 900, 300, 110)); m.add(V, F, S, smooth=180, vn=N)
+    for sx in both(m): m.cyl((.094, 1.648, .012), .043, .036, L, 'x', 16, d=1, b=.010); m.cyl((.114, 1.648, .012), .031, .010, K, 'x', 14, d=1, b=.003)
+    m.tube([(.112, 1.630, -.006), (.108, 1.600, -.060), (.070, 1.592, -.105), (.026, 1.596, -.122)], .0032, K, 6, d=1); m.ball((.022, 1.596, -.124), .0105, K, 10, d=1, sc=(1.3, 1, .8)); m.box((0, 1.722, -.121), (.10, .010, .012), K, r=(-24, 0, 0), b=.002, d=0)
+    m.grp('cvcstrap', ['head'], part)
+    for sx in both(m): m.tube([(.088, 1.625, -.012), (.070, 1.580, -.038), (.03, 1.546, -.062), (0, 1.541, -.066)], .005, L, 5, d=0)
+def tied(m, col, part=7):
+    """Hair tied back into a regulation bun."""
+    c = np.array([0, 1.655, -.004]); m.grp('tied', ['head'], part)
+    def f(P):
+        Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); hd = ell(Q, c + (0, .036, .018), (.0835, .1035, .104)); hd = smax(hd, -(P[:, 1] - c[1] - .062 + (P[:, 2] - c[2] + .035) * .95 - .058 * np.clip((np.abs(P[:, 0]) - .035) / .025, 0, 1)), .006); hd = smax(hd, -(P[:, 1] - c[1] + .045), .008); hd = hd + .0012 * np.sin(P[:, 0] * 900 + P[:, 1] * 160)
+        return smin(hd, ell(P, c + (0, .005, .128), (.040, .036, .030)) + .0022 * n3(P * 120), .012)
+    V, F, N = mesh(f, (-.12, 1.58, -.12), (.12, 1.82, .19), .0062, T3(m, 900, 300, 100)); m.add(V, F, Mat('fabric', col, 0, .72, 0, uv=2), smooth=180, vn=N)
+def us(m, girl=False):
+    begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300)); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#6a5e44', 0, 1, .2), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#c99a78' if girl else '#c49370', girl=girl); girl or (helmet(m, OCP, 'ach', T3(m, 900, 300, 110)), goggles(m, 3)); vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.455)
     m.grp('gear', ['chest', 'spine']); 
     for a in (-26, 0, 26):
         with on(m, a, 1.125, .03): pouch(m, (.075, .13, .04), OCP)
@@ -170,7 +198,8 @@ def us(m):
     for sd in 'LR': k = jv('shin' + sd); m.ball((k[0], k[1] + .0, k[2] - .052), .052, Mat('polymer', '#6e6248', 0, 1, .5), 14, d=1, sc=(1.0, 1.35, .55))
     m.grp('pack', ['chest', 'spine'], 5); m.box((0, 1.24, .235), (.32, .42, .15), OCP, b=.035, seg=3); m.box((0, 1.17, .325), (.24, .22, .06), OCP, b=.02, seg=2, d=1); m.cyl((0, .985, .22), .062, .36, Mat('fabric', '#5f5a44', 0, 1, .1), 'x', 14, d=1)
     for sx in both(m): m.tube([(.105, 1.40, .16), (.115, 1.47, .05), (.11, 1.44, -.10), (.13, 1.30, -.15)], .013, COY, 6, d=0)
-    m.bake(); finish(m)
+    cvc(m); scarf(m, Mat('fabric', '#a89a74', 0, 1, .2), 4, T3(m, 900, 300, 90)); girl and tied(m, '#4a2c1c', 1); m.bake(); finish(m)
+def june(m): us(m, True)
 def rir(m):
     begin(m); uniform(m, RCAM, T3(m, 3600, 1150, 300), 1.04); boots(m, Mat('fabric', '#3a2f26', 0, .8, .4), T3(m, 700, 220, 70)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#a87550', beard=.0, stash=True); helmet(m, Mat('paint', '#7a6a44', 0, 1.05, .6), 'rir', T3(m, 900, 300, 110)); goggles(m, 3, True)
     # beret with badge
@@ -239,29 +268,35 @@ def civ(m):
     def f(P): d = ell(P, (0, 1.70, .012), (.098, .098, .112)); d = smin(d, smax(cap(P, (0, 1.64, .05), (0, 1.42, .07), .10, .15), -(P[:, 2] - .0), .02), .03); i = ell(P, (0, 1.69, .01), (.088, .092, .10)); return smax(d + .004 * n3(P * np.array([24, 9, 24])), -i, .004)
     V, F, N = mesh(f, (-.2, 1.30, -.14), (.2, 1.82, .24), .0105, T3(m, 900, 300, 90)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('burlap', '#f3efe6', 0, 1, 0, uv=.35), smooth=180, vn=N); m.lathe([(.098, -.008), (.104, 0), (.098, .008)], Mat('fabric', '#191614', 0, 1, 0), (0, 1.742, .010), seg=22, r=(-8, 0, 0), d=1)
     m.bake(); finish(m)
-def split(m, V, F, N, f, mats):
-    """Dresses one body in several materials; `f` maps face centres to an index."""
-    F = np.asarray(F); c = V[F].mean(1); k = f(c)
+def split(m, V, F, N, f, mats, planes=()):
+    """Dresses one body in several materials; `f` maps face centres to an index. Vertices on a seam are moved onto its plane, so hems are straight."""
+    F = np.asarray(F); V = np.array(V); c = V[F].mean(1); k = f(c)
+    for pt, nr, who in planes:
+        lo, hi = np.full(len(V), 99), np.full(len(V), -1); np.minimum.at(lo, F.ravel(), np.repeat(k, 3)); np.maximum.at(hi, F.ravel(), np.repeat(k, 3)); s = (lo != hi) & who(V); t = (V - pt) @ nr; V[s] -= np.clip(t[s], -.028, .028)[:, None] * nr
     for i, q in enumerate(mats):
         s = F[k == i]
         if len(s): u, inv = np.unique(s, return_inverse=True); m.add(V[u], inv.reshape(s.shape), q, smooth=180, vn=N[u])
 WHT = Mat('paint', '#e8e4da', 0, .6, .2)
 SKIN = lambda c='#c49370': Mat('skin', c, 0, 1, .1)
 def western(m, shirt, legs, skin, hair, sleeve=True, long=False, beard=0, girl=False):
-    begin(m); uniform_split(m, shirt, legs, SKIN(skin), T3(m, 3200, 950, 260), sleeve); boots(m, Mat('fabric', '#3a3430', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, SKIN(skin), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), skin, hair=hair, beard=beard)
+    begin(m); uniform_split(m, shirt, legs, SKIN(skin), T3(m, 3200, 950, 260), sleeve); boots(m, Mat('fabric', '#3a3430', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, SKIN(skin), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), skin, hair=hair, beard=beard, girl=girl)
     if long:
         def f(P): d = ell(P, (0, 1.70, .02), (.098, .10, .112)); d = smin(d, cap(P, (0, 1.68, .075), (0, 1.40, .085), .072, .062), .03); i = smin(ell(P, (0, 1.665, -.035), (.079, .115, .10)), cap(P, (0, 1.62, -.02), (0, 1.40, .0), .065, .085), .02); return smax(d + .003 * n3(P * np.array([40, 6, 40])), -i, .006)
         V, F, N = mesh(f, (-.2, 1.28, -.14), (.2, 1.84, .2), .0105, T3(m, 700, 240, 70)); m.grp('hairl', ['head', 'neck'], 1); m.add(V, F, Mat('fabric', hair, 0, .8, 0, uv=2), smooth=180, vn=N)
     m.bake(); finish(m)
 def uniform_split(m, shirt, legs, skin, tris, sleeve):
     q = []; o = m.add; m.add = lambda V, F, mat, smooth=180, vn=None: q.append((np.asarray(V), F, np.asarray(vn))); uniform(m, shirt, tris, 1.0); m.add = o; V, F, N = q[0]
-    el, wr = np.array(J['foreL']), np.array(J['handL'])
-    def f(c): a = np.abs(c[:, 0]) > .20; e = np.linalg.norm(np.abs(c) * [1, 1, 0] - np.abs(wr) * [1, 1, 0], axis=1) < np.linalg.norm((el - wr) * [1, 1, 0]) * .93; k = np.where(c[:, 1] < .93, 1, 0); return np.where((c[:, 1] > .7) & a & e & (not sleeve), 2, np.where(a & (c[:, 1] > .7), 0, k))
-    split(m, V, F, N, f, [shirt, legs, skin])
+    el, wr = np.array(J['foreL']), np.array(J['handL']); d = (wr - el) / np.linalg.norm(wr - el); L = np.linalg.norm(wr - el); cut = .10 * L; flip = np.array([-1., 1., 1.]); sg = np.sign(el[0])
+    al = lambda c: np.maximum((c - el) @ d * (np.sign(c[:, 0]) == sg), (c - el * flip) @ (d * flip) * (np.sign(c[:, 0]) == -sg)); arm = lambda c: (np.abs(c[:, 0]) > .20) & (c[:, 1] > .7)
+    def f(c): return np.where(arm(c) & (al(c) > cut) & (not sleeve), 2, np.where(arm(c), 0, np.where(c[:, 1] < .93, 1, 0)))
+    split(m, V, F, N, f, [shirt, legs, skin], [((0, .93, 0), np.array([0, 1., 0]), lambda v: ~arm(v))] + ([] if sleeve else [(el + d * cut, d, lambda v: arm(v) & (np.sign(v[:, 0]) == sg)), ((el + d * cut) * flip, d * flip, lambda v: arm(v) & (np.sign(v[:, 0]) == -sg))]))
+    m.grp('trim', ['hips', 'spine']); m.lathe([(.158, .915), (.163, .92), (.163, .945), (.158, .95)], Mat('fabric', '#2c2119', 0, .7, .3), seg=22, d=1); m.box((0, .932, -.135), (.045, .034, .010), Mat('steel', '#b9b2a4', .9, .6, .2), b=.003, d=1)
+    m.grp('collar', ['neck', 'chest']); 
+    for sx in both(m): m.tube([(.012, 1.472, -.098), (.048, 1.498, -.070), (.069, 1.520, -.010), (.050, 1.532, .058), (0, 1.536, .078)], .0105, shirt, 6, d=1)
 def man_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#39455a', 0, 1, .2), '#8a5a3e', '#17120f', False)
-def woman_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#4a5a7a', 0, 1, .2), '#c79a78', '#3a241a', False, True)
+def woman_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#4a5a7a', 0, 1, .2), '#c79a78', '#3a241a', False, True, girl=True)
 def woman(m):
-    A = Mat('fabric', '#ffffff', 0, 1, 0, tint=1); begin(m); uniform(m, A, T3(m, 3000, 900, 260), 1.12, dish=True); boots(m, Mat('fabric', '#2a2422', 0, .8, .2), T3(m, 300, 120, 40)); hands(m, SKIN('#b98560'), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), '#b98560', hair='#1d1713')
+    A = Mat('fabric', '#ffffff', 0, 1, 0, tint=1); begin(m); uniform(m, A, T3(m, 3000, 900, 260), 1.12, dish=True); boots(m, Mat('fabric', '#2a2422', 0, .8, .2), T3(m, 300, 120, 40)); hands(m, SKIN('#b98560'), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), '#b98560', hair='#1d1713', girl=True)
     def f(P): d = ell(P, (0, 1.695, .016), (.100, .106, .116)); d = smin(d, cap(P, (0, 1.62, .02), (0, 1.46, .02), .098, .145), .04); d = smin(d, smax(ell(P, (0, 1.40, .004), (.198, .16, .142)), 1.25 - P[:, 1], .02), .05); i = smin(ell(P, (0, 1.665, -.05), (.066, .094, .10)), ell(P, (0, 1.68, .01), (.086, .09, .10)), .01); return smax(d + .005 * n3(P * np.array([22, 9, 22])), -i, .005)
     V, F, N = mesh(f, (-.26, 1.22, -.2), (.26, 1.84, .24), .0115, T3(m, 1200, 400, 110)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('fabric', '#d9d2c6', 0, 1, 0, uv=.6), smooth=180, vn=N); m.bake(); finish(m)
 def fireman(m):
@@ -280,5 +315,5 @@ def tuff(m):
     for sd in 'LR':
         s = -1 if J['thigh' + sd][0] < 0 else 1; h, k, n = jv('thigh' + sd), jv('shin' + sd), jv('foot' + sd); m.tube([(h[0] + s * .115, h[1] - .02, h[2]), (k[0] + s * .09, k[1], k[2]), (n[0] + s * .08, n[1] + .05, n[2])], .013, D, 7, d=1); [m.cyl((p[0] + s * o, p[1], p[2]), .036, .03, D, 'x', 14, d=1) for p, o in ((h, .11), (k, .09), (n + (0, .06, 0), .08))]
     m.bake(); finish(m)
-ALL = {'us': us, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
-PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff']}
+ALL = {'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june']}

@@ -49,7 +49,7 @@ float sunShadow(vec3 wp, vec3 n, float dist){
   return mix(s, 1.0, smoothstep(last * .85, last, dist));
   #endif
 }
-vec4 terrShade(vec3 wp){ vec2 u = (wp.xz - uTerrMap.xy) * uTerrMap.zw; return texture2D(uTerrShade, u); }
+vec4 terrShade(vec3 wp){ vec2 u = (wp.xz - uTerrMap.xy) * uTerrMap.zw; vec4 t = texture2D(uTerrShade, u); t.b = max(t.b, uStorm.y); return t; }
 
 struct Surf { vec3 alb; vec3 n; float rough; float metal; float ao; vec3 emis; float trans; };
 float D_GGX(float nh, float a){ float a2 = a*a; float d = nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
