@@ -56,7 +56,7 @@ def flat4(m):
             m.slab(-7.85, y - .1, -5.85, 7.85, y + .1, 5.85, {'+y': TIL, '*': INT}, [(6.45, 7.35, 9.25, 11.55)])
         fy = y + (.04 if f == 0 else .1); cy = y + H - .1
         for sx in (-1, 1): wz(m, -5.85, 5.85, sx * 1.55, fy, cy, .16, INT, INT, [(-.48, fy, .85, y + 2.25)]); 
-        wx(m, -7.85, -1.63, -.6, fy, cy, .14, INT, INT, [(-5.6, fy, -4.2, y + 2.2)]); wx(m, 1.63, 7.85, -.6, fy, cy, .14, INT, INT, [(4.2, fy, 5.6, y + 2.2)]); wz(m, -.5, 5.85, -4.7 if f % 2 else 4.7, fy, cy, .12, INT, INT, [(1.2, fy, 2.6, y + 2.2)])
+        wx(m, -7.85, -1.63, -.6, fy, cy, .14, INT, INT, [(-6.8, fy, -5.4, y + 2.2)]); wx(m, 1.63, 7.85, -.6, fy, cy, .14, INT, INT, [(5.4, fy, 6.8, y + 2.2)]); wz(m, -.5, 5.85, -4.7 if f % 2 else 4.7, fy, cy, .12, INT, INT, [(1.2, fy, 2.6, y + 2.2)])
         stairs(m, -.72, fy, 1.45, y + 1.6, 2.6, 1.36, CNW, 180, rail=False, solid=f == 0); m.slab(-1.45, y + 1.42, 4.05, 1.45, y + 1.6, 5.6, CNW); stairs(m, .72, y + 1.6, 4.05, y + H + .1, 2.6, 1.36, CNW, 0, rail=False, solid=False); m.box((0, y + 1.7, 2.75), (.06, 1.0, 2.5), STL, r=(0, 0, 0), b=0, d=1)
         if f:
             for x in (-3.3, 3.3):

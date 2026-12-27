@@ -181,7 +181,7 @@ def tied(m, col, part=7):
         return smin(hd, ell(P, c + (0, .005, .128), (.040, .036, .030)) + .0022 * n3(P * 120), .012)
     V, F, N = mesh(f, (-.12, 1.58, -.12), (.12, 1.82, .19), .0062, T3(m, 900, 300, 100)); m.add(V, F, Mat('fabric', col, 0, .72, 0, uv=2), smooth=180, vn=N)
 def us(m, girl=False):
-    begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300)); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#6a5e44', 0, 1, .2), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#c99a78' if girl else '#c49370', girl=girl); girl or (helmet(m, OCP, 'ach', T3(m, 900, 300, 110)), goggles(m, 3)); vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.455)
+    begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300)); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#6a5e44', 0, 1, .2), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#c99a78' if girl else '#c49370', girl=girl, hair=None if girl else '#2b1e15'); girl or (helmet(m, OCP, 'ach', T3(m, 900, 300, 110)), goggles(m, 3)); vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.455)
     m.grp('gear', ['chest', 'spine']); 
     for a in (-26, 0, 26):
         with on(m, a, 1.125, .03): pouch(m, (.075, .13, .04), OCP)
@@ -201,7 +201,7 @@ def us(m, girl=False):
     cvc(m); scarf(m, Mat('fabric', '#a89a74', 0, 1, .2), 4, T3(m, 900, 300, 90)); girl and tied(m, '#4a2c1c', 1); m.bake(); finish(m)
 def june(m): us(m, True)
 def rir(m):
-    begin(m); uniform(m, RCAM, T3(m, 3600, 1150, 300), 1.04); boots(m, Mat('fabric', '#3a2f26', 0, .8, .4), T3(m, 700, 220, 70)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#a87550', beard=.0, stash=True); helmet(m, Mat('paint', '#7a6a44', 0, 1.05, .6), 'rir', T3(m, 900, 300, 110)); goggles(m, 3, True)
+    begin(m); uniform(m, RCAM, T3(m, 3600, 1150, 300), 1.04); boots(m, Mat('fabric', '#3a2f26', 0, .8, .4), T3(m, 700, 220, 70)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#a87550', beard=.0, stash=True, hair='#17110d'); helmet(m, Mat('paint', '#7a6a44', 0, 1.05, .6), 'rir', T3(m, 900, 300, 110)); goggles(m, 3, True)
     # beret with badge
     m.grp('beret', ['head'], 2); f = lambda P: smin(ell(P, (.018, 1.752, .008), (.118, .038, .125)), ell(P, (.075, 1.722, .0), (.052, .045, .085)), .03) + .002 * n3(P * 40); V, F, N = mesh(f, (-.14, 1.66, -.16), (.17, 1.81, .16), .008, T3(m, 700, 240, 70)); m.add(V, F, Mat('fabric', '#6d1616', 0, 1, .1), smooth=180, vn=N); m.lathe([(.0905, -.012), (.092, .012)], Mat('fabric', '#241414', 0, .8, 0), (0, 1.722, .008), seg=20, d=1); m.cyl((-.04, 1.752, -.104), .014, .005, Mat('steel', '#e0b040', 1, .5, 0), 'z', 10, r=(-14, 20, 0), d=1)
     scarf(m, Mat('burlap', '#a8493c', 0, 1, 0, uv=.35), 4, T3(m, 1100, 380, 100))
