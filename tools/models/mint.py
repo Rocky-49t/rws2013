@@ -3,7 +3,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from buildings import *
 from vehicles import truck, star, LAMP, BLK
 import soldiers as S, dunes as D
-G = Mat('steel', '#dca63c', 1, .22, .03); GD = Mat('steel', '#b98326', 1, .34, .08); MAR = Mat('fabric', '#6a1020', 0, .9, .05); PNT = lambda c, w=.12, r=.45: Mat('paint', c, .05, r, w); FLT = lambda c, r=.8: Mat('flat', c, 0, r, 0); AL = Mat('steel', '#9aa0a2', .8, .5, .3); CNV = Mat('fabric', '#8a8468', 0, 1, .1, tint=1); ROPE = Mat('fabric', '#c9b88a', 0, 1, 0); BRS = Mat('steel', '#c9a04a', 1, .35, .1); GREEN = PNT('#38564a', .5, .8)
+G = Mat('steel', '#ec9f42', 1, .22, .03); GD = Mat('steel', '#bf7a2b', 1, .34, .08); MAR = Mat('fabric', '#6a1020', 0, .9, .05); PNT = lambda c, w=.12, r=.45: Mat('paint', c, .05, r, w); FLT = lambda c, r=.8: Mat('flat', c, 0, r, 0); AL = Mat('steel', '#9aa0a2', .8, .5, .3); CNV = Mat('fabric', '#8a8468', 0, 1, .1, tint=1); ROPE = Mat('fabric', '#c9b88a', 0, 1, 0); BRS = Mat('steel', '#c9a04a', 1, .35, .1); GREEN = PNT('#38564a', .5, .8)
 _fin = S.finish
 def _finish(m, extra=()): m.names0 = [k['n'] for k in m.nodes]; _fin(m, extra)
 S.finish = _finish

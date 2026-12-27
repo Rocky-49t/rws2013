@@ -348,5 +348,25 @@ def mailman(m):
     m.box((-.150, 1.300, .010), (.012, .001, .001), RD, b=0, d=0); m.grp('band', ['armL']); a, e = jv('armL'), jv('foreL'); c = a + (e - a) * .5; d = (e - a) / np.linalg.norm(e - a); m.tube([tuple(c - d * .035), tuple(c + d * .035)], .073, RD, 16, d=1)
     m.grp('belt', ['hips', 'spine']); m.lathe([(.160, .925), (.166, .93), (.166, .972), (.160, .977)], Mat('fabric', '#3a2c20', 0, .7, .4), seg=22, d=1); m.box((0, .95, -.138), (.055, .045, .012), G, b=.004, d=1)
     satchel(m, Mat('fabric', '#8a5a34', 0, .75, .7), G); scarf(m, Mat('burlap', '#8f8570', 0, 1, 0, uv=.35), 4, T3(m, 1100, 380, 100), False); m.bake(); finish(m)
-ALL = {'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
-PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'clerks': ['banks', 'mailman']}
+def specs(m, w=.022, col='#c9a04a', z=-.1035):
+    """Spectacles, for people who read small numbers."""
+    m.grp('specs', ['head']); R = Mat('steel', col, 1, .4, .05); y = 1.6615
+    for sx in both(m):
+        m.tube([(.0325 + math.cos(t) * w, y + math.sin(t) * w * .86, z + .006 * abs(math.cos(t))) for t in np.linspace(0, 6.283, 17)], .0017, R, 5, d=1); m.tube([(.0325 + w, y + .003, z + .006), (.079, y + .006, -.045), (.082, y + .002, .012)], .0016, R, 4, d=1)
+    m.tube([(-.0105, y + .004, z), (0, y + .008, z - .004), (.0105, y + .004, z)], .0017, R, 5, d=1)
+def assayer(m):
+    """Mr. Wazzan: a white thobe, a gray beard, and thirty-one years of Thursdays."""
+    S = '#a4744f'; begin(m); uniform(m, Mat('fabric', '#f3efe4', 0, 1, 0, tint=1), T3(m, 3200, 950, 260), 1.05, dish=True); boots(m, Mat('fabric', '#4a3020', 0, .7, .3), T3(m, 400, 140, 50)); hands(m, Mat('skin', S, 0, 1, .1), T3(m, 1500, 260, 60), bare=True); head(m, T3(m, 3200, 760, 150), S, beard=.85, stash=True, hair='#cfcac0', brows='#c4beb2', age=1.6); specs(m)
+    def f(P): d = ell(P, (0, 1.70, .012), (.098, .098, .112)); d = smin(d, smax(cap(P, (0, 1.64, .05), (0, 1.42, .07), .10, .15), -(P[:, 2] - .0), .02), .03); i = ell(P, (0, 1.69, .01), (.088, .092, .10)); return smax(d + .004 * n3(P * np.array([24, 9, 24])), -i, .004)
+    V, F, N = mesh(f, (-.2, 1.30, -.14), (.2, 1.82, .24), .0105, T3(m, 1100, 340, 100)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('burlap', '#f6f3ea', 0, 1, 0, uv=.35), smooth=180, vn=N); m.lathe([(.098, -.008), (.104, 0), (.098, .008)], Mat('fabric', '#191614', 0, 1, 0), (0, 1.742, .010), seg=22, r=(-8, 0, 0), d=1); m.lathe([(.099, -.008), (.105, 0), (.099, .008)], Mat('fabric', '#191614', 0, 1, 0), (0, 1.757, .013), seg=22, r=(-8, 0, 0), d=1)
+    m.grp('pen', ['chest']); [m.cyl((x, 1.352, -.134), .0036, .075, Mat('steel', c, 1, .4, 0), 'y', 8, r=(-7, 0, 0), d=1) for x, c in ((.070, '#d8b04a'), (.082, '#b9bcc0'))]; m.bake(); finish(m)
+def clerk(m):
+    """Qilo: a green eyeshade, a red tie, and two pencils."""
+    S = '#b88a63'; SH = Mat('fabric', '#ffffff', 0, 1, 0, tint=1); RD = Mat('fabric', '#8a1c1c', 0, .7, 0); BK = Mat('fabric', '#1d1b1a', 0, .8, 0); begin(m); uniform_split(m, SH, Mat('fabric', '#4d4636', 0, 1, .1), SKIN(S), T3(m, 3200, 950, 260), True); boots(m, Mat('fabric', '#241d18', 0, .6, .2), T3(m, 400, 140, 50)); hands(m, SKIN(S), T3(m, 1500, 260, 60), bare=True); head(m, T3(m, 3000, 720, 140), S, hair='#2a1d13', brows='#2a1d13', age=.4); specs(m, .0235, '#2a2623')
+    m.grp('shade', ['head'], 1); m.lathe([(.0985, -.014), (.1015, -.012), (.1015, .012), (.0985, .014)], BK, (0, 1.735, .012), seg=26, r=(-6, 0, 0)); m.prism([(-.088, -.045), (-.080, -.112), (-.044, -.158), (0, -.168), (.044, -.158), (.080, -.112), (.088, -.045)], .004, Mat('flat', '#1f7a45', .2, .18, 0, trans=1), (0, 1.727, .012), axis='y', r=(11, 0, 0), b=.001, d=1)
+    m.grp('tie', ['chest', 'spine']); m.prism([(-.012, .02), (.012, .02), (.009, -.012), (-.009, -.012)], .014, RD, (0, 1.468, -.112), axis='z', r=(-14, 0, 0), b=.002, d=1); m.prism([(-.010, .17), (.010, .17), (.024, -.12), (0, -.155), (-.024, -.12)], .007, RD, (0, 1.285, -.1435), axis='z', r=(-3.5, 0, 0), b=.002, d=1)
+    for sd in 'LR':
+        m.grp('band' + sd, ['arm' + sd]); a, e = jv('arm' + sd), jv('fore' + sd); c = a + (e - a) * .72; d = (e - a) / np.linalg.norm(e - a); m.tube([tuple(c - d * .009), tuple(c + d * .009)], .061, BK, 16, d=1)
+    m.grp('pencils', ['chest']); [m.cyl((x, 1.350, -.134), .0036, .080, Mat('flat', '#e0a52c', 0, .6, 0), 'y', 6, r=(-7, 0, 0), d=1) for x in (.074, .086)]; m.bake(); finish(m)
+ALL = {'assayer': assayer, 'clerk': clerk, 'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'clerks': ['banks', 'mailman'], 'assay': ['assayer', 'clerk']}
