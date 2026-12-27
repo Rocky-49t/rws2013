@@ -1,0 +1,38 @@
+"""Surface layers of the shared texture array. Order here is the layer index used everywhere."""
+# name, source (Poly Haven id or gen:<fn>), tile size in metres, keep_color (natural layers keep hue variation), rough scale
+LAYERS = [
+    ("flat",        "gen:flat",               1.0, 0, 1.0),
+    ("paint",       "gen:paint",              1.2, 0, 1.0),
+    ("steel",       "gen:steel",              0.5, 0, 1.0),
+    ("polymer",     "gen:polymer",            0.12, 0, 1.0),
+    ("fabric",      "gen:fabric",             0.16, 0, 1.0),
+    ("camo_ucp",    "gen:camo_us",            0.9, 1, 1.0),
+    ("camo_rir",    "gen:camo_rir",           0.9, 1, 1.0),
+    ("skin",        "gen:skin",               0.25, 0, 1.0),
+    ("sand",        "coast_sand_01",          3.0, 1, 1.0),
+    ("gravelsand",  "gravelly_sand",          3.0, 1, 1.0),
+    ("rocky",       "dry_ground_rocks",       4.0, 1, 1.0),
+    ("cliff",       "rock_face_03",           9.0, 1, 1.0),
+    ("asphalt",     "asphalt_02",             3.5, 1, 1.0),
+    ("concrete",    "brushed_concrete",       3.0, 1, 1.0),
+    ("concworn",    "concrete_floor_worn_001",3.0, 1, 1.0),
+    ("concpanel",   "concrete_wall_007",      3.0, 1, 1.0),
+    ("plaster",     "beige_wall_001",         3.0, 1, 1.0),
+    ("plasterworn", "cracked_concrete_wall",  3.0, 1, 1.0),
+    ("brick",       "brick_wall_006",         2.4, 1, 1.0),
+    ("corrugated",  "box_profile_metal_sheet",2.4, 1, 1.0),
+    ("rust",        "rusty_metal_02",         1.6, 1, 1.0),
+    ("planks",      "weathered_planks",       1.8, 1, 1.0),
+    ("paving",      "concrete_pavement",      3.0, 1, 1.0),
+    ("tile",        "large_floor_tiles_02",   2.4, 1, 1.0),
+    ("marble",      "marble_01",              2.4, 1, 1.0),
+    ("rubble",      "rocks_ground_05",        3.0, 1, 1.0),
+    ("scrub",       "sparse_grass",           3.0, 1, 1.0),
+    ("dirt",        "brown_mud_dry",          3.0, 1, 1.0),
+    ("burlap",      "hessian_230",            0.5, 1, 1.0),
+    ("bark",        "palm_tree_bark",         1.0, 1, 1.0),
+    ("leaf",        "gen:leaf",               0.4, 0, 1.0),
+    ("sandstone",   "sandstone_blocks_05",    2.6, 1, 1.0),
+]
+INDEX = {l[0]: i for i, l in enumerate(LAYERS)}
+TILE = {l[0]: l[2] for l in LAYERS}

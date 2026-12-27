@@ -1,0 +1,234 @@
+"""Characters. Bodies are signed distance fields turned into meshes, gear is modelled on top. Facing -Z, +X is the right hand."""
+import sys, os; sys.path.insert(0, os.path.dirname(__file__))
+from kit import *
+from skimage import measure
+D40 = math.radians(38)
+J = {'hips': (0, .955, 0), 'spine': (0, 1.09, .005), 'chest': (0, 1.27, .01), 'neck': (0, 1.485, .015), 'head': (0, 1.575, .0)}
+for sd, x in (('L', -1), ('R', 1)):
+    sh = np.array([x * .188, 1.44, .012]); d = np.array([x * math.sin(D40), -math.cos(D40), -.06]); d /= np.linalg.norm(d); el = sh + d * .285; d2 = np.array([x * math.sin(D40 * .85), -math.cos(D40 * .85), -.22]); d2 /= np.linalg.norm(d2); wr = el + d2 * .262
+    J.update({'arm' + sd: tuple(sh), 'fore' + sd: tuple(el), 'hand' + sd: tuple(wr), 'thigh' + sd: (x * .095, .92, 0), 'shin' + sd: (x * .108, .50, -.012), 'foot' + sd: (x * .114, .09, .018)}); J['_h' + sd] = tuple(d2)
+BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR']
+PAR = dict(hips=None, spine='hips', chest='spine', neck='chest', head='neck', armL='chest', foreL='armL', handL='foreL', armR='chest', foreR='armR', handR='foreR', thighL='hips', shinL='thighL', footL='shinL', thighR='hips', shinR='thighR', footR='shinR')
+END = {'hips': J['spine'], 'spine': J['chest'], 'chest': J['neck'], 'neck': J['head'], 'head': (0, 1.78, 0)}
+for sd in 'LR': h = np.array(J['hand' + sd]) + np.array(J['_h' + sd]) * .1; END.update({'arm' + sd: J['fore' + sd], 'fore' + sd: J['hand' + sd], 'hand' + sd: tuple(h), 'thigh' + sd: J['shin' + sd], 'shin' + sd: J['foot' + sd], 'foot' + sd: (J['foot' + sd][0], .03, -.12)})
+jv = lambda n: np.array(J[n], float)
+# ---- distance fields
+def cap(P, a, b, ra, rb=None):
+    rb = ra if rb is None else rb; a = np.asarray(a, float); b = np.asarray(b, float); ab = b - a; t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(P - a - t[:, None] * ab, axis=1) - (ra + (rb - ra) * t)
+def ell(P, c, r): r = np.asarray(r, float); q = (P - np.asarray(c, float)) / r; k = np.linalg.norm(q, axis=1); k2 = np.linalg.norm(q / r, axis=1) + 1e-9; return k * (k - 1) / k2
+def rbox(P, c, h, r): q = np.abs(P - np.asarray(c, float)) - (np.asarray(h, float) - r); return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - r
+def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
+def smax(a, b, k): return -smin(-a, -b, k)
+_L = np.random.default_rng(7).uniform(-1, 1, (32, 32, 32))
+def n3(P):
+    i = np.floor(P).astype(int); f = P - i; f = f * f * (3 - 2 * f); r = 0
+    for a in (0, 1):
+        for b in (0, 1):
+            for c in (0, 1): r = r + _L[(i[:, 0] + a) & 31, (i[:, 1] + b) & 31, (i[:, 2] + c) & 31] * np.where(a, f[:, 0], 1 - f[:, 0]) * np.where(b, f[:, 1], 1 - f[:, 1]) * np.where(c, f[:, 2], 1 - f[:, 2])
+    return r
+def near(P, c, r): return np.exp(-np.sum((P - np.asarray(c, float)) ** 2, 1) / (r * r))
+def folds(P, joints, amp=.007):
+    w = sum(near(P, J[j], .13) for j in joints); q = P * np.array([13, 30, 13.]); a = n3(q + n3(P * 9)[:, None] * 1.6); b = n3(P * 21 + 5); return amp * (.35 + w) * (1 - np.abs(a) * 2) * .75 + .0025 * b
+def mesh(f, lo, hi, res, tris):
+    """Marching cubes, decimated, with smooth normals taken from the field itself."""
+    import bpy; lo = np.array(lo, float); n = np.ceil((np.array(hi) - lo) / res).astype(int) + 1; g = np.stack(np.meshgrid(*[lo[i] + np.arange(n[i]) * res for i in range(3)], indexing='ij'), -1).reshape(-1, 3); v = f(g).reshape(n)
+    V, F, _, _ = measure.marching_cubes(v, 0, spacing=(res,) * 3); V = V + lo; F = F[:, ::-1]
+    if len(F) > tris:
+        me = bpy.data.meshes.new('t'); me.from_pydata(V.tolist(), [], F.tolist()); ob = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(ob); md = ob.modifiers.new('d', 'DECIMATE'); md.ratio = tris / len(F); dg = bpy.context.evaluated_depsgraph_get(); e = ob.evaluated_get(dg).to_mesh(); V = np.array([x.co[:] for x in e.vertices]); F = np.array([p.vertices[:] for p in e.polygons]); bpy.data.objects.remove(ob)
+    e = res * .8; N = np.stack([f(V + np.eye(3)[k] * e) - f(V - np.eye(3)[k] * e) for k in range(3)], 1); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); 
+    if ((fn * N[F[:, 0]]).sum(1) > 0).mean() < .5: F = F[:, ::-1]
+    return V, F, N
+# ---- groups: name -> (bones allowed, part number)
+class Body(Model):
+    def grp(s, name, bones, part=0): s.groups[name] = (bones, part); s.node(name); return s
+def begin(m): m.__class__ = Body; m.groups = {}; m.ground = False; m.aodist = .3; m.aomin = .05; m.smooth = 45
+def T3(m, a, b, c): return (a, b, c)[m.lod]
+ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR']; LEGS = ['thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR']; TOR = ['hips', 'spine', 'chest']
+def uniform(m, mat, tris, loose=1.0, dish=False):
+    def f(P):
+        d = ell(P, (0, 1.30, .008), (.178, .205, .122)); d = smin(d, ell(P, (0, 1.10, .0), (.158, .19, .112)), .06); d = smin(d, ell(P, (0, .955, .004), (.170, .13, .122)), .05); d = smin(d, cap(P, (-.145, 1.435, .012), (.145, 1.435, .012), .062), .06); d = smin(d, cap(P, (0, 1.45, .018), (0, 1.52, .015), .062, .058), .05)
+        for sd in 'LR':
+            a, e, w = jv('arm' + sd), jv('fore' + sd), jv('hand' + sd); d = smin(d, cap(P, a, e, .066 * loose, .053 * loose), .045); d = smin(d, cap(P, e, w - (w - e) * .02, .053 * loose, .040 * loose), .02)
+            h, k, n = jv('thigh' + sd), jv('shin' + sd), jv('foot' + sd); d2 = cap(P, h + (0, .02, 0), k, .096 * loose, .072 * loose); d2 = smin(d2, cap(P, k, n + (0, .20, 0), .070 * loose, .063 * loose), .03); d2 = smin(d2, cap(P, n + (0, .20, 0), n + (0, .15, 0), .066, .05), .02); d = smin(d, d2, .035)
+        d = smin(d, smax(np.abs(P[:, 1] - .885) - .05, np.linalg.norm(P[:, [0, 2]] / np.array([.185, .132]), axis=1) * .15 - .15, .02), .03)  # jacket hem
+        if dish: y = np.clip((1.05 - P[:, 1]) / 1.0, 0, 1); d = smin(d, smax(np.linalg.norm(P[:, [0, 2]] / np.stack([.17 + .10 * y, .125 + .09 * y], 1), axis=1) * .15 - .15, np.maximum(.06 - P[:, 1], P[:, 1] - 1.1), .02), .04)
+        return d + folds(P, ['foreL', 'foreR', 'shinL', 'shinR', 'thighL', 'thighR', 'armL', 'armR', 'spine'], .008 if not dish else .006)
+    V, F, N = mesh(f, (-.62, .02 if dish else .2, -.30), (.62, 1.58, .25), .0125, tris); m.grp('uniform', TOR + ARMS + LEGS + ['neck']); m.add(V, F, mat, smooth=180, vn=N)
+def boots(m, mat, tris, sole=Mat('polymer', '#2a2622', 0, 1.2, 0)):
+    m.grp('boots', LEGS)
+    for sd in 'LR':
+        n = jv('foot' + sd); x = n[0]
+        f = lambda P: smax(smin(smin(cap(P, n + (0, .15, .005), n + (0, .0, .008), .057, .052), cap(P, (x, .062, .045), (x, .046, -.105), .05, .046), .03), ell(P, (x, .045, -.125), (.052, .043, .062)), .025) + .0015 * np.sin(P[:, 1] * 150) * (P[:, 1] > .09), .012 - P[:, 1], .008)
+        V, F, N = mesh(f, (x - .09, -.01, -.22), (x + .09, .32, .12), .0085, tris // 2); m.add(V, F, mat, smooth=180, vn=N); m.box((x, .012, -.03), (.095, .022, .27), sole, b=.008, d=1)
+def hands(m, mat, tris, sleeve=None):
+    m.grp('hands', ARMS)
+    for sd in 'LR':
+        w = jv('hand' + sd); d = np.array(J['_h' + sd]); s = 1 if sd == 'R' else -1; fwd = np.array([0, 0, -1.]) - d * -d[2]; fwd /= np.linalg.norm(fwd); nrm = np.cross(d, fwd) * s
+        # relaxed half-closed fist, reads well on a grip
+        def f(P):
+            r = smin(cap(P, w - d * .03, w + d * .012, .033, .031), rbox((P - (w + d * .05)) @ np.stack([d, fwd, nrm], 1), (0, 0, 0), (.046, .042, .0175), .014), .02)
+            for i in range(4):
+                o = fwd * (.032 - .0205 * i); k1 = w + d * (.088 - .004 * abs(i - 1.2)) + o; k2 = k1 + d * .022 - nrm * .026; k3 = k2 - d * .024 - nrm * .012; r = smin(r, np.minimum(cap(P, w + d * .06 + o, k1, .0105), np.minimum(cap(P, k1, k2, .0102, .0095), cap(P, k2, k3, .0095, .0085))), .006)
+            t0 = w + d * .02 + fwd * .035; t1 = t0 + d * .03 + fwd * .022 - nrm * .012; t2 = t1 + d * .026 - nrm * .018; return smin(r, np.minimum(cap(P, t0, t1, .0125), cap(P, t1, t2, .0115, .010)), .01)
+        V, F, N = mesh(f, w + np.array([-.13, -.17, -.13]), w + np.array([.13, .06, .13]), .0048, tris // 2); m.add(V, F, mat, smooth=180, vn=N)
+def head(m, tris, skin='#b98a66', beard=0, stash=False, brows='#2a1f18', hair=None, age=0, lod_eye=True):
+    c = np.array([0, 1.655, -.004])
+    def f(P):
+        Q = P.copy(); Q[:, 0] = np.abs(Q[:, 0]); d = ell(Q, c + (0, .028, .012), (.0765, .098, .098)); d = smin(d, ell(Q, c + (0, -.045, -.032), (.057, .070, .063)), .035); d = smin(d, cap(Q, c + (0, -.095, -.062), c + (.012, -.092, -.058), .020), .03)      # jaw, chin
+        d = smin(d, cap(Q, c + (.046, -.062, -.002), c + (.02, -.094, -.05), .019, .017), .025); d = smin(d, ell(Q, c + (.043, -.012, -.062), (.024, .019, .022)), .022)                                                                             # jawline, cheekbone
+        d = smin(d, cap(Q, c + (.008, .027, -.088), c + (.044, .025, -.071), .010, .009), .014); d = smax(d, -ell(Q, c + (.0315, .008, -.092), (.0195, .0125, .0145)), .010); d = smin(d, ell(Q, c + (.0315, .0075, -.0715), (.0158, .0118, .0148)), .0025)  # brow, socket, lids
+        d = smin(d, cap(Q, c + (0, .016, -.092), c + (0, -.022, -.110), .0082, .0105), .010); d = smin(d, ell(Q, c + (.0095, -.027, -.100), (.0088, .0075, .010)), .006); d = smax(d, -ell(Q, c + (.0062, -.0345, -.107), (.0035, .004, .005)), .003)                  # nose
+        d = smin(d, ell(Q, c + (0, -.0525, -.0905), (.0235, .0058, .0088)), .006); d = smin(d, ell(Q, c + (0, -.0635, -.089), (.0195, .0066, .009)), .006); d = smax(d, -ell(Q, c + (0, -.0578, -.099), (.024, .0014, .006)), .003)                                 # lips
+        d = smin(d, smax(ell(Q, c + (.079, -.002, .012), (.010, .031, .019)), -ell(Q, c + (.090, .0, .008), (.008, .020, .011)), .004), .006)                                                                                                    # ears
+        if age: d = d + .0011 * np.sin(P[:, 1] * 420 + n3(P * 40) * 2) * near(P, c + (0, .065, -.08), .045) * age + .0012 * n3(P * 90) * age
+        if beard: b = np.clip((c[1] - .028 - P[:, 1]) / .02, 0, 1) * np.clip((-P[:, 2] + .015) / .03, 0, 1) * (1 - near(P, c + (0, -.058, -.1), .018) * .9); d = d - b * beard * (.010 + .004 * n3(P * 130))
+        if stash: d = smin(d, cap(Q, c + (.003, -.0425, -.1045), c + (.030, -.053, -.088), .0074, .0044) + .0014 * n3(P * 300), .003)
+        if hair: hd = ell(Q, c + (0, .034, .018), (.0825, .103, .103)) + .0016 * n3(P * 110); hd = smax(hd, -(P[:, 1] - c[1] - .055 + (P[:, 2] - c[2] + .035) * -.9 - .03 * (np.abs(P[:, 0]) > .06)), .006); hd = smax(hd, -(P[:, 1] - c[1] + .035), .008); d = np.minimum(d, hd)
+        return smin(d, cap(P, c + (0, -.06, .02), (0, 1.47, .018), .055, .060), .03)
+    V, F, N = mesh(f, (-.12, 1.44, -.15), (.12, 1.80, .13), .0052 if m.lod == 0 else .008, tris); q = V - c; ax = np.abs(q[:, 0]); C = np.tile(hexc(skin), (len(V), 1)); mix = lambda col, w: C.__setitem__(slice(None), C * (1 - w[:, None]) + hexc(col) * w[:, None]); sm = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1)
+    mix('#8c4f3f', .30 * near(V, c + (0, -.02, -.11), .022) + .22 * near(np.c_[ax, V[:, 1:]], c + (.045, -.02, -.07), .025)); mix('#7c4438', .75 * (near(V * [1, 2.6, 1], (c + (0, -.058, -.095)) * [1, 2.6, 1], .024) > .42)); mix('#6b4a38', .45 * near(np.c_[ax, V[:, 1:]] * [1, 1.5, 1], (c + (.0315, .006, -.085)) * [1, 1.5, 1], .018))
+    st = np.clip((-.024 - q[:, 1]) / .02, 0, 1) * np.clip((-q[:, 2] + .01) / .04, 0, 1) * (1 - (near(V * [1, 2.4, 1], (c + (0, -.058, -.1)) * [1, 2.4, 1], .026) > .4)); mix(brows, st * (.35 if not beard else .95)); mix(brows, .92 * ((ax > .010) & (ax < .052) & (np.abs(q[:, 1] - .0285 + (ax - .032) ** 2 * 5) < .0052) & (q[:, 2] < -.05)))
+    if stash: mix(brows, .97 * ((ax < .034) & (q[:, 1] < -.0355 + 0 * ax) & (q[:, 1] > -.0505 - ax * .12) & (q[:, 2] < -.088 + ax * .35)))
+    if hair: mix(hair, 1. * ((ell(np.c_[ax, V[:, 1:]], c + (0, .034, .018), (.0825, .103, .103)) < .0035) & (q[:, 1] > -.036) & (q[:, 1] - .05 > (q[:, 2] + .035) * .9 - .012)))
+    m.grp('head', ['neck', 'head', 'chest']); m.add(V, F, Mat('skin', skin, 0, 1.0, .1), smooth=180, vn=N, vc=C)
+    if m.lod == 0 and lod_eye:
+        for sx in both(m):
+            with m.at(.0315, c[1] + .0075, c[2] - .0735): m.ball((0, 0, 0), .0128, Mat('flat', '#e6e0d6', 0, .35, 0), 14, d=0); m.cyl((0, 0, -.0122), .0056, .0022, Mat('flat', '#2b1a10', 0, .2, 0), 'z', 12, d=0, b=.0008)
+def helmet(m, mat, kind, tris, part=1):
+    c = np.array([0, 1.672, .006]); m.grp('helmet', ['head'], part)
+    def f(P):
+        o = ell(P, c, (.122, .128, .143)); i = ell(P, c, (.108, .114, .129)); ax = np.abs(P[:, 0]); z = P[:, 2]; y = P[:, 1] - c[1]
+        cut = {'ach': y - (.022 - .055 * np.clip((z + .05) / .1, 0, 1) * 1.0 - .012 * np.clip((z - .06) / .06, 0, 1)), 'rir': y - (.012 - .034 * np.clip((z + .04) / .07, 0, 1) - .02 * (ax > .07))}[kind]
+        if kind == 'rir': o = smin(o, smax(ell(P, c + (0, -.012, 0), (.142, .05, .165)), np.abs(y + .010) - .010, .006), .02)
+        return smax(smax(o, -i, .003), -cut, .004)
+    V, F, N = mesh(f, (-.16, 1.58, -.18), (.16, 1.83, .19), .0068, tris); m.add(V, F, mat, smooth=180, vn=N)
+    B = Mat('polymer', '#3a372f', 0, 1.1, .3)
+    if kind == 'ach':
+        m.box((0, 1.728, -.128), (.034, .040, .014), B, r=(-24, 0, 0), b=.004, d=1); m.box((0, 1.742, .004), (.27 * .93, .008, .012), mat, b=.002, d=0)
+        for sx in both(m): m.box((.121, 1.70, .02), (.007, .022, .085), B, b=.003, d=1)
+        m.box((0, 1.70, .146), (.07, .03, .005), Mat('fabric', '#8a8468', 0, 1, 0), b=.001, d=0)
+    else:
+        with m.at(0, 1.735, -.119, -28, 0, 0): m.prism([(.021 * (1 if i % 2 == 0 else .42) * math.sin(math.pi * i / 5), .021 * (1 if i % 2 == 0 else .42) * math.cos(math.pi * i / 5)) for i in range(10)], .004, Mat('paint', '#efe9da', 0, .8, 0), axis='z', b=0, d=1)
+    m.grp('strap', ['head'], part)
+    for sx in both(m): m.tube([(.093, 1.655, -.02), (.078, 1.60, -.035), (.03, 1.548, -.062), (0, 1.543, -.066)], .0045, Mat('fabric', '#5b5540', 0, 1, 0), 5, d=0)
+def goggles(m, part=3, up=False, lens='#1a120c'):
+    m.grp('goggles', ['head'], part); y, z, r = (1.742, -.120, -32) if up else (1.662, -.097, 0); B = Mat('polymer', '#2d2b28', 0, 1, .2)
+    with m.at(0, y, z, r, 0, 0):
+        for sx in both(m): m.box((.034, 0, .006), (.066, .046, .026), B, r=(0, -20, 0), b=.010, seg=3, d=1); m.box((.034, 0, -.0055), (.056, .036, .008), Mat('flat', lens, .3, .22, 0), r=(0, -20, 0), b=.004, d=1)
+    if not up: m.lathe([(.094, -.012), (.0955, .012)], Mat('fabric', '#4a4636', 0, 1, 0), (0, y, .006), seg=20, d=1)
+def scarf(m, mat, part, tris, face=True):
+    c = np.array([0, 1.52, .0])
+    def f(P):
+        d = smin(ell(P, (0, 1.515, -.004), (.108, .055, .105)), ell(P, (0, 1.485, -.03), (.13, .045, .105)), .03)
+        if face: d = smin(d, smax(ell(P, (0, 1.60, -.02), (.0745, .085, .098)), P[:, 1] - 1.632 + np.clip(P[:, 2], 0, 1) * .25, .008), .02)
+        d = smin(d, ell(P, (.02, 1.41, -.128), (.085, .085, .028)), .03); return d + .0065 * (1 - 2 * np.abs(n3(P * np.array([14, 34, 14]) + n3(P * 11)[:, None])))
+    V, F, N = mesh(f, (-.2, 1.28, -.2), (.2, 1.72, .16), .0095, tris); m.grp('scarf', ['chest', 'neck', 'head'], part); m.add(V, F, mat, smooth=180, vn=N)
+def vestmesh(m, mat, tris, y0, y1, th=.03, name='vest', wide=1.0):
+    def f(P):
+        d = smin(ell(P, (0, 1.30, .008), (.178, .205, .122)), ell(P, (0, 1.10, .0), (.158, .19, .112)), .06) - th; b = rbox(P, (0, (y0 + y1) / 2, 0), (.205 * wide, (y1 - y0) / 2, .2), .03); a = np.minimum(cap(P, jv('armL') + (-.02, .0, 0), jv('armL') + (-.12, -.08, 0), .085), cap(P, jv('armR') + (.02, .0, 0), jv('armR') + (.12, -.08, 0), .085)); return smax(smax(d, b, .012), -a, .012) + .0012 * n3(P * 30)
+    V, F, N = mesh(f, (-.26, y0 - .03, -.2), (.26, y1 + .03, .2), .011, tris); m.grp(name, TOR); m.add(V, F, mat, smooth=180, vn=N)
+def on(m, a, y, lift=.0, rx=.182, rz=.128):
+    """Frame on the torso surface at angle a (0 = front, 90 = right)."""
+    t = math.radians(a); return m.at(math.sin(t) * (rx + lift), y, -math.cos(t) * (rz + lift) + .006, 0, -a, 0)
+def finish(m, extra=()):
+    """Turns groups into skin weights and swaps in the skeleton."""
+    o = m.o; gi = o['bone']; P = o['pos']; n = len(P); names = [k['n'] for k in m.nodes]; W = np.zeros((n, len(BONES))); part = np.zeros(n, np.uint8)
+    for g, nm in enumerate(names):
+        if nm not in m.groups: continue
+        s = gi == g; bs, pt = m.groups[nm]; part[s] = pt; Q = P[s]
+        if len(Q) == 0: continue
+        for b in bs:
+            a, e = np.array(J[b]), np.array(END[b]); d = cap(Q, a, e, 0)
+            if b.startswith('arm'): d = np.maximum(d, .004) + np.clip((a[0] * .93 - Q[:, 0]) * np.sign(-a[0]) * -1, 0, 1) * 1.1
+            if b in ('chest', 'spine', 'hips'): d = np.maximum(0, d - .085)
+            if b.startswith(('thigh', 'shin')): d = np.maximum(0, d - .01)
+            W[s, BONES.index(b)] = 1 / (d + .012) ** (5.5 if len(bs) > 1 else 1)
+    idx = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, idx, 1); w = np.where(w < w[:, :1] * .04, 0, w); w /= w.sum(1, keepdims=True) + 1e-12; w8 = np.round(w * 255); w8[:, 0] += 255 - w8.sum(1)
+    o['bi'] = np.concatenate([idx, part[:, None]], 1); o['wgt'] = np.concatenate([w8 / 255, np.zeros((n, 1))], 1)
+    ap = {b: np.array(J[b]) for b in BONES}; m.nodes = [dict(n=b, p=-1 if PAR[b] is None else BONES.index(PAR[b]), t=[float(x) for x in (ap[b] - (ap[PAR[b]] if PAR[b] else 0))]) for b in BONES]; m.cols = []
+OCP = Mat('camo_ucp', '#ffffff', 0, 1, .1, tint=1); RCAM = Mat('camo_rir', '#ffffff', 0, 1, .1, tint=1); COY = Mat('fabric', '#8a7552', 0, 1, .25); TANB = Mat('fabric', '#a58b63', 0, .95, .2)
+for q in (OCP, RCAM): q.col = np.sqrt(np.array(LAY['camo_ucp' if q is OCP else 'camo_rir']['mean'])) * 1.0
+def pouch(m, s=(.072, .125, .038), mat=COY, flap=True): m.box((0, 0, -s[2] / 2), s, mat, b=.008, seg=2); flap and (m.box((0, s[1] * .32, -s[2] / 2 - .003), (s[0] * 1.04, s[1] * .4, s[2] * 1.05), mat, b=.006, seg=2, d=1), m.box((0, s[1] * .1, -s[2] - .005), (.016, .02, .004), Mat('polymer', '#2e2a24', 0, 1, 0), b=.001, d=0))
+def us(m):
+    begin(m); uniform(m, OCP, T3(m, 3600, 1150, 300)); boots(m, Mat('fabric', '#9b8058', 0, .9, .3), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#6a5e44', 0, 1, .2), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#c49370'); helmet(m, OCP, 'ach', T3(m, 900, 300, 110)); goggles(m, 3); vestmesh(m, OCP, T3(m, 1100, 380, 110), 1.03, 1.455)
+    m.grp('gear', ['chest', 'spine']); 
+    for a in (-26, 0, 26):
+        with on(m, a, 1.125, .03): pouch(m, (.075, .13, .04), OCP)
+    for a, s in ((58, (.08, .13, .06)), (-60, (.085, .15, .065)), (96, (.09, .11, .05)), (-98, (.09, .12, .06))):
+        with on(m, a, 1.10, .024): pouch(m, s, OCP)
+    with on(m, -34, 1.30, .032): m.box((0, .02, -.02), (.055, .115, .034), Mat('polymer', '#2f3028', 0, 1, .4), b=.006); m.tube([(.018, .075, -.02), (.022, .16, -.015), (.024, .235, .0)], .0032, Mat('polymer', '#1e1e1c', 0, 1, 0), 5, d=1)
+    with on(m, 18, 1.33, .033): m.box((0, 0, -.004), (.12, .045, .008), OCP, b=.002, d=0); m.box((0, .0, -.009), (.05, .022, .003), Mat('fabric', '#6d6348', 0, 1, 0), b=0, d=0)
+    m.box((0, 1.25, .152), (.24, .30, .022), OCP, b=.01, d=1)
+    m.grp('belt', ['hips', 'spine'])
+    for a, s in ((82, (.085, .15, .055)), (-84, (.09, .13, .06)), (140, (.11, .12, .06)), (-140, (.11, .12, .06))):
+        with on(m, a, .955, .01, .172, .13): pouch(m, s, COY)
+    m.lathe([(.160, .93), (.165, .935), (.165, .975), (.160, .98)], COY, seg=22, d=1)
+    m.grp('knees', LEGS, 6)
+    for sd in 'LR': k = jv('shin' + sd); m.ball((k[0], k[1] + .0, k[2] - .052), .052, Mat('polymer', '#6e6248', 0, 1, .5), 14, d=1, sc=(1.0, 1.35, .55))
+    m.grp('pack', ['chest', 'spine'], 5); m.box((0, 1.24, .235), (.32, .42, .15), OCP, b=.035, seg=3); m.box((0, 1.17, .325), (.24, .22, .06), OCP, b=.02, seg=2, d=1); m.cyl((0, .985, .22), .062, .36, Mat('fabric', '#5f5a44', 0, 1, .1), 'x', 14, d=1)
+    for sx in both(m): m.tube([(.105, 1.40, .16), (.115, 1.47, .05), (.11, 1.44, -.10), (.13, 1.30, -.15)], .013, COY, 6, d=0)
+    m.bake(); finish(m)
+def rir(m):
+    begin(m); uniform(m, RCAM, T3(m, 3600, 1150, 300), 1.04); boots(m, Mat('fabric', '#3a2f26', 0, .8, .4), T3(m, 700, 220, 70)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1500, 260, 60)); head(m, T3(m, 2400, 600, 130), '#a87550', beard=.0, stash=True); helmet(m, Mat('paint', '#7a6a44', 0, 1.05, .6), 'rir', T3(m, 900, 300, 110)); goggles(m, 3, True)
+    # beret with badge
+    m.grp('beret', ['head'], 2); f = lambda P: smin(ell(P, (.018, 1.752, .008), (.118, .038, .125)), ell(P, (.075, 1.722, .0), (.052, .045, .085)), .03) + .002 * n3(P * 40); V, F, N = mesh(f, (-.14, 1.66, -.16), (.17, 1.81, .16), .008, T3(m, 700, 240, 70)); m.add(V, F, Mat('fabric', '#6d1616', 0, 1, .1), smooth=180, vn=N); m.lathe([(.0905, -.012), (.092, .012)], Mat('fabric', '#241414', 0, .8, 0), (0, 1.722, .008), seg=20, d=1); m.cyl((-.04, 1.752, -.104), .014, .005, Mat('steel', '#e0b040', 1, .5, 0), 'z', 10, r=(-14, 20, 0), d=1)
+    scarf(m, Mat('burlap', '#a8493c', 0, 1, 0, uv=.35), 4, T3(m, 1100, 380, 100))
+    # chest rig
+    CN = Mat('fabric', '#6b5c3a', 0, 1, .3); m.grp('rig', ['chest', 'spine'])
+    for a in (-42, -15, 15, 42):
+        with on(m, a, 1.115, .004): pouch(m, (.066, .175, .045), CN)
+    for a in (74, -74):
+        with on(m, a, 1.09, .0): pouch(m, (.07, .11, .05), CN)
+    for sx in both(m): m.tube([(.085, 1.20, -.137), (.10, 1.38, -.108), (.105, 1.495, .01), (.08, 1.40, .118), (.03, 1.2, .128)], .0125, CN, 6, d=1)
+    m.lathe([(.186, 1.055), (.187, 1.085)], CN, seg=22, d=1)
+    m.grp('belt', ['hips', 'spine']); m.lathe([(.160, .925), (.166, .93), (.166, .972), (.160, .977)], Mat('fabric', '#3a2c20', 0, .7, .4), seg=22, d=1); m.box((0, .95, -.138), (.055, .045, .012), Mat('steel', '#c9a44a', .9, .8, .2), b=.004, d=1)
+    with on(m, 100, .93, .01, .172, .13): m.cyl((0, 0, -.04), .048, .17, Mat('paint', '#5a5a38', 0, 1, .7), 'y', 14, b=.012)
+    with on(m, -110, .93, .01, .172, .13): pouch(m, (.15, .16, .07), CN)
+    m.grp('knees', LEGS, 6)
+    for sd in 'LR': k = jv('shin' + sd); m.ball((k[0], k[1], k[2] - .05), .05, Mat('polymer', '#4a4030', 0, 1, .5), 14, d=1, sc=(1.0, 1.3, .55))
+    m.grp('pack', ['chest', 'spine'], 5); m.box((0, 1.24, .215), (.30, .36, .14), CN, b=.04, seg=3); m.cyl((0, 1.455, .2), .06, .40, Mat('fabric', '#7d3329', 0, 1, .1), 'x', 14, d=1)
+    m.grp('epaul', ['chest'], 7)  # armour plate for Guard units
+    m.box((0, 1.33, -.142), (.25, .24, .03), Mat('fabric', '#3a1414', 0, 1, .3), b=.012); m.box((0, 1.28, .145), (.27, .32, .03), Mat('fabric', '#3a1414', 0, 1, .3), b=.012); star(m, (0, 1.36, -.159), .05, Mat('paint', '#efe9da', 0, .8, 0))
+    m.bake(); finish(m)
+def star(m, c, r, mat, d=1): m.prism([(r * (1 if i % 2 == 0 else .40) * math.sin(math.pi * i / 5), r * (1 if i % 2 == 0 else .40) * math.cos(math.pi * i / 5)) for i in range(10)], .004, mat, c, axis='z', b=0, d=d)
+def dress(m, mat, trim, medals=0, skin='#a87550', rucky=False):
+    uniform(m, mat, T3(m, 4200, 1200, 300), .98); boots(m, Mat('fabric', '#15110e', 0, .35, .4), T3(m, 800, 220, 70)); hands(m, Mat('fabric', '#efe9dd', 0, .9, 0) if rucky else Mat('skin', skin, 0, 1, .1), T3(m, 1500, 260, 60))
+    G = Mat('steel', '#e6b548', 1, .5, .1); m.grp('dress', ['chest', 'spine', 'hips'])
+    for sx in both(m): m.box((.145, 1.507, .012), (.115, .016, .072), Mat('fabric', trim, 0, .9, 0), r=(0, 0, -14), b=.006, d=1); m.box((.17, 1.51, .012), (.05, .012, .06), G, r=(0, 0, -14), b=.004, d=1); m.prism([(.012, .0), (.075, -.115), (.042, -.128), (.0, -.05)], .008, Mat('fabric', trim, 0, 1, 0), (.004, 1.50, -.118), axis='z', r=(-6, 0, 0), b=.002, d=1)
+    for i in range(5):
+        with on(m, 0, 1.36 - i * .078, .004): m.cyl((0, 0, -.004), .010, .006, G, 'z', 10, d=0)
+    m.lathe([(.166, .975), (.172, .98), (.172, 1.025), (.166, 1.03)], Mat('fabric', '#1a1410', 0, .4, .4), seg=24, d=1); m.box((0, 1.002, -.135), (.06, .05, .014), G, b=.004, d=1); m.tube([(-.13, 1.02, -.09), (-.03, 1.2, -.137), (.10, 1.40, -.105), (.135, 1.47, -.03)], .012, Mat('fabric', '#1a1410', 0, .4, .3), 6, d=1)
+    cols = ['#a11d1d', '#1d3f8a', '#d9b13a', '#f0ead8', '#1f6b35', '#5a2a7a']
+    for i in range(medals):
+        with on(m, -30 + (i % 5) * 7.0 - 8, 1.385 - (i // 5) * .042, .006): m.box((0, 0, -.003), (.022, .012, .004), Mat('fabric', cols[(i * 7) % 6], 0, 1, 0), b=0, d=0); (i % 3 == 0 or rucky) and m.cyl((0, -.022, -.004), .010, .004, G, 'z', 10, d=0)
+def officer(m):
+    begin(m); dress(m, Mat('fabric', '#6e6440', 0, 1, .1, tint=1), '#8a1a1a', 14); head(m, T3(m, 2600, 640, 130), '#a87550', stash=True, hair='#1d1713', age=.6)
+    m.grp('cap', ['head'], 1); C = Mat('fabric', '#5d5434', 0, 1, .1); m.lathe([(.0, .062), (.10, .062), (.140, .052), (.142, .044), (.096, .004), (.094, -.018), (.090, -.018)][::-1], C, (0, 1.735, .008), seg=26, r=(-7, 0, 0)); m.lathe([(.0955, -.018), (.0965, .006)], Mat('fabric', '#8a1a1a', 0, 1, 0), (0, 1.735, .008), seg=26, r=(-7, 0, 0), d=1); m.prism([(-.082, -.02), (-.05, -.13 + .02), (0, -.132), (.05, -.11), (.082, -.02)], .006, Mat('polymer', '#0e0d0c', 0, .3, .2), (0, 1.713, .0), axis='y', r=(-20, 0, 0), b=.002, d=1); star(m, (0, 1.778, -.112), .02, Mat('steel', '#e6b548', 1, .5, 0))
+    m.grp('beret', ['head'], 2); f = lambda P: smin(ell(P, (.018, 1.752, .008), (.118, .038, .125)), ell(P, (.075, 1.722, .0), (.052, .045, .085)), .03) + .002 * n3(P * 40); V, F, N = mesh(f, (-.14, 1.66, -.16), (.17, 1.81, .16), .008, T3(m, 700, 240, 70)); m.add(V, F, Mat('fabric', '#1b1a1a', 0, 1, .1), smooth=180, vn=N); m.cyl((-.04, 1.752, -.104), .014, .005, Mat('steel', '#e0b040', 1, .5, 0), 'z', 10, r=(-14, 20, 0), d=1)
+    goggles(m, 3, False, '#0a0a0c'); m.bake(); finish(m)
+def rucky(m):
+    begin(m); dress(m, Mat('fabric', '#f1ead9', 0, .9, 0), '#8a0f0f', 28, '#b0805c', True); head(m, T3(m, 3400, 800, 160), '#b0805c', stash=True, beard=.0, hair='#17110e', age=1.0); G = Mat('steel', '#f0bd45', 1, .42, .1); RV = Mat('fabric', '#8a0f14', 0, .8, 0)
+    # crown
+    m.grp('crown', ['head']); 
+    with m.at(0, 1.752, .010, -6, 0, 0):
+        m.lathe([(.090, -.014), (.097, -.014), (.099, -.006), (.096, .004), (.097, .022), (.092, .024), (.089, .0)], G, seg=32); m.lathe([(0, .078), (.05, .070), (.084, .035), (.088, .0)][::-1], RV, seg=24)
+        for i in range(8):
+            a = 45 * i
+            with m.at(0, 0, 0, 0, a, 0): m.prism([(-.026, .018), (.026, .018), (.007, .052), (0, .068), (-.007, .052)], .006, G, (0, 0, -.0955), axis='z', b=.001, d=1); m.ball((0, .072, -.0955), .0072, G, 10, d=1); m.ball((0, .004, -.0985), .0075, Mat('flat', ['#b0101c', '#1450b0'][i % 2], .2, .15, 0), 10, d=0); m.tube([(0, .02, -.094), (0, .068, -.082), (0, .098, -.045), (0, .102, 0)], .0048, G, 6, d=1)
+        m.ball((0, .112, 0), .014, G, 12, d=1); m.box((0, .138, 0), (.008, .034, .006), G, b=.001, d=1); m.box((0, .142, 0), (.026, .008, .006), G, b=.001, d=1)
+    # cloak with fur collar
+    m.grp('cloak', ['chest', 'spine', 'hips', 'shinL', 'shinR']);
+    def f(P):
+        y = np.clip((1.46 - P[:, 1]) / 1.30, 0, 1); a = np.arctan2(P[:, 0], P[:, 2]); rx = .235 + .13 * y; rz = .165 + .20 * y; pl = .012 * np.cos(a * 13 + y * 1.5) * y; d = np.linalg.norm(P[:, [0, 2]] / np.stack([rx, rz], 1), axis=1) * .2 - .2 - pl; sh = np.abs(d) - .009; d2 = smax(sh, np.maximum(P[:, 1] - 1.47, .15 - P[:, 1]), .01); return smax(d2, -(P[:, 2] + .02 - .06 * y) + np.abs(P[:, 0]) * -.12, .012)
+    V, F, N = mesh(f, (-.42, .1, -.2), (.42, 1.52, .45), .013, T3(m, 3200, 900, 220)); yy = V[:, 1]; vc = np.where((yy < .23)[:, None], hexc('#efe8d8'), hexc('#7d0d12')); m.add(V, F, RV, smooth=180, vn=N, vc=vc)
+    f = lambda P: smin(np.minimum(cap(P * [1, 1, 1], (-.17, 1.475, .02), (-.09, 1.50, -.10), .045, .035), cap(P, (.17, 1.475, .02), (.09, 1.50, -.10), .045, .035)), cap(P, (-.17, 1.475, .03), (.17, 1.475, .03), .05) + 0 * P[:, 0], .05) + .006 * n3(P * 70); V, F, N = mesh(f, (-.26, 1.40, -.17), (.26, 1.57, .12), .009, T3(m, 1200, 380, 90)); m.grp('collar', ['chest']); sp = n3(V * 26) > .55; m.add(V, F, Mat('fabric', '#efe8d8', 0, 1.1, 0), smooth=180, vn=N, vc=np.where(sp[:, None], hexc('#1c1816'), hexc('#efe8d8')))
+    m.bake(); finish(m)
+def civ(m):
+    begin(m); uniform(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), T3(m, 3000, 900, 260), 1.05, dish=True); boots(m, Mat('fabric', '#4a382a', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), '#a87550', hair='#1d1713', stash=True)
+    # head cloth
+    def f(P): d = ell(P, (0, 1.70, .012), (.098, .098, .112)); d = smin(d, smax(cap(P, (0, 1.64, .05), (0, 1.42, .07), .10, .15), -(P[:, 2] - .0), .02), .03); i = ell(P, (0, 1.69, .01), (.088, .092, .10)); return smax(d + .004 * n3(P * np.array([24, 9, 24])), -i, .004)
+    V, F, N = mesh(f, (-.2, 1.30, -.14), (.2, 1.82, .24), .0105, T3(m, 900, 300, 90)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('burlap', '#f3efe6', 0, 1, 0, uv=.35), smooth=180, vn=N); m.lathe([(.098, -.008), (.104, 0), (.098, .008)], Mat('fabric', '#191614', 0, 1, 0), (0, 1.742, .010), seg=22, r=(-8, 0, 0), d=1)
+    m.bake(); finish(m)
+ALL = {'us': us, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ']}

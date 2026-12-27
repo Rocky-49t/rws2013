@@ -1,0 +1,13 @@
+export type PresetName = 'low' | 'medium' | 'high' | 'ultra';
+export interface Quality {
+  level: number; scale: number; minScale: number; dynamic: boolean; tex: 512 | 1024; cascades: number; shadowSize: number; shadowDist: number; pcf: number; pointLights: number; msaa: number;
+  ssao: boolean; bloom: boolean; shafts: number; particleScale: number; particles: number; hdr16: boolean; terrainQuad: number; terrainLod: number; viewDist: number; propDist: number; lodBias: number; soldiers: number; crowd: number; grass: number; decals: number; ragdolls: number; haze: boolean; fxaa: boolean; sharpen: number; targetFps: number; debris: number;
+}
+export const PRESETS: Record<PresetName, Quality> = {
+  low: { level: 0, scale: .75, minScale: .5, dynamic: true, tex: 512, cascades: 1, shadowSize: 1024, shadowDist: 45, pcf: 0, pointLights: 2, msaa: 0, ssao: false, bloom: false, shafts: 0, particleScale: .5, particles: 260, hdr16: false, terrainQuad: 16, terrainLod: 1.5, viewDist: 4500, propDist: .55, lodBias: .55, soldiers: 16, crowd: 60, grass: 0, decals: 48, ragdolls: 3, haze: false, fxaa: true, sharpen: .35, targetFps: 32, debris: 16 },
+  medium: { level: 1, scale: 1, minScale: .7, dynamic: true, tex: 1024, cascades: 2, shadowSize: 1024, shadowDist: 110, pcf: 1, pointLights: 4, msaa: 0, ssao: true, bloom: true, shafts: 0, particleScale: .5, particles: 700, hdr16: false, terrainQuad: 32, terrainLod: 1.8, viewDist: 7000, propDist: .85, lodBias: .9, soldiers: 24, crowd: 160, grass: 1200, decals: 128, ragdolls: 6, haze: true, fxaa: true, sharpen: .25, targetFps: 60, debris: 40 },
+  high: { level: 2, scale: 1, minScale: .8, dynamic: true, tex: 1024, cascades: 3, shadowSize: 2048, shadowDist: 260, pcf: 2, pointLights: 6, msaa: 4, ssao: true, bloom: true, shafts: 12, particleScale: .5, particles: 1400, hdr16: true, terrainQuad: 32, terrainLod: 2.4, viewDist: 9000, propDist: 1.2, lodBias: 1.3, soldiers: 32, crowd: 320, grass: 4000, decals: 256, ragdolls: 10, haze: true, fxaa: true, sharpen: .2, targetFps: 60, debris: 80 },
+  ultra: { level: 3, scale: 1, minScale: 1, dynamic: false, tex: 1024, cascades: 4, shadowSize: 2048, shadowDist: 520, pcf: 2, pointLights: 8, msaa: 4, ssao: true, bloom: true, shafts: 24, particleScale: 1, particles: 2600, hdr16: true, terrainQuad: 64, terrainLod: 2.8, viewDist: 12000, propDist: 2, lodBias: 2.2, soldiers: 40, crowd: 500, grass: 9000, decals: 512, ragdolls: 16, haze: true, fxaa: true, sharpen: .15, targetFps: 60, debris: 160 },
+};
+export const Q: Quality & { preset: PresetName } = { ...PRESETS.medium, preset: 'medium' };
+export function applyPreset(p: PresetName, over: Partial<Quality> = {}) { Object.assign(Q, PRESETS[p], over, { preset: p }); }

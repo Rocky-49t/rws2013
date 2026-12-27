@@ -1,0 +1,35 @@
+{
+  "name": "ririqia-war-simulator-2013",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A campaign FPS about a war that Ririqia is definitely winning.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@recast-navigation/generators": "^0.44.0",
+    "recast-navigation": "^0.44.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/reem-kufi": "^6.0.0",
+    "@fontsource/saira-condensed": "^6.0.0",
+    "@fontsource/share-tech-mono": "^6.0.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "flag-icons": "^7.10.0",
+    "ktx2-encoder": "^0.6.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
