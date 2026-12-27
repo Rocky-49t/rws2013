@@ -53,6 +53,7 @@ void main(){
   Surf s; s.alb = gA/gW; s.rough = sat(gR/gW); s.metal = 0.; s.emis = vec3(0); s.trans = 0.;
   s.alb *= .66 + big*.64; s.alb = mix(s.alb, s.alb*vec3(1.08,.96,.82), vnoise(vW.xz*.0031+7.)); { float rp = vnoise(vec2(vW.x*.9+vW.z*.35+vnoise(vW.xz*.12)*3., vW.z*.10)); s.alb *= 1. - .10*rp*base*(1.-far); } 
   if (uStrata > 0.) { float b = vnoise(vec2(vW.y*.23 + vnoise(vW.xz*.01)*2.5, 3.)); s.alb *= mix(1., .66 + b*.62, uStrata*smoothstep(.93, .72, gn.y)); }
+  float sn = uSnow.z > 0. ? snowAt(vW, gn.y, nz*.7 + big*.3 + (dot(gA/gW, vec3(.33))-.15)*.5) : 0.; sn *= 1. - .75*sat(sp.b*1.4); if (sn > .01) { sn = smoothstep(.15, .75, sn); s.alb = mix(s.alb, vec3(.74,.78,.84)*(.90 + .14*nz), sn); s.rough = mix(s.rough, .82, sn); dn *= 1. - .72*sn; s.trans = .12*sn; }
   float k = 1. - .72*smoothstep(30., 260., dist); s.n = normalize(gn + dn/gW*k*.95); s.ao = mix(ts.a, 1., 1.-inside);
   vec3 c = shade(s, vW, gn, dist, mix(1., ts.b, inside)); c = applyFog(c, vW); gl_FragColor = vec4(c, 1.);
 }`;

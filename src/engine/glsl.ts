@@ -15,7 +15,7 @@ uniform sampler2DShadow uShadow; uniform mat4 uShadowMat[4]; uniform vec4 uShado
 uniform sampler2D uTerrShade; uniform vec4 uTerrMap;
 uniform vec4 uPLPos[NPL]; uniform vec3 uPLCol[NPL]; uniform int uPLN;
 uniform vec3 uFogCol, uFogSun; uniform vec4 uFog;
-uniform vec4 uStorm;
+uniform vec4 uStorm; uniform vec3 uSnow;
 uniform sampler2D uLampTex, uLampDir; uniform vec4 uLampMap, uNight; uniform vec4 uSpotPos, uSpotDir; uniform vec3 uSpotCol;
 
 vec3 shAmbient(vec3 n){ return max(vec3(0), uSH[0]*.282095 + .488603*(uSH[1]*n.y + uSH[2]*n.z + uSH[3]*n.x) + 1.092548*(uSH[4]*n.x*n.y + uSH[5]*n.y*n.z + uSH[7]*n.x*n.z) + uSH[6]*.315392*(3.*n.z*n.z-1.) + uSH[8]*.546274*(n.x*n.x-n.y*n.y)); }
@@ -49,6 +49,8 @@ float sunShadow(vec3 wp, vec3 n, float dist){
   return mix(s, 1.0, smoothstep(last * .85, last, dist));
   #endif
 }
+/* how much snow lies here: higher up more, on ledges and hollows first, never on walls */
+float snowAt(vec3 p, float up, float n){ if (uSnow.z <= 0.) return 0.; float h = smoothstep(-1., 1., (p.y - uSnow.x)/uSnow.y + (n-.5)*2.2 + (vnoise(p.xz*.017)-.5)*1.5); return uSnow.z*h*smoothstep(.60, .86, up + (n-.5)*.30); }
 vec4 terrShade(vec3 wp){ vec2 u = (wp.xz - uTerrMap.xy) * uTerrMap.zw; vec4 t = texture2D(uTerrShade, u); t.b = max(t.b, uStorm.y); return t; }
 
 struct Surf { vec3 alb; vec3 n; float rough; float metal; float ao; vec3 emis; float trans; };

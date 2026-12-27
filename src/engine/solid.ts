@@ -80,6 +80,13 @@ void main(){ gl_FragColor = vec4(1.); }
 ${LIGHTING}
 ${LAYERS_GLSL}
 uniform vec4 uDust;
+#ifdef RIG
+const float uSnowK = .0;
+#elif defined(ROAD)
+const float uSnowK = .35;
+#else
+const float uSnowK = 1.;
+#endif
 vec3 billow(vec2 p){ vec2 i = floor(p), o = vec2(0.); float m = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = i + vec2(x, y); float k = hash12(c + 3.1), r = .66 + .34*fract(k*57.); vec2 d = p - c - .5 - (vec2(k, fract(k*91.)) - .5)*.8; float g = r*r - dot(d, d); if (g > m) { m = g; o = d/r; } } return vec3(o, sqrt(m)); }
 varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec3 vD; flat varying ivec2 vL; varying vec4 vT; varying vec3 vO; flat varying float vH;
 void main(){
@@ -104,7 +111,8 @@ void main(){
   /* burnt vehicles and scorched props */
   if (vT.a < .99) { float b = 1.-vT.a; float k = sat(b*(.75+vnoise(vO.xz*3.+vO.y)*.6)); s.alb = mix(s.alb, vec3(.018,.016,.015)+vec3(.10,.045,.02)*smoothstep(.55,.9,vnoise(vO.xy*5.+vO.z*3.)), k); s.rough = mix(s.rough,.92,k); s.metal *= 1.-k*.7; }
   #ifndef VIEW
-  { float up = sat(gn.y); float d = uDust.a * (smoothstep(.35,.95,up)*.75 + .18) * (.55 + .9*vnoise(vW.xz*.7+vW.y*.5)) * (vL.x == 7 ? .4 : 1.); d = sat(d*(.7+lum)); s.alb = mix(s.alb, uDust.rgb, d*.75); s.rough = mix(s.rough, .95, d); s.metal *= 1.-d; }
+  { float up = sat(gn.y); float d = uDust.a * (smoothstep(.35,.95,up)*.75 + .18) * (.55 + .9*vnoise(vW.xz*.7+vW.y*.5)) * (vL.x == 7 ? .4 : 1.); d = sat(d*(.7+lum)); s.alb = mix(s.alb, uDust.rgb, d*.75); s.rough = mix(s.rough, .95, d); s.metal *= 1.-d;
+    if (uSnow.z > 0. && (vL.y & 6) == 0) { float sn = snowAt(vW, up, vnoise(vW.xz*1.9)*.6 + vnoise(vW.xz*.37)*.4)*uSnowK; sn = smoothstep(.2, .7, sn); s.alb = mix(s.alb, vec3(.76,.80,.86), sn); s.rough = mix(s.rough, .82, sn); s.metal *= 1.-sn; } }
   #endif
   int fl = vL.y & 6; if (fl == 2) s.emis = base*base*vD.y*6.; else if (fl == 4) s.trans = .8;
   else if (fl == 6 && uNight.x > 0.) { /* windows: somebody is home, or not */ float h = fract(vD.z*7.31 + vH*3.7), h2 = fract(h*13.7); if (h < uNight.x) s.emis = (h2 < .12 ? vec3(.42,.62,1.) : h2 < .3 ? vec3(1.,.92,.78) : vec3(1.,.66,.34)) * uNight.y * (.45 + .75*fract(h*31.)) * (.55 + .6*vnoise(vO.xy*1.6 + vO.zy*1.3 + h*40.)); }

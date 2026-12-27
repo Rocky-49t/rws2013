@@ -19,7 +19,7 @@ export function quatToMat(q: ArrayLike<number>, o = new Float32Array(9)) {
 }
 export class Solids {
   n = 0; c = new Float32Array(3 * 1024); h = new Float32Array(3 * 1024); a = new Float32Array(9 * 1024); mat = new Uint8Array(1024); fl = new Uint8Array(1024); own = new Int32Array(1024); private stamp = new Uint32Array(1024); private mark = 0;
-  private grid = new Map<number, number[]>(); movers: Mover[] = []; ground: Ground | null = null;
+  private grid = new Map<number, number[]>(); movers: Mover[] = []; ground: Ground | null = null; /** An open truck bed somebody is sitting in: lines that start inside it or come in from behind go through. */ bore: { v: unknown; d: number } | null = null;
   private grow() { const g = <T extends Float32Array | Uint8Array | Int32Array | Uint32Array>(o: T): T => { const N = new (o.constructor as any)(o.length * 2); N.set(o); return N; }; this.c = g(this.c); this.h = g(this.h); this.a = g(this.a); this.mat = g(this.mat); this.fl = g(this.fl); this.own = g(this.own); this.stamp = g(this.stamp); }
   add(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, q: ArrayLike<number>, mat: Mt, flags: number, owner = -1): number {
     if (this.n * 3 >= this.c.length) this.grow(); const i = this.n++; this.c.set([cx, cy, cz], i * 3); this.h.set([hx, hy, hz], i * 3); const m = quatToMat(q); this.a.set(m, i * 9); this.mat[i] = mat; this.fl[i] = flags; this.own[i] = owner;
@@ -58,7 +58,7 @@ export class Solids {
       if (tx < tz) { enter = tx; tx += ix; i += si; } else { enter = tz; tz += iz; j += sj; }
     }
     for (const m of this.movers) {
-      if (m.off || m.owner === skip) continue; const px = m.x - ox, py = m.y - oy, pz = m.z - oz, along = px * dx + py * dy + pz * dz; if (along < -m.r || along > out.t + m.r) continue; if (px * px + py * py + pz * pz - along * along > m.r * m.r) continue;
+      if (m.off || m.owner === skip) continue; if (this.bore && m.owner === this.bore.v && -m.m[6] * dx - m.m[8] * dz > .8 * Math.hypot(dx, dz)) continue; if (this.bore && m.owner === this.bore.v && Math.hypot(m.x - ox, m.z - oz) < this.bore.d) continue; const px = m.x - ox, py = m.y - oy, pz = m.z - oz, along = px * dx + py * dy + pz * dz; if (along < -m.r || along > out.t + m.r) continue; if (px * px + py * py + pz * pz - along * along > m.r * m.r) continue;
       if (m.mesh && !(mask & F.move)) { const R = m.m, X = -px, Y = -py, Z = -pz, t = rayMesh(m.mesh, R[0] * X + R[1] * Y + R[2] * Z, R[3] * X + R[4] * Y + R[5] * Z, R[6] * X + R[7] * Y + R[8] * Z, R[0] * dx + R[1] * dy + R[2] * dz, R[3] * dx + R[4] * dy + R[5] * dz, R[6] * dx + R[7] * dy + R[8] * dz, out.t, false, MOVING); if (t >= 0 && t < out.t) { const [a, b, c] = NRM; out.t = t; out.nx = R[0] * a + R[3] * b + R[6] * c; out.ny = R[1] * a + R[4] * b + R[7] * c; out.nz = R[2] * a + R[5] * b + R[8] * c; out.id = -1; out.mover = m; out.mat = m.mat; hit = true; } continue; }
       for (const b of m.boxes) { const R = m.m; const wx = R[0] * b[0] + R[3] * b[1] + R[6] * b[2], wy = R[1] * b[0] + R[4] * b[1] + R[7] * b[2], wz = R[2] * b[0] + R[5] * b[1] + R[8] * b[2]; const t = this.box(-px - wx, -py - wy, -pz - wz, dx, dy, dz, R, 0, b[3], b[4], b[5], out.t); if (t >= 0 && t < out.t) { out.t = t; out.nx = this.nrm[0]; out.ny = this.nrm[1]; out.nz = this.nrm[2]; out.id = -1; out.mover = m; out.mat = m.mat; hit = true; } }
     }

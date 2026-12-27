@@ -9,7 +9,7 @@ export type P2 = [number, number];
 export interface Placed { m: string; x: number; y: number; z: number; q: [number, number, number, number]; s: number; tint?: [number, number, number]; tag?: string; hp?: number }
 export interface Sign { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; pitch?: number; flag?: boolean; lit?: boolean; both?: boolean }
 export type { Lamp } from './lamps';
-export type RoadKind = 'asphalt' | 'dirt' | 'concrete' | 'runway' | 'plaza';
+export type RoadKind = 'asphalt' | 'dirt' | 'concrete' | 'runway' | 'plaza' | 'stream';
 export interface Road { pts: P2[]; w: number; kind: RoadKind; marks?: 'dash' | 'runway' | 'taxi' | 'lanes' | 'none'; blend?: number; /** Lies on the land as it is, without cuts and embankments. */ loose?: boolean; curb?: number }
 export interface Zone { name: string; x: number; z: number; w: number; d: number }
 export interface Shaper {

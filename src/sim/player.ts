@@ -35,8 +35,16 @@ export class Player {
     // health: the current quarter comes back by itself
     const cap = this.segs * 25; if (this.hurtT > sim.diff.regen && s.hp < cap) s.hp = Math.min(cap, s.hp + dt * 14); if (this.dressT > 0) { this.dressT -= dt; if (this.dressT <= 0) { this.dressT = 0; this.dressings--; this.segs = Math.min(4, this.segs + 2); this.hurtT = 9; } } else if (c.dress && this.dressings > 0 && this.segs < 4 && !this.v) { this.dressT = 2.6; sim.emit({ t: 'dress', s }); }
     if (this.v) { this.drive(dt); this.interact(dt); this.camera(dt); return; } if (this.vault) { this.vaulting(dt); this.look(dt, .6); this.gunStep(dt, false); this.camera(dt); return; }
+    if (this.perch) { this.riding(dt); this.look(dt, 1); this.gunStep(dt, true); this.interact(dt); this.camera(dt); return; }
     if (this.climb) { this.climbing(dt); this.look(dt, .8); this.gunStep(dt, false); this.camera(dt); return; } if (this.water(dt)) { this.look(dt, .9); this.gunStep(dt, false); this.interact(dt); this.camera(dt); return; }
     this.walk(dt); this.look(dt, 1); this.gunStep(dt, true); this.interact(dt); this.camera(dt);
+  }
+  /** Riding in the back of somebody else's truck: a small box to move in, in the truck's own frame, gun in hand. */ perch: { v: Vehicle; x: number; y: number; z: number; w: number; z0: number; z1: number; yaw: number } | null = null;
+  board(v: Vehicle, o: { y: number; w: number; z0: number; z1: number }) { const s = this.s; this.perch = { v, x: 0, y: o.y, z: o.z1 - .4, w: o.w, z0: o.z0, z1: o.z1, yaw: v.yaw }; s.stance = 1; s.vx = s.vy = s.vz = 0; s.ground = true; this.vault = null; this.climb = null; this.sim.world.solids.bore = { v, d: o.z1 + 1.2 }; }
+  hopOff(x?: number, z?: number) { const q = this.perch, s = this.s; if (!q) return; this.perch = null; this.sim.world.solids.bore = null; q.v.pt(x ?? 0, .4, z ?? q.v.half[2] + 1.1, E); s.x = E[0]; s.z = E[2]; s.y = this.sim.world.solids.floor(s.x, s.z, E[1] + 1.2, 6, q.v); s.vx = s.vy = s.vz = 0; this.camY = s.y; }
+  private riding(dt: number) {
+    const q = this.perch!, s = this.s, c = this.ctl, v = q.v; if (!v.alive) { this.hopOff(); return; } s.ay = wrap(s.ay + wrap(v.yaw - q.yaw)); q.yaw = v.yaw; if (c.crouch && this.canMove) s.stance = s.stance === 1 ? 0 : 1; if (s.stance === 2) s.stance = 1; let mx = this.canMove ? c.mx : 0, mz = this.canMove ? c.mz : 0; const a = wrap(s.ay - v.yaw), k = 1.7 * dt; q.x = clamp(q.x + (Math.cos(a) * mx - Math.sin(a) * mz) * k, -q.w, q.w); q.z = clamp(q.z + (-Math.sin(a) * mx - Math.cos(a) * mz) * k, q.z0, q.z1);
+    v.pt(q.x, q.y, q.z, E); s.x = E[0]; s.y = E[1]; s.z = E[2]; s.vx = -Math.sin(v.yaw) * v.speed; s.vz = -Math.cos(v.yaw) * v.speed; s.vy = 0; s.ground = true; this.sprinting = false; this.bobA = damp(this.bobA, 0, 6, dt); this.camY = s.y; this.shake = Math.max(this.shake, Math.min(.16, v.speed * .012)); s.lean = damp(s.lean, this.canMove ? c.lean : 0, 9, dt);
   }
   /** Up a ladder or over a gunwale, along these points. */
   ladder(p: [number, number, number][], v = 1.9, f?: () => void) { this.climb = { p: [[this.s.x, this.s.y, this.s.z], ...p], i: 1, v, f }; this.swim = 0; this.vault = null; }
