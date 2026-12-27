@@ -1,12 +1,11 @@
 /** npx tsx tools/maps/bake.ts <map ids...>  Builds terrain, navigation meshes and cover points for the maps. */
 import { gzipSync } from 'node:zlib'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { init, exportNavMesh, NavMeshQuery } from '@recast-navigation/core'; import { generateTiledNavMesh } from '@recast-navigation/generators';
-import { clamp, fbm, noise2, RAD, sat, smooth } from '../../src/core/math'; import { HeightMap } from '../../src/world/height'; import { addSolids, expand } from '../../src/world/mapbuild'; import { F, newHit, Solids } from '../../src/world/solids'; import { loadPack, model, setReader } from '../../src/engine/models'; import { propOf } from '../../src/world/props';
+import { clamp, fbm, noise2, RAD, sat, smooth, spline } from '../../src/core/math'; import { HeightMap } from '../../src/world/height'; import { addSolids, expand } from '../../src/world/mapbuild'; import { F, newHit, Solids } from '../../src/world/solids'; import { loadPack, model, setReader } from '../../src/engine/models'; import { propOf } from '../../src/world/props';
 import type { MapDef, P2, Road, Shaper } from '../../src/world/maptypes'; import { MAPS } from '../../src/maps/index'; import { demSampler } from './dem'; import { encodePng } from './png';
 
 setReader(async p => { const b = readFileSync('public/assets/' + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; });
 /** Catmull-Rom through the points, resampled every `step` metres. */
-export function spline(pts: P2[], step: number): P2[] { const o: P2[] = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)], L = Math.hypot(c[0] - b[0], c[1] - b[1]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k < n; k++) { const t = k / n; o.push([0, 1].map(q => b[q] + .5 * t * (c[q] - a[q] + t * (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q] + t * (3 * (b[q] - c[q]) + d[q] - a[q])))) as P2); } } o.push(pts[pts.length - 1]); return o; }
 
 async function bake(def: MapDef) {
   const t0 = Date.now(); await Promise.all(def.packs.map(loadPack)); const { size, n, m } = def, hm = new HeightMap(size, n, m), h = hm.h, cell = hm.cell, half = size / 2; const paint = new Float32Array(m * m * 4);

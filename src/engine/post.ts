@@ -61,7 +61,7 @@ void main(){
   #endif
   if (uSupp > 0.) uv += c*dot(c,c)*uSupp*-.05;
   vec3 col = texture2D(uScene, uv).rgb;
-  if (uSupp+uDamage > .02) { vec3 b = vec3(0); float k = (uSupp*.022+uDamage*.012)*dot(c,c)*4.; for (int i=1;i<5;i++) b += texture2D(uScene, uv-c*k*float(i)*.5).rgb; col = (col+b)/5.; }
+  if (uSupp+uDamage > .02) { vec3 b = vec3(0); float k = (uSupp*.010+uDamage*.010)*dot(c,c)*4.; for (int i=1;i<5;i++) b += texture2D(uScene, uv-c*k*float(i)*.5).rgb; col = (col+b)/5.; }
   #if AO_ON
   vec2 ao = texture2D(uAO, uv).rg; float lum = dot(col, vec3(.3,.6,.1)); col *= mix(ao.r, 1., sat(lum*.22)); col += uShaftCol*ao.g;
   #endif

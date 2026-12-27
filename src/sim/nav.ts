@@ -1,6 +1,6 @@
 /** Path finding: Recast meshes for people inside combat zones, a coarse cost grid for vehicles everywhere. */
 import { init, importNavMesh, NavMeshQuery, type NavMesh } from '@recast-navigation/core';
-import { clamp } from '../core/math';
+import { clamp, spline } from '../core/math';
 import type { World } from '../world/world';
 import type { Zone } from '../world/maptypes';
 import { F } from '../world/solids';
@@ -15,6 +15,7 @@ export class Nav {
     // vehicle grid: 0 blocked, else a cost from 1 (road) to 9 (steep)
     const hm = w.hm; this.c = Math.max(6, hm.size / 480); this.n = Math.floor(hm.size / this.c); const n = this.n; this.g = new Uint8Array(n * n); this.cost = new Float32Array(n * n); this.from = new Int32Array(n * n); this.mark = new Uint32Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) * this.c - hm.size / 2, z = (j + .5) * this.c - hm.size / 2, s = hm.slope(x, z); this.g[j * n + i] = s > .62 ? 0 : hm.onRoad(x, z) ? 1 : s > .36 ? 8 : s > .2 ? 4 : 2; }
+    for (const r of w.def.roads) for (const [x, z] of spline(r.pts, 3)) for (const [a, b] of [[0, 0], [3, 3], [-3, 3], [3, -3], [-3, -3]]) this.g[this.ci(z + b) * n + this.ci(x + a)] = 1;
     for (const o of w.objs) { const p = propOf(o.p.m); if (p.crush || !o.solids.length) continue; for (const id of o.solids) { if (!(w.solids.fl[id] & F.move)) continue; const s = w.solids, k = id * 3, a = s.a, m = id * 9, ex = Math.abs(a[m]) * s.h[k] + Math.abs(a[m + 6]) * s.h[k + 2] + 2.2, ez = Math.abs(a[m + 2]) * s.h[k] + Math.abs(a[m + 8]) * s.h[k + 2] + 2.2; if (s.c[k + 1] - s.h[k + 1] > hm.height(s.c[k], s.c[k + 2]) + 3.4) continue; for (let j = this.ci(s.c[k + 2] - ez); j <= this.ci(s.c[k + 2] + ez); j++) for (let i = this.ci(s.c[k] - ex); i <= this.ci(s.c[k] + ex); i++) this.g[j * n + i] = 0; } }
   }
   private ci(v: number) { return clamp(Math.floor((v + this.w.hm.size / 2) / this.c), 0, this.n - 1); }

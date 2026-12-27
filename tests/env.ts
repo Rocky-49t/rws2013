@@ -1,0 +1,10 @@
+/** Lets the headless simulation read game files from disk. */
+import { readFileSync } from 'node:fs';
+import { loadPack, setReader } from '../src/engine/models';
+import { MAPS } from '../src/maps';
+import { initNav } from '../src/sim/nav';
+import { Sim } from '../src/sim/sim';
+import { World } from '../src/world/world';
+setReader(async p => { const b = readFileSync('public/assets/' + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; });
+export async function simOn(map: string) { await initNav(); await Promise.all(['weapons', 'armor', 'wheeled', 'air', 'soldiers', 'cast'].map(loadPack)); return new Sim(await World.load(MAPS[map])); }
+export const log = (...a: unknown[]) => console.log(...a);

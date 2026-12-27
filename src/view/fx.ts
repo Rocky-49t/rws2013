@@ -36,7 +36,7 @@ const F = 24; const enum K { x, y, z, vx, vy, vz, s0, s1, rot, rv, life, age, r,
 export interface PartOpts { v?: C3; s0?: number; s1?: number; life?: number; col?: C3; a?: number; heat?: number; stretch?: number; lit?: number; drag?: number; grav?: number; rot?: number; rv?: number; fin?: number; wind?: number }
 
 export class Particles {
-  private d: Float32Array; private n = 0; private ord: Uint16Array; private key: Float32Array; private geo = new THREE.InstancedBufferGeometry(); private buf!: THREE.InstancedInterleavedBuffer; private mesh: THREE.Mesh; mat: THREE.ShaderMaterial; private max: number; wind = [1.2, 0, .5];
+  private d: Float32Array; private n = 0; private ord: Uint16Array; private key: Float32Array; private geo = new THREE.InstancedBufferGeometry(); private buf!: THREE.InstancedInterleavedBuffer; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; private max: number; wind = [1.2, 0, .5];
   constructor(private gfx: Gfx) {
     this.max = Q.particles; this.d = new Float32Array(this.max * F); this.ord = new Uint16Array(this.max); this.key = new Float32Array(this.max); this.geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]); this.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * 16), 16); this.buf.setUsage(THREE.DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => this.geo.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     this.mat = trackMaterial(new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, defines: qualityDefines(), uniforms: { ...U, uTex: { value: WHITE }, uDepth: { value: null }, uNF: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
@@ -61,7 +61,7 @@ export class Particles {
 
 /** Bright lines: tracers, sparks and laser marks. Drawn at full resolution in the main pass. */
 export class Streaks {
-  private a = new Float32Array(400 * 12); private n = 0; private geo = new THREE.InstancedBufferGeometry(); private buf: THREE.InstancedInterleavedBuffer; private mesh: THREE.Mesh; private sp: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; l: number; w: number; c: C3 }[] = [];
+  private a = new Float32Array(400 * 12); private n = 0; private geo = new THREE.InstancedBufferGeometry(); private buf: THREE.InstancedInterleavedBuffer; mesh: THREE.Mesh; private sp: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; l: number; w: number; c: C3 }[] = [];
   constructor(private gfx: Gfx) {
     this.geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]); this.buf = new THREE.InstancedInterleavedBuffer(this.a, 12); this.buf.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('iA', new THREE.InterleavedBufferAttribute(this.buf, 4, 0)); this.geo.setAttribute('iB', new THREE.InterleavedBufferAttribute(this.buf, 4, 4)); this.geo.setAttribute('iC', new THREE.InterleavedBufferAttribute(this.buf, 4, 8));
     const m = new THREE.ShaderMaterial({ uniforms: { uCam: U.uCam }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, vertexShader: `uniform vec3 uCam; attribute vec4 iA, iB, iC; varying vec2 vP; varying vec3 vC; void main(){ vec3 p = mix(iA.xyz, iB.xyz, position.y); vec3 d = normalize(iB.xyz-iA.xyz+1e-5); float z = distance(p, uCam); vec3 s = normalize(cross(d, p-uCam)+1e-6); float w = max(iA.w, z*.0011); vP = position.xy; vC = iC.rgb*(iA.w/w*.6+.4)*mix(iC.w, 1., position.y); gl_Position = projectionMatrix*viewMatrix*vec4(p + s*position.x*w, 1.); }`, fragmentShader: `precision highp float; varying vec2 vP; varying vec3 vC; void main(){ float a = 1.-abs(vP.x); gl_FragColor = vec4(vC*a*a, 0.); }` });
@@ -77,7 +77,7 @@ export class Streaks {
 
 /** Bullet holes, scorch marks and blood. A ring buffer of flat quads that hug surfaces. */
 export class Decals {
-  private n = 0; private at = 0; private geo = new THREE.InstancedBufferGeometry(); private buf: THREE.InstancedInterleavedBuffer; private mesh: THREE.Mesh; mat: THREE.ShaderMaterial; private max: number;
+  private n = 0; private at = 0; private geo = new THREE.InstancedBufferGeometry(); private buf: THREE.InstancedInterleavedBuffer; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; private max: number;
   constructor(gfx: Gfx) {
     this.max = Q.decals; this.geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]); this.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * 12), 12); this.buf.setUsage(THREE.DynamicDrawUsage); ['iA', 'iB', 'iC'].forEach((k, i) => this.geo.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     this.mat = trackMaterial(new THREE.ShaderMaterial({ defines: qualityDefines(), uniforms: { ...U, uTex: { value: WHITE } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `${COMMON}\nattribute vec4 iA, iB, iC; varying vec2 vUv; varying vec3 vW, vN; varying float vA, vS; void main(){ vec3 n = iB.xyz; vec3 t = normalize(abs(n.y) > .7 ? cross(n, vec3(0,0,1)) : cross(n, vec3(0,1,0))), b = cross(t, n); float c = cos(iC.x), s = sin(iC.x); vec2 q = vec2(position.x*c-position.y*s, position.x*s+position.y*c)*iA.w; vec3 p = iA.xyz + (t*q.x*iC.z + b*q.y) + n*.006; vW = p; vN = n; vA = iC.y; vS = iB.w; vec2 cell = floor(vec2(mod(iB.w+.5, 4.), (iB.w+.5)/4.)); vUv = (vec2(position.x*.5+.5, .5-position.y*.5)*.98+.01 + cell)/4.; vec4 ev = viewMatrix*vec4(p, 1.); ev.xyz *= 1.-clamp(-ev.z*.00006, .0012, .012); gl_Position = projectionMatrix*ev; }`,
@@ -167,5 +167,7 @@ export class Fx {
     }
     this.parts.step(dt); this.debris.step(dt); this.lights.step(dt, U.uCam.value); this.shake *= Math.exp(-3.2 * dt);
   }
+  /** Removes everything from the renderer. */
+  dispose() { this.gfx.onParticles = undefined; for (const m of [this.parts.mesh, this.streaks.mesh, this.decals.mesh]) { m.removeFromParent(); m.geometry.dispose(); const t = (m.material as THREE.ShaderMaterial).uniforms.uTex?.value; if (t && t !== WHITE) t.dispose(); (m.material as THREE.Material).dispose(); } U.uPLN.value = 0; }
   clear() { this.em.length = 0; this.parts.clear(); this.streaks.clear(); this.decals.clear(); this.debris.clear(); this.lights.clear(); this.shake = 0; }
 }

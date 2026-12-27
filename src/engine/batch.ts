@@ -24,7 +24,7 @@ export class Batch implements Culler {
   items: Item[] = []; protected slots = new Map<number, Slot>(); protected mat: THREE.Material; protected dep: THREE.Material; private bx: number; private by: number; private bz: number; private br: number;
   /** Multiplies the distance at which this model drops detail or disappears. */
   far = 1; detail = 1; casts = true; shadowMin = 0; protected own: THREE.ShaderMaterial[] = [];
-  constructor(protected gfx: Gfx, public def: ModelDef, rig?: { value: THREE.DataTexture | null }, view = false) {
+  constructor(protected gfx: Gfx, public def: ModelDef, rig?: { value: THREE.DataTexture | null }, protected view = false) {
     if (rig) { this.mat = solidMaterial({ kind: 'rig', skinned: def.skinned, bones: rig, view }); this.dep = solidMaterial({ kind: 'rig', skinned: def.skinned, bones: rig, depth: true }); this.own.push(this.mat as any, this.dep as any); } else { this.mat = shared('inst', { kind: 'inst' }); this.dep = shared('instd', { kind: 'inst', depth: true }); }
     const s = def.lods[0].boundingSphere!; this.bx = s.center.x; this.by = s.center.y; this.bz = s.center.z; this.br = s.radius; gfx.cullers.add(this);
   }
@@ -42,8 +42,8 @@ export class Batch implements Culler {
     for (const [k, s] of this.slots) { s.n = 0; if (k >> 2 !== pass) { if (pass) s.mesh.visible = false; } }
     if (pass && !this.casts) return this.finish(pass); const nl = this.def.lods.length, L0 = 7 * Q.lodBias * this.detail, L1 = 26 * Q.lodBias * this.detail, cut = 285 * Q.propDist * this.far; const cx = cam.x, cy = cam.y, cz = cam.z;
     for (const i of this.items) {
-      if (!i.visible || (pass && !i.shadow)) continue; const X = i.cx, Y = i.cy, Z = i.cz, r = i.cr; const d = Math.sqrt((X - cx) ** 2 + (Y - cy) ** 2 + (Z - cz) ** 2) * zoom; const m = Math.max(0, d - r) / r; if (m > cut) continue; if (pass && (d - r > range * 2.4 || r < this.shadowMin)) continue;
-      let out = false; for (let p = 0; p < 6; p++) { if (pass && p === 5) continue; const n = P[p]; if (n.normal.x * X + n.normal.y * Y + n.normal.z * Z + n.constant < -r) { out = true; break; } } if (out) continue;
+      if (!i.visible || (pass && !i.shadow)) continue; const X = i.cx, Y = i.cy, Z = i.cz, r = i.cr; const d = Math.sqrt((X - cx) ** 2 + (Y - cy) ** 2 + (Z - cz) ** 2) * zoom; const m = this.view ? 0 : Math.max(0, d - r) / r; if (m > cut) continue; if (pass && (d - r > range * 2.4 || r < this.shadowMin)) continue;
+      let out = false; if (!this.view) for (let p = 0; p < 6; p++) { if (pass && p === 5) continue; const n = P[p]; if (n.normal.x * X + n.normal.y * Y + n.normal.z * Z + n.constant < -r) { out = true; break; } } if (out) continue;
       let l = m < L0 ? 0 : m < L1 ? 1 : 2; if (pass) l += Q.level < 3 || pass > 1 ? 1 : 0; if (l >= nl) l = nl - 1; const s = this.slot(pass, l); let a = s.buf.array as Float32Array; const o = s.n * STRIDE;
       if (o + STRIDE > a.length) { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(a.length * 2), STRIDE); (b.array as Float32Array).set(a); b.setUsage(THREE.DynamicDrawUsage); this.bind(s.geo, b); s.geo.dispose(); s.buf = b; a = b.array as Float32Array; }
       a[o] = i.x; a[o + 1] = i.y; a[o + 2] = i.z; a[o + 3] = i.s; a[o + 4] = i.qx; a[o + 5] = i.qy; a[o + 6] = i.qz; a[o + 7] = i.qw; a[o + 8] = i.r; a[o + 9] = i.g; a[o + 10] = i.b; a[o + 11] = i.a; a[o + 12] = i.row; a[o + 13] = i.mask; s.n++;

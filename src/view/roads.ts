@@ -1,3 +1,4 @@
+import { spline } from '../core/math';
 /** Paved surfaces: ribbons laid over the terrain, with painted markings. */
 import * as THREE from 'three';
 import { solidMaterial } from '../engine/solid';
@@ -6,7 +7,6 @@ import type { Gfx } from '../engine/gfx';
 import type { HeightMap } from '../world/height';
 import type { P2, Road } from '../world/maptypes';
 
-export function spline(pts: P2[], step: number): P2[] { const o: P2[] = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)], L = Math.hypot(c[0] - b[0], c[1] - b[1]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k < n; k++) { const t = k / n; o.push([0, 1].map(q => b[q] + .5 * t * (c[q] - a[q] + t * (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q] + t * (3 * (b[q] - c[q]) + d[q] - a[q])))) as P2); } } o.push(pts[pts.length - 1]); return o; }
 class Buf { p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; d: number[] = []; i: number[] = []; 
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c: number[], ao: number, layer: number, rough = 128) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c[0], c[1], c[2], ao); this.d.push(layer, 0, rough, 0); return this.p.length / 3 - 1; }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('aCol', new THREE.Float32BufferAttribute(this.c, 4)); g.setAttribute('aDat', new THREE.Float32BufferAttribute(this.d, 4)); g.setIndex(this.i); return g; } }
