@@ -42,7 +42,7 @@ class Model:
         s.parts.append((V, F, mat, s.cur, smooth or s.smooth, vn, vc, uvv))
     def _bm(s, bm, mat, d, bevel, seg, smooth=None, angle=28):
         if s.lod > d: bm.free(); return
-        if bevel and s.lod < 2:
+        if bevel and s.lod < 2 and not (s.lod and bevel < .015): # a rounding of a centimeter can't be seen from where the second model is used
             seg = 1 if s.lod else seg; e = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(angle)]
             if e: bmesh.ops.bevel(bm, geom=e, offset=bevel, offset_type='OFFSET', segments=seg, profile=.5, affect='EDGES', clamp_overlap=True)
         bm.verts.index_update(); s.add([v.co[:] for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], mat, d, smooth); bm.free()

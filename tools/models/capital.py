@@ -89,9 +89,33 @@ def ministry(m):
     m.box((0, 68.2, -8.4), (15.4, 9.4, .8), DRK, b=.06, seg=1); m.box((0, 68.2, -8.3), (16.2, 10.2, .5), GLD, b=.08, seg=1, d=2); m.sock('board', (0, 68.2, -8.86), (0, 0, -1)); m.lathe([(2.4, 74), (2.4, 78), (.4, 80), (.3, 96), (0, 98)], AL, seg=18); [m.cyl((0, y, 0), 1.5 - i * .3, .3, RED, 'y', 16, d=1) for i, y in enumerate((82, 86, 90))]
     m.slab(-9, 0, -21, 9, 6.2, -17, {'*': MRB}, [(4, 0, 14, 5.0)], cell=3); m.box((0, 6.6, -19), (19, .8, 5), MRB, b=.06, seg=1); m.sock('sign', (0, 5.6, -21.1), (0, 0, -1)); [m.cyl((x, 2.6, -21.6), .5, 5.2, MRB, 'y', 18) for x in (-8, -4.6, 4.6, 8)]
 # ---- apartment blocks that have been in a war
+def huskfar(m, w, d, fl, seed, bite, nx, bx, zf, zb, SL):
+    """The same frame from far away: whole columns, whole floors, and dark openings."""
+    FH = 3.2; H = fl * FH; rng = np.random.default_rng(seed); C = lambda i, y: bite(-w / 2 + bx * (i + .5), y)
+    for f in range(fl + 1):
+        y = f * FH; i = 0
+        while i < nx:
+            c = C(i, y); j = i
+            while j + 1 < nx and C(j + 1, y) == c: j += 1
+            if c < 1 or f == 0: m.slab(-w / 2 + bx * i, y - .22, zf + (0 if f == 0 else d * c * .8), -w / 2 + bx * (j + 1), y, zb, {'+y': SOOT if f < fl else CNW, '-y': BRN, '*': SL}, cell=9)
+            i = j + 1
+    for z, lim, s in ((zf, .02, 1), (zb, 2, -1)):
+        for i in range(nx):
+            n = 0
+            while n < fl and C(i, n * FH + FH) <= lim: n += 1
+            if not n: continue
+            x0 = -w / 2 + bx * i; P = PLW.c('#b3a283'); m.slab(x0, 0, z - .12, x0 + bx, n * FH - .2, z + .12, {'-z': P if s > 0 else BRN, '+z': BRN if s > 0 else P, '*': SL}, [(.7, f * FH + .9, bx - .7, f * FH + 2.4) for f in range(n) if rng.random() > .1], cell=9)
+    for s in (-1, 1):
+        n = 0; c0 = min(1, bite(s * (w / 2 - bx / 2), FH))
+        while n < fl and min(1, bite(s * (w / 2 - bx / 2), n * FH + FH)) == c0: n += 1
+        for a, b, c in ((0, n, c0), (n, fl, 1)):
+            if b > a and (a == 0 or c < 1 or True): m.slab(s * w / 2 - .12, a * FH, zf + d * c * .8 + .2, s * w / 2 + .12, b * FH - .2, zb - .1, {('-x' if s < 0 else '+x'): PLW, '*': BRN}, cell=9)
+    m.box((w * .22, H + 1.2, d * .2), (3.2, 2.4, 3.2), PLW)
+    with m.at(0, 0, zf - 1.0): mound(m, w * .42, 3.6, 2.0, seed + 5, SOOT)
 def husk(m, w, d, fl, seed, bite):
     """A burnt-out frame. `bite(x, y)` says how much of the front is missing there."""
     rng = np.random.default_rng(seed); FH = 3.2; H = fl * FH; nx = max(3, int(round(w / 4.2))); bx = w / nx; zf = -d / 2; zb = d / 2; SL = CNW.c('#8f877a'); m.aodist = 4
+    if m.lod == 2: return huskfar(m, w, d, fl, seed, bite, nx, bx, zf, zb, SL)
     for f in range(fl + 1):
         y = f * FH; cut = [bite(-w / 2 + bx * (i + .5), y) for i in range(nx)]
         for i in range(nx):

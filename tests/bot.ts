@@ -69,6 +69,7 @@ export class Bot {
     if (this.hide >= 0) { /* staying put */ } else if (!veh && this.wary && s.hp < 45 && p.hurtT < 3.5 && g?.hint !== 'use') { c.mz = -.7; c.mx = this.side; if (s.stance === 0 && s.speed < 1) c.crouch = true; } else if (!veh && !p.perch && s.stance === 1 && s.hp > 60) c.crouch = true;
     // hands
     const ey = wrap(want - s.ay), ep = wp - s.ap, k = clamp(dt * 9 * this.skill, 0, 1); const z = 1 / Math.max(1, p.cam.zoom) ** .85; c.lx = -clamp(ey * k, -.3, .3) / z; c.ly = -clamp(ep * k, -.2, .2) / z; if (aim) { c.aim = !veh && dist2(t!.x, t!.z, me.x, me.z) > 12; const d = Math.hypot(t!.x - me.x, t!.z - me.z), tol = clamp((t!.isV ? 1.6 : .55) / d, .006, .2); const on = veh ? Math.abs(ey) < tol && Math.abs(ep) < tol * 1.4 && Math.abs(wrap(veh.wantY - veh.yaw - veh.ty)) < .05 : Math.abs(ey) < tol && Math.abs(ep) < tol * 1.4; this.burst += dt; if (this.burst > .9) this.burst = 0; const inWay = on && sim.soldiers.some(q => { if (q.team !== 'civ' || !q.alive || q.seat) return false; const ax = q.x - me.x, az = q.z - me.z, tx = (t!.x - me.x) / d, tz = (t!.z - me.z) / d, a = ax * tx + az * tz; return a > 0 && a < d + 30 && Math.abs(ax * tz - az * tx) < .8 + a * .012; });
+      if (inWay) { this.jam += dt; if (this.jam > 2 && !veh) { c.mx = this.side; c.mz = .4; if (this.jam > 6) { this.jam = 0; this.side = -this.side; this.hide = -1; this.fight = 9; } } } else if (on) this.jam = 0;
       if (on && !front && !inWay && (veh || this.burst < (d < 20 ? .9 : d < 50 ? .4 : .16))) { c.fire = true; if (veh?.def.tracked && !t!.isV && d < 260) { c.fire = false; c.coax = true; } } }
   }
   /** Flies: low and fast between places, high enough to clear the next dune, careful at the end. */
@@ -89,7 +90,7 @@ export class Bot {
     this.back -= dt; if (this.back > 0) { c.mz = -1; c.mx = e > 0 ? 1 : -1; } else { c.mx = clamp(-e * 2.4, -1, 1); c.mz = v.v < vmax - .5 ? 1 : v.v > vmax + 1.5 ? -1 : 0; if (vmax < .8) { c.mz = 0; c.jump = true; } } this.st += dt; if (this.st > 2) { this.st = 0; if (dist2(v.x, v.z, this.lx, this.lz) < 1 && vmax > 3 && this.back <= 0) { this.stuck++; this.back = 1.8; } this.lx = v.x; this.lz = v.z; }
     if (t) { const D = Math.max(6, dist2(t.x, t.z, v.x, v.z)), ey = wrap(want - s.ay), ep = wp - s.ap, k = clamp(dt * 9 * this.skill, 0, 1), tol = clamp((t.isV ? 1.6 : .55) / D, .006, .2); c.lx = -clamp(ey * k, -.3, .3); c.ly = -clamp(ep * k, -.2, .2); if (Math.abs(ey) < tol && Math.abs(ep) < tol * 1.4 && Math.abs(wrap(v.wantY - v.yaw - v.ty)) < .06) c.fire = true; } else { c.lx = -clamp(wrap(v.yaw - s.ay) * .1, -.2, .2); c.ly = -clamp((-.04 - s.ap) * .1, -.1, .1); } return true;
   }
-  private dull = 0; private low = 0; private wall = 0;
+  private dull = 0; private jam = 0; private low = 0; private wall = 0;
   /** Flies something small from a chair: through things rather than over them, and drops what it carries. */
   private buzz(dt: number, v: any) {
     const m = this.m, p = m.p, c = p.ctl, s = p.s, sim = m.sim, W = sim.world.solids; if (p.farUse) { if (m.goals.some(q => q.id === 'down' && q.state === 'on')) { c.sink = true; } c.use = Math.floor(m.time * 3) % 2 === 0; return; }
