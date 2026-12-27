@@ -23,7 +23,7 @@ export interface CamShot { from: P3 | (() => P3); to?: P3 | (() => P3); look: P3
 export interface Challenge { id: string; text: string; test(m: Mission): boolean }
 export interface Brief { kind: 'us' | 'rir'; lines: [who: string, text: string][]; arrows: { side: 'us' | 'rir'; pts: [lat: number, lon: number][]; at: number }[]; points: { name: string; lat: number; lon: number; at: number; k?: 'base' | 'target' | 'city' }[]; view: { lat: number; lon: number; span: number } }
 export interface MissionDef {
-  id: string; side: 'us' | 'rir'; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; /** Some missions leave their first map behind. */ map2?: { from: number; map: string }; packs: string[]; minutes: string; blurb: string; hud: 'std' | 'ministry'; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
+  id: string; side: 'us' | 'rir'; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; /** Some missions leave their first map behind. */ map2?: { from: number; map: string }; packs: string[]; minutes: string; blurb: string; /** 'none': no weapons, no markers, no score. */ hud: 'std' | 'ministry' | 'none'; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
   /** Nobody here speaks Ririqian, so the subtitles do not either. */ foreign?: boolean; team: Team; stages: { id: string; name: string; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
   /** Rifles offered before the mission, best fit first. Empty when the kit is fixed. */ kit: string[];
   /** Below 1 for missions that should go easy on people: fewer and less accurate enemies. */ ease?: number;
@@ -71,7 +71,7 @@ export class Mission {
     if (this.state === 'dead' || this.state === 'fail' || this.state === 'travel') return; this.busy = true; for (const t of [...this.tasks]) { if (t.dead) continue; for (let guard = 0; guard < 400; guard++) { const w = t.wait; if (typeof w === 'number') { t.wait = this.skipping && t.cut ? 0 : w - dt * (guard ? 0 : 1); if (t.wait > 0) break; } else if (w && !w()) break; const r = t.g.next(); if (r.done) { t.dead = true; break; } t.wait = r.value ?? 0; if (typeof t.wait === 'number' && t.wait <= 0 && !(this.skipping && t.cut)) { t.wait = 1e-4; break; } } } this.busy = false; this.tasks = this.tasks.filter(t => !t.dead);
   }
   /** A bar on screen: dose, breath, suspicion. */ gauge: { label: string; k: number; bad?: number } | null = null; /** Silences what the mission normally sounds like in the background. */ hushed = false; /** Counts down on screen. */ timer: { label: string; t: number; bad?: number } | null = null; /** What happened in earlier missions: choices, and who fell. */ past: Record<string, Record<string, any>> = {}; /** Groups that climb into the player's vehicle besides the squad. */ riders: Squad[] = [];
-  /** Sounds that keep going until the script takes them away. */ loops: { id: string; n: string; v: number; rate?: number; at?: P3; ref?: number; max?: number }[] = []; loop(id: string, n: string, v: number, o: { rate?: number; at?: P3; ref?: number; max?: number } = {}) { this.loops = this.loops.filter(l => l.id !== id); if (v > 0) this.loops.push({ id, n, v, ...o }); }
+  /** Sounds that keep going until the script takes them away. */ loops: { id: string; n: string; v: number; rate?: number; at?: P3 | (() => P3); ref?: number; max?: number }[] = []; loop(id: string, n: string, v: number, o: { rate?: number; at?: P3 | (() => P3); ref?: number; max?: number } = {}) { this.loops = this.loops.filter(l => l.id !== id); if (v > 0) this.loops.push({ id, n, v, ...o }); }
   private boardT = 0;
   /** Squadmates climb into the player's car or truck, and out again. */
   private boarding(dt: number) {
@@ -104,7 +104,8 @@ export class Mission {
   on(t: 'die', f: (s: Soldier) => void): void; on(t: 'vdie', f: (v: Vehicle) => void): void;
   on(t: string, f: (a: any) => void) { this.stops.push(this.sim.on(e => { if (e.t === t) f((e as any).s ?? (e as any).v); })); }
   /** A thing the player can use, removed after its first use unless told otherwise. */
-  use(id: string, label: string, at: P3, f: () => void, o: { r?: number; hold?: number; keep?: boolean; on?: () => boolean } = {}) { const off = this.sim.use({ x: at[0], y: at[1], z: at[2], r: o.r ?? 2.4, label, id, hold: o.hold, on: o.on, act: () => { if (!o.keep) off(); f(); } }); return off; }
+  use(id: string, label: string, at: P3 | (() => P3), f: () => void, o: { r?: number; hold?: number; keep?: boolean; on?: () => boolean } = {}) { const fn = typeof at === 'function' ? at : null, q = fn ? fn() : at as P3; const u = { x: q[0], y: q[1], z: q[2], r: o.r ?? 2.4, label, id, hold: o.hold, on: o.on, act: () => { if (!o.keep) off(); f(); } }; const off0 = this.sim.use(u); let on = true; const off = () => { on = false; off0(); this.offs.delete(id); }; this.offs.set(id, off); if (fn) this.go(function* () { while (on) { [u.x, u.y, u.z] = fn(); yield .05; } }()); return off; }
+  private offs = new Map<string, () => void>(); /** Takes a use point away. */ unuse(id: string) { this.offs.get(id)?.(); }
   // ---- fights
   /** Counts who is still fighting. */
   /** Beaten and total, counting reinforcements as soon as they arrive. */
