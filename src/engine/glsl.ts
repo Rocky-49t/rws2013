@@ -24,7 +24,7 @@ vec3 envSpec(vec3 r, float rough){ return textureLod(uEnv, octUV(r), rough*5.).r
 float shTap(vec3 c){ return texture(uShadow, c); }
 /* Cascades live in a 2x2 atlas. Returns sun visibility. */
 float sunShadow(vec3 wp, vec3 n, float dist){
-  #if CASCADES == 0
+  #if CASCADES == 0 || defined(VTX)
   return 1.0;
   #else
   int c = dist < uShadowR.x ? 0 : dist < uShadowR.y ? 1 : dist < uShadowR.z ? 2 : 3;

@@ -1,0 +1,94 @@
+/** Soldier behaviour: notice, take cover, suppress, move up, help each other, and sometimes give up. */
+import { clamp, dist2, wrap, yawOf } from '../core/math';
+import { F } from '../world/solids';
+import { hostile, NADES } from './defs';
+import type { Sim } from './sim';
+import type { Soldier, Target } from './soldier';
+import type { Vehicle } from './vehicle';
+
+const CELL = 10, P = [0, 0, 0], E = [0, 0, 0];
+export class Ai {
+  private grid = new Map<number, number[]>(); private taken = new Map<number, Soldier>(); /** How many are shooting at the player right now. */ heat = 0; private heatN = 0; private heatT = 0;
+  constructor(private s: Sim) { const c = s.world.covers; for (let i = 0; i < c.length; i += 7) { const k = this.key(c[i], c[i + 2]); (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(i); } }
+  private key(x: number, z: number) { return (Math.floor(x / CELL) + 1024) * 2048 + Math.floor(z / CELL) + 1024; }
+  private leave(s: Soldier) { if (s.cover >= 0 && this.taken.get(s.cover) === s) this.taken.delete(s.cover); s.cover = -1; }
+  tick(dt: number) { this.heatT -= dt; if (this.heatT <= 0) { this.heatT = .4; this.heat = this.heatN; this.heatN = 0; } }
+
+  update(s: Soldier, dt: number) {
+    const sim = this.s; s.supp = Math.max(0, s.supp - dt * .30); s.seen += dt; s.boundT -= dt; s.nadeT -= dt; s.barkT -= dt; s.pkT -= dt; if (s.gun.step(dt) && s.alt) s.alt.step(dt); if (s.seat) return; if (s.down > 0) { s.move(sim, 0, 0, dt, 11, true); return; }
+    if (s.surr) { s.stance = 0; s.move(sim, 0, 0, dt, 11, true); return; } if (s.reviveT) { this.revive(s, dt); return; } if (s.script) { this.scripted(s, dt); return; }
+    s.think -= dt; if (s.think <= 0) { const far = s.dist > 160 ? 1.8 : 1; s.think = (.20 + sim.rng.next() * .16) * far; this.look(s); this.decide(s); } this.steer(s, dt); this.shoot(s, dt);
+  }
+  // ---- senses
+  private clear(s: Soldier, t: Target): boolean { const sim = this.s, w = sim.world.solids; s.eyePos(E); for (let k = 0; k < 2; k++) { t.aim(P, k); if (sim.smoked(E[0], E[1], E[2], P[0], P[1], P[2])) return false; if (w.clear(E[0], E[1], E[2], P[0], P[1], P[2], F.sight | F.shot, t.isV ? t : null)) return true; } return false; }
+  private look(s: Soldier) {
+    const sim = this.s, alert = s.squad ? s.squad.alert > 0 : s.aware >= 1; if (s.relax || s.team === 'civ') return; const R = (s.gun.def.cls === 'mg' || s.gun.def.cls === 'dmr' ? 300 : 210) * (alert ? 1.15 : .75) * sim.vision; let best: Target | null = null, bs = 1e9; const cand: { t: Target; d: number }[] = [];
+    for (const t of sim.soldiers) if (t.alive && t.down <= 0 && !t.surr && !t.ghost && !t.seat && hostile(s.team, t.team)) { const d = dist2(s.x, s.z, t.x, t.z); if (d < R) cand.push({ t, d }); } for (const v of sim.vehicles) if (v.alive && v.crewed && hostile(s.team, v.team)) { const d = dist2(s.x, s.z, v.x, v.z); if (d < R * 1.5) cand.push({ t: v, d: d * (s.alt ? .6 : 2.4) + 15 }); }
+    cand.sort((a, b) => a.d - b.d); let n = 0; for (const { t, d } of cand) { if (n >= 4) break; const yaw = yawOf(t.x - s.x, t.z - s.z), off = Math.abs(wrap(yaw - s.ay)); const near = d < 5; if (!alert && !near && off > 1.15) continue; if (alert && off > 1.9 && d > 14 && t !== s.tgt) continue; n++; if (!this.clear(s, t)) continue;
+      if (!alert) { const st = t.isV ? 3 : (t as Soldier).stance === 2 ? .35 : (t as Soldier).stance === 1 ? .6 : 1; const rate = st * (1.5 - d / R) * (t.isV || (t as Soldier).firedT < 1 ? 4 : 1) * (t.speedNow ?? 1) / (d < 12 ? .4 : 1.3 * (t === sim.player?.s ? sim.diff.react : 1)); s.aware += rate * .28; if (s.aware < 1) { if (s.aware > .35 && s.face === null) { s.lk = [t.x, t.y, t.z]; } continue; } sim.emit({ t: 'bark', s, k: 'contact' }); }
+      const sc = d + (t === s.tgt ? -12 : 0) + (t === sim.player?.s ? this.heat > sim.tokens ? 25 : 0 : 0); if (sc < bs) { bs = sc; best = t; } }
+    if (best) { if (best !== s.tgt) { s.onT = 0; s.react = (.25 + sim.rng.next() * .45) * (best === sim.player?.s ? sim.diff.react : 1); } s.tgt = best; s.vis = true; s.seen = 0; s.lk = [best.x, best.y, best.z]; s.aware = 1; if (s.squad) { const fresh = s.squad.last > 9; s.squad.contact(best, best.x, best.y, best.z); if (fresh && s.barkT <= 0) { s.barkT = 7; sim.emit({ t: 'bark', s, k: 'contact' }); } } }
+    else { s.vis = false; if (s.tgt && !s.tgt.alive) { s.tgt = null; if (s.barkT <= 0 && sim.rng.chance(.4)) { s.barkT = 6; sim.emit({ t: 'bark', s, k: 'kill' }); } } if (!s.tgt && s.squad?.tgt?.alive && s.squad.last < 6 && s.squad.lk) { s.tgt = s.squad.tgt; s.lk = s.squad.lk.slice(); s.seen = Math.min(s.seen, 3); } if (s.seen > 14) { s.tgt = null; s.aware = Math.min(s.aware, .5); } }
+  }
+  // ---- decisions
+  private decide(s: Soldier) {
+    const sim = this.s, q = s.squad, o = s.order, hot = !!s.tgt && s.seen < 9; if (o.mode === 'follow') { const p = sim.player?.s; if (p) { const i = q ? q.m.indexOf(s) : 0, a = p.yaw + Math.PI + (i % 2 ? .75 : -.75) * (1 + (i >> 1) * .35), r = 3.2 + (i >> 1) * 2.4; if (p.speed > 1 || dist2(o.x, o.z, p.x, p.z) > 14 || o.at === 0) { o.x = p.x - Math.sin(a) * r; o.z = p.z - Math.cos(a) * r; o.at = 1; } o.r = hot ? 13 : 2.2; } }
+    // friends first
+    if (s.role === 'medic' || (s.team !== 'rir' && q)) { const d = this.findDowned(s); if (d) { s.reviveT = d; this.leave(s); s.path = null; return; } }
+    if (q?.broken && s.team === 'rir' && !s.tgt?.isV) { const e = s.tgt, d = e ? dist2(s.x, s.z, e.x, e.z) : 99; if (e && d < 26 && s.vis && q.surrender > 0 && sim.rng.chance(.06 * q.surrender)) { this.giveUp(s); return; } if (o.mode !== 'retreat' && !s.vis) { const r = q.retreat ?? [s.x + (s.x - (e?.x ?? s.x - 1)) * 3, s.z + (s.z - (e?.z ?? s.z - 1)) * 3]; s.order = { mode: 'retreat', x: r[0], z: r[1], r: 6 }; this.go(s, r[0], s.y, r[1], 2); return; } }
+    if (o.mode === 'retreat') { if (dist2(s.x, s.z, o.x, o.z) < o.r + 2) { if (s.dist > 60) s.removed = true; } else if (!s.path) this.go(s, o.x, s.y, o.z, 2); return; }
+    if (!hot) { // nobody to fight: go where told
+      if (o.mode === 'patrol' && o.pts) { o.at ??= 0; const p = o.pts[o.at % o.pts.length]; if (dist2(s.x, s.z, p[0], p[1]) < 1.6) { if (s.pkT <= 0) { s.pkT = 2 + sim.rng.next() * 5; o.at++; } } else if (!s.path) this.go(s, p[0], s.y, p[1], 0); s.stance = 0; return; }
+      const d = dist2(s.x, s.z, o.x, o.z); if (o.mode !== 'idle' && d > o.r && (!s.path || s.pkT <= 0)) { s.pkT = 1.2; this.leave(s); const p = sim.player?.s; this.go(s, o.x, o.mode === 'follow' && p ? p.y : s.y, o.z, o.mode === 'follow' ? (d > 9 || (p && p.speed > 4) ? 2 : d > 4 ? 1 : 0) : 1); } else if (d <= o.r && s.path && o.mode === 'follow') { s.path = null; }
+      if (!s.path) { const p = sim.player?.s; s.stance = o.mode === 'follow' && p ? Math.min(1, p.stance) : s.aware >= 1 && s.squad && s.squad.last < 25 ? 1 : 0; if (s.gun.mag < s.gun.def.mag * .7) this.reload(s); } return;
+    }
+    const tx = s.lk[0], tz = s.lk[2], d = dist2(s.x, s.z, tx, tz), gun = s.gun.def; const pinned = s.supp > .75; const leash = o.mode === 'follow' ? 15 : o.mode === 'hold' ? o.r + 3 : 60;
+    if (this.antiTank(s)) return; if (s.path && s.cover >= 0) { return; } // on the way to cover
+    if (o.mode === 'follow' && dist2(s.x, s.z, o.x, o.z) > 24) { this.leave(s); this.go(s, o.x, s.y, o.z, 2); return; }
+    let want = s.cover < 0 && !s.path; if (s.cover >= 0) { const c = sim.world.covers, i = s.cover, ux = (tx - s.x) / (d || 1), uz = (tz - s.z) / (d || 1); if (c[i + 3] * ux + c[i + 4] * uz < .25) want = true; } if (s.boundT <= 0 && !pinned) { s.boundT = 5 + sim.rng.next() * 7; if (o.mode === 'attack') want = true; else if (o.mode === 'follow' && dist2(s.x, s.z, o.x, o.z) > 11) want = true; }
+    if (want && !(o.mode === 'idle' && s.cover >= 0)) { const c = this.pick(s, tx, tz, o.mode === 'attack' || o.mode === 'follow' ? [o.x, o.z] : null, leash); if (c >= 0 && c !== s.cover) { this.leave(s); s.cover = c; this.taken.set(c, s); const k = sim.world.covers; this.go(s, k[c], k[c + 1], k[c + 2], 2); if (o.mode === 'attack' && s.barkT <= 0 && sim.rng.chance(.3)) { s.barkT = 9; sim.emit({ t: 'bark', s, k: 'move' }); } return; } if (s.cover < 0 && o.mode === 'attack' && !pinned && d > 18) { const f = Math.min(1, 14 / d); this.go(s, s.x + (o.x - s.x) * f + sim.rng.range(-5, 5), s.y, s.z + (o.z - s.z) * f + sim.rng.range(-5, 5), 1); } }
+    if (!s.path) { // fight from here
+      const inC = s.cover >= 0, tall = inC && sim.world.covers[s.cover + 5] > 0; if (s.pkT <= 0) { if (s.pk === 'hide' && !pinned) { s.pk = 'peek'; s.pkT = 2.2 + sim.rng.next() * 2.6; } else { s.pk = 'hide'; s.pkT = (inC ? .7 + sim.rng.next() * 1.3 : .2) + s.supp * 1.6; } } if (inC) s.stance = s.pk === 'hide' || tall ? (tall ? 0 : 1) : 0; else s.stance = gun.cls === 'mg' && d > 35 && o.mode !== 'follow' ? 2 : pinned && d > 20 ? 2 : d > 14 ? 1 : 0;
+      if (s.gun.mag === 0 || (s.pk === 'hide' && s.gun.mag < s.gun.def.mag * .34)) this.reload(s);
+      if (s.nades > 0 && s.nadeT <= 0 && !s.vis && s.seen > 1.2 && s.seen < 7 && d > 11 && d < 34 && s.tgt && !s.tgt.isV && sim.canNade(s, tx, s.lk[1], tz)) { s.nadeT = 14 + sim.rng.next() * 12; s.nades--; sim.throwNade(s, tx, s.lk[1], tz, NADES[s.nadeKind]); }
+    }
+  }
+  private antiTank(s: Soldier): boolean { const v = s.tgt; if (!s.alt || s.alt.def.cls !== 'launcher' || !v?.isV || (s.alt.mag <= 0 && s.alt.spare <= 0)) return false; const d = dist2(s.x, s.z, v.x, v.z); if (d > s.alt.def.range) { return false; } if (s.vis) { s.path = null; s.stance = d > 40 ? 1 : 0; s.pk = 'peek'; s.pkT = 2; return true; } return false; }
+  private findDowned(s: Soldier): Soldier | null { const sim = this.s; if (s.supp > .9) return null; for (const t of sim.soldiers) if (t !== s && t.alive && t.down > 0 && t.team === s.team && (t.vital || t.player) && dist2(s.x, s.z, t.x, t.z) < 45 && !sim.soldiers.some(o => o !== s && o.up && o.reviveT === t)) { if (s.role !== 'medic' && sim.soldiers.some(o => o.up && o.role === 'medic' && o.team === t.team && dist2(o.x, o.z, t.x, t.z) < 45)) continue; return t; } return null; }
+  private revive(s: Soldier, dt: number) { const t = s.reviveT!; if (!t.alive || t.down <= 0) { s.reviveT = null; s.anim = 'none'; s.path = null; return; } const d = dist2(s.x, s.z, t.x, t.z); if (d > 1.3) { if (!s.path || s.pkT <= 0) { s.pkT = .8; this.go(s, t.x, t.y, t.z, 2); } this.steer(s, dt); return; } s.path = null; s.stance = 1; s.look(yawOf(t.x - s.x, t.z - s.z), -.7, 6, dt); s.yaw = s.ay; if (s.anim !== 'revive') { s.anim = 'revive'; s.animT = 0; this.s.emit({ t: 'bark', s, k: 'revive' }); } s.move(this.s, 0, 0, dt); if (s.animT > 2.6) { this.s.reviveSoldier(t); s.reviveT = null; s.anim = 'none'; } }
+  giveUp(s: Soldier) { s.surr = true; s.anim = 'surrender'; s.animT = 0; s.tgt = null; s.path = null; this.leave(s); s.stance = 0; this.s.emit({ t: 'bark', s, k: 'surrender' }); this.s.emit({ t: 'surrender', s }); }
+  reload(s: Soldier) { if (s.gun.reload()) { this.s.emit({ t: 'reload', s, g: s.gun }); if (s.barkT <= 0 && this.s.rng.chance(.3)) { s.barkT = 6; this.s.emit({ t: 'bark', s, k: 'reload' }); } } }
+  /** Best nearby cover against a threat, optionally closer to a goal. */
+  private pick(s: Soldier, tx: number, tz: number, goal: [number, number] | null, leash: number): number {
+    const sim = this.s, c = sim.world.covers, R = 20, g = s.gun.def, ideal = g.cls === 'mg' || g.cls === 'dmr' ? 70 : 32; let best = -1, bs = -14; const flank = (s.id % 3 - 1) * .5, ox = s.order.x, oz = s.order.z, my = goal ? dist2(s.x, s.z, goal[0], goal[1]) : 0;
+    for (let a = Math.floor((s.x - R) / CELL); a <= Math.floor((s.x + R) / CELL); a++) for (let b = Math.floor((s.z - R) / CELL); b <= Math.floor((s.z + R) / CELL); b++) { const l = this.grid.get((a + 1024) * 2048 + b + 1024); if (!l) continue; for (const i of l) {
+      const h = this.taken.get(i); if (h && h !== s && h.alive) continue; const x = c[i], y = c[i + 1], z = c[i + 2]; if (Math.abs(y - s.y) > 3.2) continue; const d = dist2(s.x, s.z, x, z); if (d > R) continue; if (s.order.mode !== 'attack' && dist2(x, z, ox, oz) > leash) continue; const dt = dist2(x, z, tx, tz); if (dt < 7) continue; const ux = (tx - x) / dt, uz = (tz - z) / dt, dot = c[i + 3] * ux + c[i + 4] * uz; if (dot < .5) continue;
+      let sc = -d * .55 + dot * 5 - Math.abs(dt - ideal) * .10 + (i === s.cover ? 2.5 : 0) + sim.rng.next() * 2; if (goal) { const pr = my - dist2(x, z, goal[0], goal[1]); sc += clamp(pr, -14, 14) * (s.order.mode === 'attack' ? .75 : .5); } sc += flank * ((x - s.x) * uz - (z - s.z) * ux) * .15; if (s.supp > .5) sc -= d * .4; if (sc > bs && !this.crowded(s, x, z)) { bs = sc; best = i; }
+    } } return best;
+  }
+  private crowded(s: Soldier, x: number, z: number) { for (const t of this.s.soldiers) if (t !== s && t.alive && t.team === s.team && Math.abs(t.x - x) < 1.3 && Math.abs(t.z - z) < 1.3) return true; const p = this.s.player?.s; return !!p && p.team === s.team && dist2(p.x, p.z, x, z) < 1.8; }
+  // ---- legs
+  go(s: Soldier, x: number, y: number, z: number, run: number) { s.path = this.s.nav.path(s.x, s.y, s.z, x, y, z); s.pi = 0; s.run = run; s.stuck = 0; s.sx = s.x; s.sz = s.z; }
+  private scripted(s: Soldier, dt: number) { const c = s.script!; if (dist2(s.x, s.z, c.x, c.z) < .7) { s.script = null; s.path = null; s.move(this.s, 0, 0, dt); c.done?.(); return; } if (!s.path) this.go(s, c.x, s.y, c.z, c.run); s.run = c.run; s.stance = 0; this.steer(s, dt); if (!s.path) s.script = null; }
+  steer(s: Soldier, dt: number) {
+    const sim = this.s; let wx = 0, wz = 0; const p = s.path; if (p) {
+      let x = p[s.pi * 3], z = p[s.pi * 3 + 2], d = dist2(s.x, s.z, x, z); while (d < (s.pi * 3 + 3 < p.length ? .55 : .3) && s.pi * 3 + 3 < p.length) { s.pi++; x = p[s.pi * 3]; z = p[s.pi * 3 + 2]; d = dist2(s.x, s.z, x, z); }
+      if (d < .3 && s.pi * 3 + 3 >= p.length) { s.path = null; if (s.cover >= 0) { s.pk = 'hide'; s.pkT = .3 + sim.rng.next() * .6; } } else { const v = [1.55, 3.5, 5.3][s.run] * (s.supp > .6 && s.run < 2 ? 1.2 : 1) * s.gun.def.move; wx = (x - s.x) / d * v; wz = (z - s.z) / d * v; s.stance = s.stance === 2 && s.eye < .6 ? 1 : 0; s.stuck += dt; if (s.stuck > 1.3) { if (dist2(s.x, s.z, s.sx, s.sz) < .5) { s.dodge = .7; s.ex = sim.rng.chance(.5) ? 1 : -1; if (sim.rng.chance(.35)) { s.path = null; if (s.cover >= 0) this.leave(s); } } s.stuck = 0; s.sx = s.x; s.sz = s.z; } if (s.dodge > 0) { s.dodge -= dt; const q = wx; wx = -wz * s.ex; wz = q * s.ex; } }
+    } else if (s.cover >= 0 && s.pk === 'peek' && sim.world.covers[s.cover + 5] > 0) { const c = sim.world.covers, i = s.cover, sd = c[i + 6] || (s.id % 2 ? 1 : -1), px = c[i] - c[i + 4] * sd * .85, pz = c[i + 2] + c[i + 3] * sd * .85; this.near(s, px, pz, 2.4, v => { wx = v[0]; wz = v[1]; }); } else if (s.cover >= 0) { const c = sim.world.covers, i = s.cover; this.near(s, c[i], c[i + 2], 2.4, v => { wx = v[0]; wz = v[1]; }); }
+    for (const t of sim.soldiers) { if (t === s || !t.alive || t.seat) continue; const dx = s.x - t.x, dz = s.z - t.z, q = dx * dx + dz * dz; if (q < .8 && q > 1e-4 && Math.abs(s.y - t.y) < 1.5) { const d = Math.sqrt(q), k = (.9 - d) * (t.player ? 5 : 3.2); wx += dx / d * k; wz += dz / d * k; } }
+    const cheap = s.dist > 130 && !!sim.nav.zoneAt(s.x, s.z); s.move(sim, wx, wz, dt, 9, cheap); const sp = s.speed; const fight = s.tgt && s.seen < 4 && !(s.run === 2 && s.path); if (!fight) { if (sp > .5) { const y = yawOf(s.vx, s.vz); s.look(y, 0, 7, dt); } else if (s.face !== null) s.look(s.face, 0, 3, dt); else if (s.order.yaw !== undefined) s.look(s.order.yaw, 0, 2.5, dt); else if (s.aware > .35 || s.seen < 20) s.look(yawOf(s.lk[0] - s.x, s.lk[2] - s.z), 0, 3, dt); } const dy = wrap(s.ay - s.yaw), my = sp > .5 && fight ? yawOf(s.vx, s.vz) : s.ay; void my; s.yaw = wrap(s.yaw + clamp(dy, -8 * dt, 8 * dt));
+  }
+  private near(s: Soldier, x: number, z: number, v: number, f: (v: [number, number]) => void) { const d = dist2(s.x, s.z, x, z); if (d > .12 && d < 3) f([(x - s.x) / d * Math.min(v, d * 5), (z - s.z) / d * Math.min(v, d * 5)]); }
+  // ---- trigger
+  private shoot(s: Soldier, dt: number) {
+    const sim = this.s, t = s.tgt; s.react = Math.max(0, s.react - dt); if (!t || !t.alive || s.noFire || s.seen > 5 || (s.run === 2 && s.path)) { s.onT = 0; return; } const at = t.isV && s.alt && s.alt.def.cls === 'launcher' && (s.alt.mag > 0 || s.alt.spare > 0), g = at ? s.alt! : s.gun; if (at) { s.alt!.step(dt); if (s.alt!.mag === 0) { s.alt!.reload(); } }
+    if (s.vis) t.aim(P, (s.id + (sim.time | 0)) % 5 === 0 ? 0 : 1); else { P[0] = s.lk[0]; P[1] = s.lk[1] + 1.1; P[2] = s.lk[2]; } s.eyePos(E); const D = Math.hypot(P[0] - E[0], P[1] - E[1], P[2] - E[2]) || 1, tof = D / g.def.vel; P[0] += (t as { vx: number }).vx * tof; P[2] += (t as { vz: number }).vz * tof; P[1] += 4.9 * tof * tof; const yaw = yawOf(P[0] - E[0], P[2] - E[2]), pit = Math.atan2(P[1] - E[1], Math.hypot(P[0] - E[0], P[2] - E[2])); const off = s.look(yaw, pit, 5.5, dt); s.onT = s.vis ? s.onT + dt : Math.max(0, s.onT - dt * .5); s.pauseT -= dt;
+    const inC = s.cover >= 0 && !s.path; if (inC && s.pk === 'hide' && !s.path) return; if (off > .07 || s.react > 0 || g.reloading || g.cool > 0) return; if (g.mag <= 0) { if (!at) this.reload(s); return; } if (s.pauseT > 0) return; if (!s.vis && (g.def.cls !== 'mg' || s.seen > 3.5) && s.seen > 1.1) return; if (t.isV && !at && (t as Vehicle).def.armor[1] > 12 && D > 5) return; if (at && D < 14) return;
+    const pl = t === sim.player?.s || (t.isV && (t as Vehicle).player); if (pl) this.heatN++; if (this.blocked(s, D)) { s.pauseT = .3; s.boundT = Math.min(s.boundT, .5); return; }
+    if (s.burstN <= 0) { s.burstN = g.def.cls === 'mg' ? 6 + sim.rng.int(0, 7) : g.def.modes[0] === 'semi' ? 1 : D < 18 ? 4 + sim.rng.int(0, 4) : 2 + sim.rng.int(0, 2); const k = (at ? .006 : .0082) * s.skill * (pl ? sim.diff.err * (this.heat > sim.tokens ? 1.8 : 1) : 1.05) * (1 + s.supp * 1.4) * (s.speed > 1 ? 1.7 : 1) * (1 + 1.5 * Math.exp(-s.onT * 1.5)) * (s.vis ? 1 : 1.8); s.ex = sim.rng.gauss() * k; s.ey = sim.rng.gauss() * k * .8; }
+    const sp = g.def.aim * .0175 + .0022, y = s.ay + s.ex + sim.rng.gauss() * sp, p = s.ap + s.ey + sim.rng.gauss() * sp; sim.fire(s, g, E[0], E[1] - .10, E[2], -Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)); s.burstN--; if (s.burstN <= 0) s.pauseT = (g.def.cls === 'mg' ? .5 : g.def.cls === 'dmr' ? 1.3 : at ? 2.5 : .45) + sim.rng.next() * (D > 60 ? 1.1 : .6);
+  }
+  /** Is a friend standing in the line of fire? */
+  private blocked(s: Soldier, D: number) { const fx = -Math.sin(s.ay), fz = -Math.cos(s.ay); for (const t of this.s.soldiers) { if (t === s || !t.up || hostile(s.team, t.team) || t.seat) continue; const dx = t.x - s.x, dz = t.z - s.z, a = dx * fx + dz * fz; if (a < .5 || a > D) continue; if (Math.abs(dx * fz - dz * fx) < .42 + a * .012) return true; } return false; }
+  forget(s: Soldier) { this.leave(s); }
+}
