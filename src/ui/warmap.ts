@@ -6,11 +6,11 @@ const JOKES: Record<string, string> = { TURKEY: 'TURKEY (SOON)', 'SADISDI ARBARI
 const PLACE: Record<string, [number, number]> = { RIRIQIA: [33.1, 43.2], TURKEY: [39, 34.5], SYRIA: [35, 38.4], 'SADISDI ARBARIA': [23.6, 44.2], 'COO TAR': [25.3, 51.3], JORDAN: [31, 36.7], ISRAEL: [31.2, 34.6], IRAN: [32.6, 54.5], EGYEPT: [27, 29.5] };
 export class WarMap {
   private c: HTMLCanvasElement; private base: HTMLCanvasElement | null = null; private bw = 0; private t0 = performance.now(); private raf = 0; private x: CanvasRenderingContext2D;
-  constructor(c: HTMLCanvasElement, private b: Brief) { this.c = c; this.x = c.getContext('2d')!; const f = () => { this.draw(); this.raf = requestAnimationFrame(f); }; f(); }
+  constructor(c: HTMLCanvasElement, private b: Brief, private cx = .6) { this.c = c; this.x = c.getContext('2d')!; const f = () => { this.draw(); this.raf = requestAnimationFrame(f); }; f(); }
   stop() { cancelAnimationFrame(this.raf); }
   /** Scripts call this to tie arrows to the spoken lines. */
   progress = 0;
-  private proj(lat: number, lon: number, W: number, H: number, z: number): [number, number] { const v = this.b.view, k = H / v.span * z, c = Math.cos(v.lat * Math.PI / 180); return [W * .60 + (lon - v.lon) * c * k, H * .5 - (lat - v.lat) * k]; }
+  private proj(lat: number, lon: number, W: number, H: number, z: number): [number, number] { const v = this.b.view, k = H / v.span * z, c = Math.cos(v.lat * Math.PI / 180); return [W * this.cx + (lon - v.lon) * c * k, H * .5 - (lat - v.lat) * k]; }
   private paint(W: number, H: number) {
     const Z = 1.12, r = this.b.kind === 'rir', c = this.base = document.createElement('canvas'); c.width = W * Z; c.height = H * Z; this.bw = W; const x = c.getContext('2d')!; const w = c.width, h = c.height, P = (a: number, o: number) => this.proj(a, o, w, h, 1); x.fillStyle = r ? '#2c0506' : '#10161a'; x.fillRect(0, 0, w, h);
     x.strokeStyle = r ? '#ffd8670d' : '#9cc4ee12'; x.lineWidth = 1; x.beginPath(); for (let o = 10; o < 76; o += 2) { const a = P(6, o), b = P(52, o); x.moveTo(...a); x.lineTo(...b); } for (let a = 8; a < 52; a += 2) { x.moveTo(...P(a, 8)); x.lineTo(...P(a, 76)); } x.stroke();

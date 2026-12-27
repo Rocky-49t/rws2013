@@ -17,8 +17,9 @@ export class World {
   private booms: { t: number; o: Obj }[] = []; private grid = new Map<number, Obj[]>();
   private constructor(public def: MapDef) { this.solids.fine = (id, ox, oy, oz, dx, dy, dz, max) => this.shape(id, ox, oy, oz, dx, dy, dz, max); }
   /** Ray against the model of an object rather than the boxes around it. */
+  /** Set while a shell or rocket is flying: those burst on the outline of anything they can destroy, and only bullets slip through its gaps. */ blunt = false;
   private shape(id: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number): number | null {
-    const o = this.objs[id]; if (!o || o.def.solid) return null; const p = o.p, R = quatToMat(p.q, ROT), k = 1 / p.s, X = (ox - p.x) * k, Y = (oy - p.y) * k, Z = (oz - p.z) * k; const t = rayMesh(p.m, R[0] * X + R[1] * Y + R[2] * Z, R[3] * X + R[4] * Y + R[5] * Z, R[6] * X + R[7] * Y + R[8] * Z, R[0] * dx + R[1] * dy + R[2] * dz, R[3] * dx + R[4] * dy + R[5] * dz, R[6] * dx + R[7] * dy + R[8] * dz, max * k, o.def.mat === Mt.fabric); if (t < 0) return -1;
+    const o = this.objs[id]; if (!o || o.def.solid || this.blunt && o.def.hp < 1e6 && o.solids.length < 4) return null; const p = o.p, R = quatToMat(p.q, ROT), k = 1 / p.s, X = (ox - p.x) * k, Y = (oy - p.y) * k, Z = (oz - p.z) * k; const t = rayMesh(p.m, R[0] * X + R[1] * Y + R[2] * Z, R[3] * X + R[4] * Y + R[5] * Z, R[6] * X + R[7] * Y + R[8] * Z, R[0] * dx + R[1] * dy + R[2] * dz, R[3] * dx + R[4] * dy + R[5] * dz, R[6] * dx + R[7] * dy + R[8] * dz, max * k, o.def.mat === Mt.fabric); if (t < 0) return -1;
     const [a, b, c] = NRM; NRM[0] = R[0] * a + R[3] * b + R[6] * c; NRM[1] = R[1] * a + R[4] * b + R[7] * c; NRM[2] = R[2] * a + R[5] * b + R[8] * c; return t * p.s;
   }
   static async load(def: MapDef): Promise<World> {
