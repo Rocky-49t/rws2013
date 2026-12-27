@@ -9,7 +9,7 @@ export class Gun {
   mag: number; spare: number; cool = 0; rl = 0; rlT = 1; burst = 0; bt = 0; mode = 0; att: string[] = [];
   constructor(public def: GunDef, spare = def.spare) { this.mag = def.mag; this.spare = spare; }
   get reloading() { return this.rl > 0; }
-  reload(): boolean { if (this.rl > 0 || this.spare <= 0 || this.mag >= this.def.mag) return false; this.rl = this.rlT = this.def.rl[this.mag ? 0 : 1]; return true; }
+  reload(): boolean { if (this.rl > 0 || this.spare <= 0 || this.mag >= this.def.mag) return false; this.rl = this.rlT = this.def.rl[this.mag ? 0 : 1] * (this.att.includes('mag') ? .78 : 1); return true; }
   step(dt: number): boolean { this.cool = Math.max(0, this.cool - dt); this.bt += dt; if (this.bt > .28) this.burst = 0; if (this.rl > 0) { this.rl -= dt; if (this.rl <= 0) { this.rl = 0; const keep = this.mag > 0 && this.def.cls !== 'mg' && this.def.cls !== 'launcher' ? 0 : 0; const n = Math.min(this.def.mag - this.mag + keep, this.spare); this.mag += n; this.spare -= n; return true; } } return false; }
 }
 export type Anim = 'none' | 'throw' | 'cheer' | 'salute' | 'surrender' | 'wounded' | 'sit' | 'wave' | 'march' | 'point' | 'type' | 'talk' | 'melee' | 'dead' | 'revive' | 'drive' | 'carry';
@@ -20,7 +20,7 @@ export interface Wound { by?: Soldier | Vehicle | null; team?: Team; x: number; 
 export const EYE = [1.64, 1.12, .34], TOP = [1.80, 1.28, .46];
 
 export class Soldier {
-  readonly isV = false; x = 0; y = 0; z = 0; vx = 0; vz = 0; vy = 0; yaw = 0; ay = 0; ap = 0; stance = 0; eye = 1.64; lean = 0; hp = 100; max = 100; alive = true; down = 0; removed = false; ground = true; air = 0;
+  readonly isV = false; /** When this person can spare ammunition again. */ shareT = 0; x = 0; y = 0; z = 0; vx = 0; vz = 0; vy = 0; yaw = 0; ay = 0; ap = 0; stance = 0; eye = 1.64; lean = 0; hp = 100; max = 100; alive = true; down = 0; removed = false; ground = true; air = 0;
   gun: Gun; alt: Gun | null = null; nades = 1; nadeKind = 'rgren'; supp = 0; flinch = 0; squad: Squad | null = null; name = ''; role = ''; mask = 0; tint: [number, number, number] = [1, 1, 1]; player = false; god = false; /** Cannot be killed by stray fire, only knocked down. */ vital = false; hidden = false; ghost = false; seat: { v: Vehicle; i: number } | null = null;
   anim: Anim = 'none'; animT = 0; phase = 0; reach = 0; aimW = 0; hold = 1; noHit = 0; lastHit: Wound | null = null; firedT = 9; stepAcc = 0;
   // brain

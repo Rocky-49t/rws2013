@@ -5,7 +5,9 @@ import type { Player } from '../sim/player';
 import { Player as PlayerC } from '../sim/player';
 import type { Sim } from '../sim/sim';
 import { Gun, type Soldier } from '../sim/soldier';
+import type { Squad } from '../sim/squad';
 import type { Vehicle } from '../sim/vehicle';
+import { Scene } from './scene';
 import type { Checkpoint, Result } from './store';
 
 /** What a script can wait for: seconds, or something becoming true. */
@@ -23,6 +25,7 @@ export interface Brief { kind: 'us' | 'rir'; lines: [who: string, text: string][
 export interface MissionDef {
   id: string; side: 'us' | 'rir'; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; packs: string[]; minutes: string; blurb: string; hud: 'std' | 'ministry'; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
   team: Team; stages: { id: string; name: string; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
+  /** Rifles offered before the mission, best fit first. Empty when the kit is fixed. */ kit: string[];
   loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number };
 }
 /** What the mission needs from the interface. Tests pass a silent one. */
@@ -33,20 +36,21 @@ const val = (p: P3 | (() => P3)) => typeof p === 'function' ? p() : p;
 const eases = { lin: (t: number) => t, io: (t: number) => t * t * (3 - 2 * t), out: (t: number) => 1 - (1 - t) ** 3 };
 
 export class Mission {
-  stage = 0; vars: Record<string, any> = {}; goals: Goal[] = []; labels: Label[] = []; line: Line | null = null; state: 'run' | 'dead' | 'fail' | 'won' = 'run'; why = ''; cam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; roll: number } | null = null; inCut = false; skipping = false; letterbox = 0; fade = 0; fadeTo = 0; fadeK = 2; cheated = false; mood = 'auto'; time = 0; heat = 0; crew: Record<string, Soldier> = {}; fell: Record<string, boolean> = {}; last: Checkpoint | null = null; base: Record<string, number> = {};
+  stage = 0; vars: Record<string, any> = {}; goals: Goal[] = []; labels: Label[] = []; line: Line | null = null; state: 'run' | 'dead' | 'fail' | 'won' = 'run'; why = ''; cam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; roll: number } | null = null; inCut = false; skipping = false; letterbox = 0; fade = 0; fadeTo = 0; fadeK = 2; cheated = false; mood: string | number = 'auto'; time = 0; heat = 0; crew: Record<string, Soldier> = {}; fell: Record<string, boolean> = {}; last: Checkpoint | null = null; base: Record<string, number> = {};
   private tasks: Task[] = []; private busy = false; private wasGod = false; result: Result | null = null; onCheckpoint?: (c: Checkpoint) => void; private stops: (() => void)[] = []; safe = true;
-  constructor(public def: MissionDef, public sim: Sim, public ui: Ui = SILENT, diff = 1) { sim.diff = DIFFS[diff]; this.stops.push(sim.on(e => { if (e.t === 'dead' && this.state === 'run') { this.state = 'dead'; this.why = e.w?.from ? `Killed by ${e.w.from}` : e.w?.kind === 'fall' ? 'The ground was further away than it looked' : 'Killed in action'; ui.over(this); } if (e.t === 'fail') this.fail(e.m); if (e.t === 'die' && e.s.name && this.crew[e.s.role]) { this.fell[e.s.role] = true; } })); }
+  kit: { a: string; att: string } | null = null; scene: Scene;
+  constructor(public def: MissionDef, public sim: Sim, public ui: Ui = SILENT, diff = 1) { sim.diff = DIFFS[diff]; this.scene = new Scene((x, z) => sim.height(x, z)); this.stops.push(sim.on(e => { if (e.t === 'dead' && this.state === 'run') { this.state = 'dead'; this.why = e.w?.from ? `Killed by ${e.w.from}` : e.w?.kind === 'fall' ? 'The ground was further away than it looked' : 'Killed in action'; ui.over(this); } if (e.t === 'fail') this.fail(e.m); if (e.t === 'die' && e.s.name && this.crew[e.s.role]) { this.fell[e.s.role] = true; } })); }
   get diff() { return DIFFS.indexOf(this.sim.diff); }
   get p(): Player { return this.sim.player!; }
   // ---- starting and saving
   /** Begins at a checkpoint, or at the start. */
-  start(c: Checkpoint | null = null) {
-    const d = this.def; if (c) { this.stage = c.stage; this.vars = structuredClone(c.vars); this.cheated = c.cheated; this.fell = Object.fromEntries(Object.entries(c.mates).map(([k, v]) => [k, !v])); this.base = { ...c.stats }; } d.begin(this, this.stage); const p = this.p; if (c) {
-      if (!p.v) { p.slots = c.slots.map(s => { if (!s) return null; const g = new Gun(GUNS[s.id], s.spare); g.mag = s.mag; g.att = [...s.att]; return g; }); p.cur = p.slots[c.cur] ? c.cur : Math.max(0, p.slots.findIndex(q => q)); p.s.gun = p.gun; } p.frags = Math.max(c.frags, 1); p.smokes = c.smokes; p.dressings = Math.max(c.dressings, 1); p.segs = Math.max(c.segs, 3); p.s.hp = p.segs * 25; p.kits = c.kits; for (const s of c.support) if (s.n > 0) this.sim.support.give(s.id, s.n); this.sim.events.length = 0; for (const g of c.goals) this.goals.push({ id: g.id, text: g.text, opt: g.opt, state: g.state as Goal['state'], r: 5, hint: 'go', t: 0 }); this.sim.stats = { ...this.sim.stats, ...c.stats }; } else { const l = d.loadout; p.give(l.a, l.b, l.c); p.frags = l.frags ?? 3; p.smokes = l.smokes ?? 2; }
-    this.last = this.snap(); this.onCheckpoint?.(this.last); const self = this; this.go((function* (): Script { for (; self.stage < d.stages.length; self.stage++) { self.vars.cp = self.stage; if (self.stage > (c?.stage ?? 0)) { self.last = self.snap(); self.onCheckpoint?.(self.last); self.ui.checkpoint(); } yield* d.stages[self.stage].run(self); } self.win(); })());
+  start(c: Checkpoint | null = null, stage = 0) {
+    const d = this.def; this.stage = stage; if (c) { this.stage = c.stage; this.vars = structuredClone(c.vars); this.cheated = c.cheated; this.fell = Object.fromEntries(Object.entries(c.mates).map(([k, v]) => [k, !v])); this.base = { ...c.stats }; } d.begin(this, this.stage); const p = this.p; if (c) {
+      if (!p.v) { p.slots = c.slots.map(s => { if (!s) return null; const g = new Gun(GUNS[s.id], s.spare); g.mag = s.mag; g.att = [...s.att]; return g; }); p.cur = p.slots[c.cur] ? c.cur : Math.max(0, p.slots.findIndex(q => q)); p.s.gun = p.gun; } p.frags = Math.max(c.frags, 1); p.smokes = c.smokes; p.dressings = Math.max(c.dressings, 1); p.segs = Math.max(c.segs, 3); p.s.hp = p.segs * 25; p.kits = c.kits; for (const s of c.support) if (s.n > 0) this.sim.support.give(s.id, s.n); this.sim.events.length = 0; for (const g of c.goals) this.goals.push({ id: g.id, text: g.text, opt: g.opt, state: g.state as Goal['state'], r: 5, hint: 'go', t: 0 }); this.sim.stats = { ...this.sim.stats, ...c.stats }; } else { const l = d.loadout, k = this.kit; p.give(d.kit.length && k && d.kit.includes(k.a) ? k.a : l.a, l.b, l.c); if (k?.att && p.slots[0]) p.slots[0].att = [k.att]; p.frags = l.frags ?? 3; p.smokes = l.smokes ?? 2; }
+    this.last = this.snap(); this.onCheckpoint?.(this.last); const self = this; this.go((function* (): Script { for (; self.stage < d.stages.length; self.stage++) { self.vars.cp = self.stage; if (self.stage > (c?.stage ?? stage)) { self.last = self.snap(); self.onCheckpoint?.(self.last); self.ui.checkpoint(); } yield* d.stages[self.stage].run(self); } self.win(); })());
   }
   snap(): Checkpoint { const p = this.p; return { mission: this.def.id, stage: this.stage, vars: structuredClone(this.vars), diff: this.diff, slots: p.slots.map(g => g && { id: g.def.id, mag: g.mag, spare: g.spare, att: [...g.att] }), cur: p.cur, frags: p.frags, smokes: p.smokes, dressings: p.dressings, segs: p.segs, kits: p.kits, mates: Object.fromEntries(Object.keys(this.crew).map(k => [k, !this.fell[k]])), support: this.sim.support.list.map(s => ({ id: s.id, n: s.n })), stats: { ...this.sim.stats }, goals: this.goals.filter(g => g.state !== 'on' || g.opt).map(g => ({ id: g.id, text: g.text, state: g.state, opt: g.opt })), cheated: this.cheated, when: Date.now() }; }
-  player(x: number, z: number, yaw = 0, o: { mask?: number; y?: number } = {}) { const s = this.sim.man(this.def.team, x, z, { yaw, y: o.y, name: this.def.who }); if (o.mask !== undefined) s.mask = o.mask; return new PlayerC(this.sim, s); }
+  player(x: number, z: number, yaw = 0, o: { mask?: number; y?: number } = {}) { const s = this.sim.man(this.def.team, x, z, { yaw, y: o.y, name: this.def.who }); if (o.mask !== undefined) s.mask = o.mask; const p = new PlayerC(this.sim, s), L = this.def.loadout, k = this.kit; p.give(k?.a && this.def.kit.includes(k.a) ? k.a : L.a, L.b, L.c); if (k?.att && p.slots[0]) p.slots[0].att = [k.att]; p.frags = L.frags ?? 3; p.smokes = L.smokes ?? 1; return p; }
   /** A squadmate with a name. Anyone who died before the checkpoint stays dead. */
   mate(role: string, x: number, z: number, o: Parameters<Sim['man']>[3] = {}): Soldier | null { if (this.fell[role]) return null; const s = this.sim.man(this.def.team, x, z, { vital: true, role, hp: 160, skill: .8, ...o }); this.crew[role] = s; if (this.sim.mates) this.sim.mates.add(s); return s; }
   // ---- scripts
@@ -54,8 +58,17 @@ export class Mission {
   stop(t: Task | null | undefined) { if (t) t.dead = true; }
   step(dt: number) {
     this.time += dt; const sk = this.skipping; if (this.line) { this.line.t += dt * (sk ? 100 : 1); if (this.line.t >= this.line.dur) this.line = null; } this.heat = Math.max(0, this.heat - dt); this.fade += clamp(this.fadeTo - this.fade, -dt * this.fadeK, dt * this.fadeK); this.letterbox += clamp((this.inCut ? 1 : 0) - this.letterbox, -dt * 2.4, dt * 2.4); for (const g of this.goals) g.t += dt;
-    if (this.state === 'won') { /* let the last scene finish */ } if (this.state === 'dead' || this.state === 'fail') return; this.busy = true; for (const t of [...this.tasks]) { if (t.dead) continue; for (let guard = 0; guard < 400; guard++) { const w = t.wait; if (typeof w === 'number') { t.wait = this.skipping && t.cut ? 0 : w - dt * (guard ? 0 : 1); if (t.wait > 0) break; } else if (w && !w()) break; const r = t.g.next(); if (r.done) { t.dead = true; break; } t.wait = r.value ?? 0; if (typeof t.wait === 'number' && t.wait <= 0 && !(this.skipping && t.cut)) { t.wait = 1e-4; break; } } } this.busy = false; this.tasks = this.tasks.filter(t => !t.dead);
+    this.scene.step(dt); this.boarding(dt);
+    if (this.state === 'dead' || this.state === 'fail') return; this.busy = true; for (const t of [...this.tasks]) { if (t.dead) continue; for (let guard = 0; guard < 400; guard++) { const w = t.wait; if (typeof w === 'number') { t.wait = this.skipping && t.cut ? 0 : w - dt * (guard ? 0 : 1); if (t.wait > 0) break; } else if (w && !w()) break; const r = t.g.next(); if (r.done) { t.dead = true; break; } t.wait = r.value ?? 0; if (typeof t.wait === 'number' && t.wait <= 0 && !(this.skipping && t.cut)) { t.wait = 1e-4; break; } } } this.busy = false; this.tasks = this.tasks.filter(t => !t.dead);
   }
+  private boardT = 0;
+  /** Squadmates climb into the player's car or truck, and out again. */
+  private boarding(dt: number) {
+    const q = this.sim.mates, v = this.sim.player?.v; if (!q) return; for (const s of q.m) { const t = s.seat; if (!t) continue; if (!s.alive) { s.seat = null; continue; } s.x = t.v.x; s.y = t.v.y + .4; s.z = t.v.z; s.vx = s.vz = 0; if (t.v === v && t.v.alive) continue; t.v.riders = t.v.riders.filter(r => r !== s); s.seat = null; const a = t.v.yaw + (t.i % 2 ? 1 : -1) * 1.57, w = this.sim.world.solids, x = t.v.x - Math.sin(a) * (t.v.half[0] + 1 + t.i * .3), z = t.v.z - Math.cos(a) * (t.v.half[0] + 1 + t.i * .3) + t.i * .7; s.x = x; s.z = z; s.y = w.floor(x, z, t.v.y + 1.6, 4, t.v); s.path = null; }
+    this.boardT -= dt; if (this.boardT > 0 || !v || v.def.tracked || v.def.type === 'aa') return; this.boardT = .4; const N = v.def.type === 'truck' ? 4 : v.def.seats; for (const s of q.m) { if (s.seat || !s.up || v.speed > 5) continue; if (dist2(s.x, s.z, v.x, v.z) > 9) continue; const used = new Set(v.riders.map(r => r.seat?.i)); let i = v.def.type === 'truck' ? 0 : 1; while (used.has(i)) i++; if (i >= N + (v.def.type === 'truck' ? 0 : 1)) break; s.seat = { v, i }; s.path = null; s.tgt = null; s.stance = 0; v.riders.push(s); break; }
+  }
+  /** How many squadmates are on board. */
+  get aboard() { return this.sim.mates?.m.filter(s => s.seat).length ?? 0; }
   /** Waits until the condition holds or time runs out. */
   *until(f: () => unknown, max = 1e9): Script { const t0 = this.time; yield () => f() || this.time - t0 > max; }
   // ---- objectives
@@ -81,6 +94,17 @@ export class Mission {
   on(t: string, f: (a: any) => void) { this.stops.push(this.sim.on(e => { if (e.t === t) f((e as any).s ?? (e as any).v); })); }
   /** A thing the player can use, removed after its first use unless told otherwise. */
   use(id: string, label: string, at: P3, f: () => void, o: { r?: number; hold?: number; keep?: boolean; on?: () => boolean } = {}) { const off = this.sim.use({ x: at[0], y: at[1], z: at[2], r: o.r ?? 2.4, label, id, hold: o.hold, on: o.on, act: () => { if (!o.keep) off(); f(); } }); return off; }
+  // ---- fights
+  /** Counts who is still fighting. */
+  left(l: Squad[]) { let n = 0; for (const q of l) for (const s of q.m) if (s.alive && !s.surr) n++; return n; }
+  /** Enemies who come at a place. */
+  wave(team: Team, n: number, x: number, z: number, to: [number, number], o: Parameters<Sim['squad']>[4] & { r?: number; keep?: boolean } = {}) { const q = this.sim.squad(team, this.fit(n), x, z, { spread: 6, ...o }); q.order({ mode: 'attack', x: to[0], z: to[1], r: o.r ?? 14 }); if (o.keep) q.canBreak = false; return q; }
+  /** Enemies who stay where they are. */
+  post(team: Team, n: number, x: number, z: number, o: Parameters<Sim['squad']>[4] & { r?: number; yaw?: number } = {}) { const q = this.sim.squad(team, this.fit(n), x, z, { spread: 5, ...o }); q.order({ mode: 'hold', x, z, r: o.r ?? 10, yaw: o.yaw }); return q; }
+  /** Weaker computers get slightly smaller groups, never fewer than two people. */
+  crowd = 1; private fit(n: number) { return Math.max(Math.min(n, 2), Math.round(n * this.crowd)); }
+  /** Removes people nobody can see any more. */
+  tidy(l: Squad[]) { for (const q of l) for (const s of q.m) if (s.alive) { s.removed = true; s.alive = false; } }
   // ---- cutscenes
   /** Runs a scene with the player's hands off the controls. Holding the skip key jumps to its end. */
   *cut(f: () => Script): Script { const p = this.p; this.inCut = true; this.skipping = false; this.wasGod = p.s.god; p.s.god = true; if (p.v) p.v.god = true; const a = [p.canMove, p.canShoot, p.canUse]; p.canMove = p.canShoot = p.canUse = false; p.ctl.clear(); const t = this.go(f(), true); yield () => t.dead; this.inCut = false; this.skipping = false; this.cam = null; p.s.god = this.wasGod; if (p.v) p.v.god = false; p.safeT = Math.max(p.safeT, 1.5); [p.canMove, p.canShoot, p.canUse] = a; }

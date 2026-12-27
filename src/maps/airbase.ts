@@ -3,7 +3,7 @@ import { RAD } from '../core/math';
 
 /** Khurrayq air base, north of Riyadh. X runs east along the runway, Z runs south. */
 export const AB = {
-  plane: { x: -60, z: 186, yaw: 180 }, terminal: { x: 0, z: -95 }, hangars: [-175, -235, -295], hangarZ: -92, tower: { x: 122, z: -112 }, fuel: { x: 330, z: -165 }, gate: { x: 0, z: -330 },
+  plane: { x: -60, z: 186, yaw: 180 }, rampPitch: 16.6, terminal: { x: 0, z: -95 }, hangars: [-175, -235, -295], hangarZ: -92, tower: { x: 122, z: -112 }, fuel: { x: 330, z: -165 }, gate: { x: 0, z: -330 },
   runwayZ: 300, block: { x: 660, z: 300 }, missiles: { x: -250, z: -106 },
 };
 const steel: [number, number, number][] = [[.55, .30, .22], [.25, .38, .45], [.62, .56, .42], [.30, .40, .30], [.7, .68, .62]];
@@ -26,6 +26,7 @@ export const airbase: MapDef = {
   },
   place(p) {
     const t = p.put('terminal', AB.terminal.x, AB.terminal.z, 180); const hs = AB.hangars.map(x => p.put('hangar', x, AB.hangarZ, 180)); const tw = p.put('tower', AB.tower.x, AB.tower.z, 180); const o1 = p.put('office', 78, -188, 180), o2 = p.put('office', -82, -186, 180), o3 = p.put('office', -150, -222, 90);
+    { const P = AB.plane, h = p.height(P.x, P.z); p.put('c17', P.x, P.z, P.yaw); p.put('c17ramp', P.x, P.z - 13, P.yaw, { y: h + 2.06, pitch: AB.rampPitch }); }
     p.put('radar', 430, -70, 0); p.put('mast', 200, -230, 0); p.put('mast', -330, -200, 0);
     for (const [x, z] of [[AB.fuel.x - 16, AB.fuel.z - 16], [AB.fuel.x + 16, AB.fuel.z - 16], [AB.fuel.x - 16, AB.fuel.z + 16], [AB.fuel.x + 16, AB.fuel.z + 16]]) p.put('fueltank', x, z, 45, { tag: 'fuel' }); p.put('pump', AB.fuel.x - 34, AB.fuel.z, 90); p.put('pump', AB.fuel.x - 34, AB.fuel.z + 14, 90); p.put('pipes', AB.fuel.x, AB.fuel.z + 34, 0); p.box('hesco4', AB.fuel.x, AB.fuel.z, 84, 84, 0, 4.6, { gap: (t, x) => Math.abs(x - AB.fuel.x) < 7 || p.rng.chance(.12) });
     [-420, -300, 300, 420].forEach(x => p.put('shelter', x, 565, 0));
