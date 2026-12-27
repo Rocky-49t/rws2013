@@ -14,9 +14,9 @@ import { PACKS, type Checkpoint, type Kit, type Result } from './store';
 export type Wait = number | (() => unknown);
 export type Script = Generator<Wait, void, unknown>;
 export type P3 = [number, number, number];
-export type Hint = 'go' | 'use' | 'clear' | 'drive' | 'kill' | 'wait';
-export interface Goal { id: string; text: string; opt: boolean; state: 'on' | 'done' | 'failed'; at?: () => P3 | null; r: number; hint: Hint; n?: () => [number, number]; label?: string; t: number }
-export interface GoalOpts { opt?: boolean; at?: P3 | (() => P3 | null); r?: number; hint?: Hint; n?: () => [number, number]; label?: string; quiet?: boolean }
+export type Hint = 'go' | 'use' | 'clear' | 'drive' | 'kill' | 'wait' | 'mark';
+export interface Goal { id: string; text: string; opt: boolean; state: 'on' | 'done' | 'failed'; at?: () => P3 | null; r: number; hint: Hint; n?: () => [number, number]; label?: string; t: number; /** What a tester without eyes should point the laser at. */ bot?: () => P3 | null }
+export interface GoalOpts { opt?: boolean; at?: P3 | (() => P3 | null); r?: number; hint?: Hint; n?: () => [number, number]; label?: string; quiet?: boolean; bot?: () => P3 | null }
 export interface Label { id: string; at: () => P3; text: string; k: 'friend' | 'info' | 'liberated' | 'danger' }
 export interface Line { who: string; text: string; t: number; dur: number; x?: () => P3 }
 export interface CamShot { from: P3 | (() => P3); to?: P3 | (() => P3); look: P3 | (() => P3); lookTo?: P3 | (() => P3); fov?: number; fovTo?: number; d: number; roll?: number; ease?: 'io' | 'lin' | 'out' }
@@ -86,7 +86,7 @@ export class Mission {
   /** Waits until the condition holds or time runs out. */
   *until(f: () => unknown, max = 1e9): Script { const t0 = this.time; yield () => f() || this.time - t0 > max; }
   // ---- objectives
-  goal(id: string, text: string, o: GoalOpts = {}): Goal { let g = this.goals.find(q => q.id === id); const at = o.at && typeof o.at !== 'function' ? (() => o.at as P3) : o.at as (() => P3 | null) | undefined; if (g) { Object.assign(g, { text, at, state: 'on', n: o.n, label: o.label, hint: o.hint ?? g.hint, r: o.r ?? g.r, t: 0 }); if (!o.quiet) this.ui.goal(g, 'update'); return g; } g = { id, text, opt: !!o.opt, state: 'on', at, r: o.r ?? 5, hint: o.hint ?? 'go', n: o.n, label: o.label, t: 0 }; this.goals.push(g); if (!o.quiet) this.ui.goal(g, 'new'); return g; }
+  goal(id: string, text: string, o: GoalOpts = {}): Goal { let g = this.goals.find(q => q.id === id); const at = o.at && typeof o.at !== 'function' ? (() => o.at as P3) : o.at as (() => P3 | null) | undefined; if (g) { Object.assign(g, { text, at, state: 'on', n: o.n, bot: o.bot, label: o.label, hint: o.hint ?? g.hint, r: o.r ?? g.r, t: 0 }); if (!o.quiet) this.ui.goal(g, 'update'); return g; } g = { id, text, opt: !!o.opt, state: 'on', at, r: o.r ?? 5, hint: o.hint ?? 'go', n: o.n, bot: o.bot, label: o.label, t: 0 }; this.goals.push(g); if (!o.quiet) this.ui.goal(g, 'new'); return g; }
   done(id: string) { const g = this.goals.find(q => q.id === id); if (!g || g.state !== 'on') return; g.state = 'done'; g.t = 0; this.ui.goal(g, 'done'); }
   failGoal(id: string) { const g = this.goals.find(q => q.id === id); if (!g || g.state !== 'on') return; g.state = 'failed'; g.t = 0; this.ui.goal(g, 'failed'); }
   drop(id: string) { this.goals = this.goals.filter(q => q.id !== id); }

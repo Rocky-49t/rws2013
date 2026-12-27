@@ -17,7 +17,7 @@ export interface CrowdSpot { x: number; y: number; z: number; yaw: number; pose:
 export interface CrowdPose { anim?: Anim; speed?: number; aimPitch?: number; aimYaw?: number }
 /** Many people who share a few movements. */
 export class Mob { vx = 0; vz = 0; gone = false; paused = false; dx = 0; dz = 0; dirty = false; constructor(public model: string, public gun: string, public poses: CrowdPose[], public men: CrowdSpot[], /** Sound of each step. */ public step = '') { } pose(k: number, p: CrowdPose) { Object.assign(this.poses[k], p); this.dirty = true; } }
-export interface Spray { x: number; y: number; z: number; r: number; rate: number; kind: 'confetti' | 'fire' | 'smoke' | 'column' | /** Water from a pump, thrown at `to`. */ 'jet' | /** Fog that lies on the water. */ 'mist'; to?: [number, number, number]; s: number; t: number; on: boolean; id?: number }
+export interface Spray { x: number; y: number; z: number; r: number; rate: number; kind: 'confetti' | 'fire' | 'smoke' | 'column' | /** Water from a pump, thrown at `to`. */ 'jet' | /** Fog that lies on the water, or dust with a `tint`. */ 'mist'; to?: [number, number, number]; tint?: [number, number, number]; a?: number; s: number; t: number; on: boolean; id?: number }
 /** A flag that can be raised, lowered or taken away. */
 export interface Flag { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; to: number; gone: boolean; /** Paper on a wall: it doesn't wave. */ still?: boolean; lit?: boolean; pitch?: number }
 /** Any model a script moves by hand: a ball, a parachute, a hatch, a crate on a rope. */

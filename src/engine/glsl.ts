@@ -78,6 +78,9 @@ vec3 shade(Surf s, vec3 wp, vec3 gn, float dist, float sunVis){
     if (sv > 0.) sv *= sunShadow(wp, gn, dist);
     vec3 H = normalize(V + uSunDir); float nh = sat(dot(n, H)), vh = sat(dot(V, H)); float nlc = sat(nl);
     vec3 F = f0 + (1.-f0)*pow(1.-vh, 5.);
+    #ifdef GROUND
+    F *= mix(1., .16, smoothstep(.45, .68, s.rough)); // dust hides its own reflections
+    #endif
     col += uSunCol * sv * nlc * (dif + F * min(D_GGX(nh, a) * V_Smith(nv, nlc, a) * PI, 24.));
     col += uSunCol * sv * s.trans * dif * sat(-nl*.6+.35);
   }
