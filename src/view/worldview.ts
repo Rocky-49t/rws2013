@@ -4,6 +4,7 @@ import type { Gfx } from '../engine/gfx';
 import { model } from '../engine/models';
 import { Terrain } from '../engine/terrain';
 import * as THREE from 'three';
+import { Water } from '../engine/water';
 import { U, WHITE } from '../engine/uniforms';
 import type { LampMap } from '../world/lamps';
 import type { Obj, World } from '../world/world';
@@ -23,7 +24,8 @@ class LampView {
 export class WorldView {
   private lamps: LampView | null = null;
   terrain: Terrain; roads: Roads; signs!: Signs; batches = new Map<string, Batch>(); private items = new Map<Obj, { i: Item; b: Batch }>();
-  private constructor(private gfx: Gfx, public world: World) { this.terrain = new Terrain(gfx, world.hm, world.def.ground, U.uSunDir.value.toArray()); this.roads = new Roads(gfx, world.hm, world.def.roads); for (const o of world.objs) this.show(o); const N = world.def.night; if (world.lamps) this.lamps = new LampView(world.lamps, N?.k ?? 1); U.uNight.value.set(N?.windows ?? 0, N?.glow ?? 0, 0, 0); }
+  water: Water | null = null;
+  private constructor(private gfx: Gfx, public world: World) { this.terrain = new Terrain(gfx, world.hm, world.def.ground, U.uSunDir.value.toArray()); this.roads = new Roads(gfx, world.hm, world.def.roads); if (world.def.water) this.water = new Water(gfx, world.def.water, world.hm, this.terrain.hg, this.terrain.hs); for (const o of world.objs) this.show(o); const N = world.def.night; if (world.lamps) this.lamps = new LampView(world.lamps, N?.k ?? 1); U.uNight.value.set(N?.windows ?? 0, N?.glow ?? 0, 0, 0); }
   private power = 1; step(dt: number) { this.lamps?.step(dt); const N = this.world.def.night; if (N) { this.power += Math.max(-dt * .8, Math.min(dt * .8, this.world.power - this.power)); U.uNight.value.x = (N.windows ?? 0) * this.power; } }
   static async create(gfx: Gfx, w: World) { const tex = await loadSigns(); const v = new WorldView(gfx, w); v.signs = new Signs(gfx, w.signs, tex); return v; }
   batch(m: string) { let b = this.batches.get(m); if (!b) { b = new Batch(this.gfx, model(m)); const R = b.def.radius; b.far = (FAR[m] ?? 1) * (R > 14 ? .45 : 1); b.detail = Math.max(.24, Math.min(1, 5 / R)); if (SMALL.has(m)) b.shadowMin = .3; this.batches.set(m, b); } return b; }
@@ -31,5 +33,5 @@ export class WorldView {
   drop(o: Obj) { const e = this.items.get(o); if (e) { e.b.remove(e.i); this.items.delete(o); } }
   /** Call when an object was destroyed or replaced. */
   refresh(o: Obj, gone = false) { this.show(o); if (gone) this.signs.hide(o.cx, o.cy, o.cz, o.r * .75 + .6); }
-  dispose() { this.lamps?.dispose(); U.uNight.value.set(0, 0, 0, 0); U.uSpotPos.value.w = 0; this.terrain.dispose(); this.roads.dispose(); this.signs.dispose(); for (const b of this.batches.values()) b.dispose(); this.batches.clear(); this.items.clear(); }
+  dispose() { this.lamps?.dispose(); this.water?.dispose(); U.uNight.value.set(0, 0, 0, 0); U.uSpotPos.value.w = 0; this.terrain.dispose(); this.roads.dispose(); this.signs.dispose(); for (const b of this.batches.values()) b.dispose(); this.batches.clear(); this.items.clear(); }
 }

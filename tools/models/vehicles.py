@@ -270,7 +270,7 @@ def shizzle(m):
     m.cyl((0, .32, -3.6), .28, .3, TYRE, 'x', 16, d=1); m.prism([(8.4, 1.9), (9.6, 4.1), (10.2, 4.1), (9.7, 1.7)], .16, A, axis='x', b=.04); m.cyl((0, 3.7, -.3), .16, .7, STL, 'y', 14)
     m.node('rotor', (0, 4.05, -.3)); m.cyl((0, 4.05, -.3), .30, .22, STL, 'y', 14)
     for i in range(5): m.prism([(.3, -.09), (8.6, -.24), (8.6, .22), (.3, .09)], .035, BLK, (0, 4.08, -.3), axis='y', r=(0, i * 72, 0), b=0)
-    m.node('tail', (.28, 3.7, 9.75)); m.cyl((.2, 3.7, 9.75), .10, .2, STL, 'x', 10); [m.box((.28, 3.7, 9.75), (.03, 2.9, .18), BLK, r=(i * 60, 0, 0), b=0) for i in range(3)]; m.use('root'); m.sock('door', (1.35, 1.3, -1.2), (1, 0, 0))
+    m.node('tail', (.28, 3.7, 9.75)); m.cyl((.2, 3.7, 9.75), .10, .2, STL, 'x', 10); [m.box((.28, 3.7, 9.75), (.03, 2.9, .18), BLK, r=(i * 60, 0, 0), b=0) for i in range(3)]; m.use('root'); m.sock('door', (1.35, 1.3, -1.2), (1, 0, 0)); m.sock('muzzle', (0, .95, -5.7)); m.sock('podL', (-2.2, 1.0, -.7)); m.sock('podR', (2.2, 1.0, -.7)); m.sock('driver', (-.42, 1.98, -4.2)); m.sock('hatch', (.42, 1.98, -4.2)); m.sock('cmdr', (-.42, 1.95, -4.7)); m.sock('mgeye', (0, 1.6, -5.2)); [m.sock(f'bench{i}', (x, 1.35, z)) for i, (x, z) in enumerate([(-.8, -.6), (.8, -.6), (-.8, .5), (.8, .5)])]
 def c17(m):
     """Walkable: the cargo hold is open at the back. The ramp is its own model so it can move."""
     A = Mat('paint', '#8b9296', .05, .95, .35); I = Mat('paint', '#6f756f', .05, 1.05, .5); FL = Mat('steel', '#5c5d5a', .3, 1.2, .9); m.smooth = 42

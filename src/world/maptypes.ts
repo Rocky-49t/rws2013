@@ -1,4 +1,5 @@
 /** What a map file declares. The same description builds the terrain offline and places objects in the game. */
+import type { WaterLook } from './waves';
 import { Rng, RAD, spline } from '../core/math';
 import type { GroundLook } from '../engine/terrain';
 import type { Look } from '../engine/gfx';
@@ -19,6 +20,7 @@ export interface Shaper {
   paint(ch: 0 | 1 | 2 | 3, x: number, z: number, r: number, k?: number): void; each(f: (x: number, z: number, h: number) => number): void; height(x: number, z: number): number;
 }
 export interface MapDef {
+  /** A sea, a harbor or a canal: everything lower than this is under water. */ water?: WaterLook;
   id: string; name: string; size: number; n: number; m: number; seed: number; /** Another map's baked terrain and navigation, when only the look or the light differs. */ base?: string;
   /** Lamps burn, windows glow. The light map covers a square around x, z. */ /** Cell size of the walkable mesh. Small cells find their way through narrow doors and stairwells. */ cell?: number; night?: { x: number; z: number; size: number; k?: number; windows?: number; glow?: number };
   /** Real elevation data to start from. */
