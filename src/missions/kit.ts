@@ -38,3 +38,5 @@ export class Watch {
       if (k > .3 && !this.told) { this.told = true; this.o.onNear?.(); } m.gauge = k > .04 ? { label: this.o.label ?? 'Attention', k, bad: .55 } : null; if (who) { if (this.fuse < 0) this.fuse = G; this.fuse -= .15; if (this.fuse <= 0) this.raise(); } else if (this.fuse >= 0) { this.fuse = -1; if (m.time - this.last > 6) { this.last = m.time; this.o.onSave?.(); } } } this.off(); m.gauge = null;
   }
 }
+/** Takes the bridge in Riyadh down, one span after the other. */
+export function dropBridge(m: Mission) { const s = m.sim, l = s.world.standing('bridge'); l.forEach((o, i) => s.after(.2 + i * .34, () => { s.explode(o.cx, -1, o.cz, 16, 50, { team: 'civ', fire: true, ground: true }); s.explode(o.cx + 5, -4, o.cz + 5, 9, 50, { team: 'civ', fire: true, ground: false }); s.world.break(o, 20); m.ui.sound('collapse', o.cx, 0, o.cz, 1); })); }

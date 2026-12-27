@@ -10,7 +10,7 @@ export class Bot {
   private up = false; private was: unknown = null; last: unknown; vlast = ''; constructor(public m: Mission) { }
   /** How far away it notices tanks, in metres. People manage about 1300. */
   far = +((globalThis as { process?: { env: Record<string, string> } }).process?.env.FAR ?? 2300);
-  private goal(): Goal | null { const g = this.m.goals.filter(q => q.state === 'on' && q.at?.()); return g.find(q => q.id === 'spare') ?? (this.extra ? g.find(q => q.opt) : null) ?? g.find(q => !q.opt && q.id === this.m.vars.first) ?? g.find(q => !q.opt && q.hint === 'use') ?? g.find(q => !q.opt) ?? null; }
+  private goal(): Goal | null { const g = this.m.goals.filter(q => q.state === 'on' && q.at?.()); return g.find(q => q.id === 'spare') ?? (this.extra ? g.find(q => q.opt && q.id !== 'take') : null) ?? g.find(q => !q.opt && q.id === this.m.vars.first) ?? g.find(q => !q.opt && q.hint === 'use') ?? g.find(q => !q.opt) ?? null; }
   step(dt: number) {
     const m = this.m, p = m.p, c = p.ctl, s = p.s, sim = m.sim; c.mx = c.mz = 0; c.fire = c.aim = c.sprint = c.useHold = c.coax = false; if (m.inCut) { if (this.skip && m.time > 1) m.skipping = true; return; } if (p.dead) return; if (s.down > 0) return; const veh = p.v; const me = veh ?? s; if (veh !== this.was) { this.was = veh; this.path = null; this.seeT = 0; this.see = null; }
     // targets
@@ -38,7 +38,7 @@ export class Bot {
       if (this.hide >= 0) { this.hideT += dt; const i = this.hide, d = dist2(W[i], W[i + 2], s.x, s.z); if ((s.hp >= cap - 2 && p.hurtT > 3 && (p.segs >= 3 || !p.dressings)) || this.hideT > 26 || (d < 1.2 && p.hurtT < .5 && this.hideT > 5)) this.hide = -1; else { g = { id: 'cover', text: '', opt: true, state: 'on', at: () => null, r: 1, hint: 'go', t: 0 }; at = [W[i], W[i + 1], W[i + 2]]; go = d > .7; if (d < 1.4) { if (s.stance === 0) c.crouch = true; if (p.segs < 4 && p.dressings > 0 && p.dressT <= 0) c.dress = true; if (p.gun.mag < p.gun.def.mag * .5) c.reload = true; aim = false; } else { c.sprint = true; aim = false; } } }
     }
     if (at && !veh && (g!.hint === 'use' || g!.hint === 'kill') && gd < 5 && !(aim && dist2(t!.x, t!.z, s.x, s.z) < 25 && !t!.isV)) { s.eyePos(E); aim = false; want = yawOf(at[0] - s.x, at[2] - s.z); wp = clamp(Math.atan2(at[1] - E[1], Math.max(.3, gd)), -1.3, 1.3); lookAt = true; }
-    if (p.use && !veh) { const u = p.use; if (g?.hint === 'use' && at && gd < Math.max(7, u.r + 4) || /help|resupply|ammo|cut|plant|cheer/i.test(u.label)) { this.hold += dt; if (u.hold || this.hold > .3) { c.useHold = true; c.use = true; if (!u.hold) this.hold = -1; } if (u.hold) go = false; } } if (!veh && p.segs * 25 - s.hp > 40 && p.dressings > 0 && !t && p.dressT <= 0) c.dress = true;
+    if (p.use && !veh) { const u = p.use; if (g?.hint === 'use' && at && gd < Math.max(7, u.r + 4) && !(m.goals.some(q => q.id === 'take' && q.state === 'on') && !m.vars.now) || /help|resupply|ammo|cut|plant|cheer|grenade/i.test(u.label)) { this.hold += dt; if (u.hold || this.hold > .3) { c.useHold = true; c.use = true; if (!u.hold) this.hold = -1; } if (u.hold) go = false; } } if (!veh && p.segs * 25 - s.hp > 40 && p.dressings > 0 && !t && p.dressT <= 0) c.dress = true;
     // get out near the end of a drive
     if (veh && !veh.def.tracked && veh.enter && at && gd < (g!.hint === 'drive' ? 6 : 18) && g!.hint !== 'drive') { c.jump = true; if (veh.speed < 2) { c.use = true; c.useHold = true; } return; }
     this.back -= dt; if (go && at) {
