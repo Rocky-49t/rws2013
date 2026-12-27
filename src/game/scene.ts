@@ -1,4 +1,5 @@
 /** People and effects placed by mission scripts. Pure data, so scripts also run without graphics; the view copies it to the screen. */
+import type { Look } from '../engine/gfx';
 import { clamp, wrap, yawOf } from '../core/math';
 import type { Anim } from '../sim/soldier';
 export class Act {
@@ -26,6 +27,7 @@ export class Beam { on = true; gone = false; k = 1; constructor(public x: number
 /** One nuclear weapon. Time runs from the first light; the wave leaves the ground zero at `speed`. */
 export class Nuke { t = 0; paused = false; constructor(public x: number, public y: number, public z: number, public speed = 270) { } /** Distance the wave has covered. */ get front() { return this.t * this.speed; } }
 export class Scene {
+  /** The light of another hour: what the map's look changes to. The sky stays the same. */ look: Partial<Look> | null = null;
   /** Dust in the air, 0 to 1, and how fast it follows. */ storm = 0; stormK = .4; /** What drifts past the camera. */ air: { kind: 'ash' | 'sand' | 'snow' | 'rain'; k: number } | null = null; /** Specks on the picture, near radiation. */ rad = 0; nuke: Nuke | null = null; /** White light on the eye; fades by itself. */ flash = 0; /** Shaking that lasts. */ quake = 0; /** Direction and strength of the wind. */ wind: [number, number] = [1.2, .5];
   acts: Act[] = []; mobs: Mob[] = []; sprays: Spray[] = []; flags: Flag[] = []; things: Thing[] = []; beams: Beam[] = []; constructor(private h: (x: number, z: number) => number) { }
   act(model: string, x: number, z: number, yaw = 0, o: Partial<Pick<Act, 'gun' | 'mask' | 'tint' | 'anim' | 's' | 'relax'>> & { y?: number } = {}) { const a = new Act(model, o.gun ?? ''); a.at(x, o.y ?? this.h(x, z), z, yaw); if (o.mask !== undefined) a.mask = o.mask; if (o.tint) a.tint = o.tint; if (o.anim) a.anim = o.anim; if (o.s) a.s = o.s; if (o.relax !== undefined) a.relax = o.relax; this.acts.push(a); return a; }
