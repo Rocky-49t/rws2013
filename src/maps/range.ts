@@ -46,7 +46,7 @@ export const range: MapDef = {
     p.put('table', T.x, T.z, 0); p.put('chair', T.x, T.z + .95, 0); p.put('flagpole', O.x - 8, O.z + 8, 0); p.sign('flag_us', O.x - 8, h(O.x - 8, O.z + 8) + 8, O.z + 8, 200, 3.4, 1.8, { flag: true });
     p.put('board', O.x - 4.2, O.z - 4.6, 24); p.sign('rs_range', O.x - 4.2 - .0, h(O.x, O.z) + .60, O.z - 4.6 + .22, 24, .80, .25, { pitch: 14, both: true });
     // things people left in the basin
-    J([['wreck_a', -36, 86, 40], ['wreck_b', 40, 50, 210], ['crate_l', 10, 108, 30], ['barrel', 12, 106, 0], ['jersey', -16, 92, 80], ['goattent', -44, 48, 60], ['well', 30, 92, 0], ['jersey', 4, -28, 70], ['crate_l', -18, -50, 20], ['jersey', -66, -152, 30], ['crate_l', -40, -200, 0], ['jersey', 30, -254, 60], ['jersey', 70, -318, 10], ['crate_l', 34, -400, 40], ['jersey', -38, -470, 100]]);
+    J([['wreck_a', -36, 86, 40], ['wreck_b', 40, 50, 210], ['wreck_a', 18, 84, 100], ['crate_l', 10, 108, 30], ['barrel', 12, 106, 0], ['jersey', -16, 92, 80], ['goattent', -44, 48, 60], ['well', 30, 92, 0], ['jersey', 4, -28, 70], ['crate_l', -18, -50, 20], ['jersey', -66, -152, 30], ['crate_l', -40, -200, 0], ['jersey', 30, -254, 60], ['jersey', 70, -318, 10], ['crate_l', 34, -400, 40], ['jersey', -38, -470, 100]]);
     // the hill, and who is on it
     J([['sandring', -16, 6, 180], ['sandring', 0, 7, 180], ['sandring', 16, 6, 180], ['tent', -12, -8, 0, { tint: DU }], ['tent', 10, -9, 0, { tint: DU }], ['ammo', -8, 2, 0], ['ammo', 8, 2, 0], ['crate_l', 22, -4, 30], ['camonet', 0, -2, 0]], RG.hill.x, RG.hill.z); p.put('flagpole', RG.hill.x - 24, RG.hill.z + 4, 0); p.sign('flag_rir', RG.hill.x - 24, h(RG.hill.x - 24, RG.hill.z + 4) + 8, RG.hill.z + 4, 190, 4.4, 2.7, { flag: true });
     // fallen rock along the foot of the walls
@@ -55,3 +55,9 @@ export const range: MapDef = {
   zones: [{ name: 'post', x: -14, z: 178, w: 190, d: 124 }, { name: 'west', x: -160, z: 190, w: 150, d: 170 }, { name: 'basin', x: -20, z: 62, w: 190, d: 140 }, { name: 'south', x: 0, z: 300, w: 220, d: 140 }],
   scatter: [{ m: 'scrub', per: 1100, min: .42, s: [.7, 1.5] }, { m: 'rock_s', per: 2600, min: .42, s: [.5, 1.5] }, { m: 'rock_m', per: 15000, min: .46, s: [.6, 1.6] }, { m: 'bush', per: 15000, min: .5, s: [.6, 1.1] }, { m: 'acacia', per: 34000, min: .5, s: [.7, 1.2], slope: .2 }],
 };
+const LEN = (() => { const o = [0]; for (let i = 1; i < LINE.length; i++) o.push(o[i - 1] + hyp(LINE[i][0] - LINE[i - 1][0], LINE[i][1] - LINE[i - 1][1])); return o; })();
+/** A place in the middle of the canyon, that many meters from the basin, and which way it goes on. */
+export function along(d: number): [x: number, z: number, yaw: number] { let i = 1; while (i < LEN.length - 1 && LEN[i] < d) i++; const k = clamp((d - LEN[i - 1]) / (LEN[i] - LEN[i - 1] || 1), 0, 1), a = LINE[i - 1], b = LINE[i], c = LINE[Math.max(0, i - 3)], e = LINE[Math.min(LINE.length - 1, i + 2)]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(-(e[0] - c[0]), -(e[1] - c[1]))]; }
+/** How far down the canyon a place is. */
+export function mark(x: number, z: number) { let b = 1e9, o = 0; for (let i = 0; i < LINE.length; i++) { const d = hyp(x - LINE[i][0], z - LINE[i][1]); if (d < b) { b = d; o = LEN[i]; } } return o; }
+export const CANYON = LEN[LEN.length - 1];

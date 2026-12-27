@@ -113,6 +113,7 @@ export class Vehicle {
   }
   /** The person behind a roof gun stands in the open, and the gun stops with them. */
   hurtGunner(s: Sim, d: number, by: Soldier | Vehicle | null = null) { if (this.gunnerHp <= 0) return; this.gunnerHp -= d; if (this.gunnerHp > 0) return; this.turretOk = 0; this.holdFire = true; const o = [0, 0, 0]; this.sock('hatch', o); s.emit({ t: 'module', v: this, m: 'gunner' }); if (by) { s.stats.kills++; s.emit({ t: 'mark', k: 'kill' }); } }
+  /** Has its own opinion about coming down. */ noDown = false;
   /** Instead of being destroyed: what happens when there is nothing left of it. */ faint: ((by: Soldier | Vehicle | null) => void) | null = null;
   damage(s: Sim, d: number, by: Soldier | Vehicle | null, team?: Team, cook = false) { if (!this.alive || this.god) return; if (this.player) d *= s.diff.dmg * .62; this.hp -= d; this.dmgT = 0; this.lastBy = by; if (this.player) s.emit({ t: 'vhurt', v: this, d, by }); if (this.hp <= 0 && this.faint) { this.hp = 1; this.faint(by); } else if (this.hp <= 0) this.die(s, by, team, cook); else if (this.tgt === null && by && !this.player) { this.lk = [by.x, by.y, by.z]; this.seen = 2; this.tgt = by; this.react = .8; } }
   die(s: Sim, by: Soldier | Vehicle | null, team?: Team, cook = false) {

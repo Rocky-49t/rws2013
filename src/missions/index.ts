@@ -17,4 +17,5 @@ import { r1 } from './r1';
 import { s1 } from './s1';
 import { s2 } from './s2';
 import { s3 } from './s3';
-export const MISSIONS: Record<string, MissionDef> = { c1, c2, c3, ci, c4, c5, c6, c7, c8, c9, c10, c11, c12, ep, s1, s2, s3, r1 };
+import { s4 } from './s4';
+export const MISSIONS: Record<string, MissionDef> = { c1, c2, c3, ci, c4, c5, c6, c7, c8, c9, c10, c11, c12, ep, s1, s2, s3, s4, r1 };
