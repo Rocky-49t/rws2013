@@ -1,0 +1,94 @@
+/** Runs a mission: scripts, objectives, dialogue, cutscenes, checkpoints and the result. Contains no graphics, so tests can play missions too. */
+import { clamp, dist2, lerp } from '../core/math';
+import { DIFFS, GUNS, type Team } from '../sim/defs';
+import type { Player } from '../sim/player';
+import { Player as PlayerC } from '../sim/player';
+import type { Sim } from '../sim/sim';
+import { Gun, type Soldier } from '../sim/soldier';
+import type { Vehicle } from '../sim/vehicle';
+import type { Checkpoint, Result } from './store';
+
+/** What a script can wait for: seconds, or something becoming true. */
+export type Wait = number | (() => unknown);
+export type Script = Generator<Wait, void, unknown>;
+export type P3 = [number, number, number];
+export type Hint = 'go' | 'use' | 'clear' | 'drive' | 'kill' | 'wait';
+export interface Goal { id: string; text: string; opt: boolean; state: 'on' | 'done' | 'failed'; at?: () => P3 | null; r: number; hint: Hint; n?: () => [number, number]; label?: string; t: number }
+export interface GoalOpts { opt?: boolean; at?: P3 | (() => P3 | null); r?: number; hint?: Hint; n?: () => [number, number]; label?: string; quiet?: boolean }
+export interface Label { id: string; at: () => P3; text: string; k: 'friend' | 'info' | 'liberated' | 'danger' }
+export interface Line { who: string; text: string; t: number; dur: number; x?: () => P3 }
+export interface CamShot { from: P3 | (() => P3); to?: P3 | (() => P3); look: P3 | (() => P3); lookTo?: P3 | (() => P3); fov?: number; fovTo?: number; d: number; roll?: number; ease?: 'io' | 'lin' | 'out' }
+export interface Challenge { id: string; text: string; test(m: Mission): boolean }
+export interface Brief { kind: 'us' | 'rir'; lines: [who: string, text: string][]; arrows: { side: 'us' | 'rir'; pts: [lat: number, lon: number][]; at: number }[]; points: { name: string; lat: number; lon: number; at: number; k?: 'base' | 'target' | 'city' }[]; view: { lat: number; lon: number; span: number } }
+export interface MissionDef {
+  id: string; side: 'us' | 'rir'; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; packs: string[]; minutes: string; blurb: string; hud: 'std' | 'ministry'; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
+  team: Team; stages: { id: string; name: string; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
+  loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number };
+}
+/** What the mission needs from the interface. Tests pass a silent one. */
+export interface Ui { say(l: Line): void; hush(): void; goal(g: Goal, k: 'new' | 'done' | 'failed' | 'update'): void; note(text: string, k?: string): void; title(a: string, b: string, c: string): void; big(text: string, sub?: string, k?: string): void; checkpoint(): void; music(k: string): void; dur(who: string, text: string): number; sound(n: string, x?: number, y?: number, z?: number, v?: number): void; hint(text: string, d?: number): void; over(m: Mission): void }
+export const SILENT: Ui = { say() { }, hush() { }, goal() { }, note() { }, title() { }, big() { }, checkpoint() { }, music() { }, dur: (_, t) => .5 + t.length / 15, sound() { }, hint() { }, over() { } };
+class Task { wait: Wait | null = null; dead = false; constructor(public g: Script, public cut = false) { } }
+const val = (p: P3 | (() => P3)) => typeof p === 'function' ? p() : p;
+const eases = { lin: (t: number) => t, io: (t: number) => t * t * (3 - 2 * t), out: (t: number) => 1 - (1 - t) ** 3 };
+
+export class Mission {
+  stage = 0; vars: Record<string, any> = {}; goals: Goal[] = []; labels: Label[] = []; line: Line | null = null; state: 'run' | 'dead' | 'fail' | 'won' = 'run'; why = ''; cam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; roll: number } | null = null; inCut = false; skipping = false; letterbox = 0; fade = 0; fadeTo = 0; fadeK = 2; cheated = false; mood = 'auto'; time = 0; heat = 0; crew: Record<string, Soldier> = {}; fell: Record<string, boolean> = {}; last: Checkpoint | null = null; base: Record<string, number> = {};
+  private tasks: Task[] = []; private busy = false; private wasGod = false; result: Result | null = null; onCheckpoint?: (c: Checkpoint) => void; private stops: (() => void)[] = []; safe = true;
+  constructor(public def: MissionDef, public sim: Sim, public ui: Ui = SILENT, diff = 1) { sim.diff = DIFFS[diff]; this.stops.push(sim.on(e => { if (e.t === 'dead' && this.state === 'run') { this.state = 'dead'; this.why = e.w?.from ? `Killed by ${e.w.from}` : e.w?.kind === 'fall' ? 'The ground was further away than it looked' : 'Killed in action'; ui.over(this); } if (e.t === 'fail') this.fail(e.m); if (e.t === 'die' && e.s.name && this.crew[e.s.role]) { this.fell[e.s.role] = true; } })); }
+  get diff() { return DIFFS.indexOf(this.sim.diff); }
+  get p(): Player { return this.sim.player!; }
+  // ---- starting and saving
+  /** Begins at a checkpoint, or at the start. */
+  start(c: Checkpoint | null = null) {
+    const d = this.def; if (c) { this.stage = c.stage; this.vars = structuredClone(c.vars); this.cheated = c.cheated; this.fell = Object.fromEntries(Object.entries(c.mates).map(([k, v]) => [k, !v])); this.base = { ...c.stats }; } d.begin(this, this.stage); const p = this.p; if (c) {
+      if (!p.v) { p.slots = c.slots.map(s => { if (!s) return null; const g = new Gun(GUNS[s.id], s.spare); g.mag = s.mag; g.att = [...s.att]; return g; }); p.cur = p.slots[c.cur] ? c.cur : Math.max(0, p.slots.findIndex(q => q)); p.s.gun = p.gun; } p.frags = Math.max(c.frags, 1); p.smokes = c.smokes; p.dressings = Math.max(c.dressings, 1); p.segs = Math.max(c.segs, 3); p.s.hp = p.segs * 25; p.kits = c.kits; for (const s of c.support) if (s.n > 0) this.sim.support.give(s.id, s.n); this.sim.events.length = 0; for (const g of c.goals) this.goals.push({ id: g.id, text: g.text, opt: g.opt, state: g.state as Goal['state'], r: 5, hint: 'go', t: 0 }); this.sim.stats = { ...this.sim.stats, ...c.stats }; } else { const l = d.loadout; p.give(l.a, l.b, l.c); p.frags = l.frags ?? 3; p.smokes = l.smokes ?? 2; }
+    this.last = this.snap(); this.onCheckpoint?.(this.last); const self = this; this.go((function* (): Script { for (; self.stage < d.stages.length; self.stage++) { self.vars.cp = self.stage; if (self.stage > (c?.stage ?? 0)) { self.last = self.snap(); self.onCheckpoint?.(self.last); self.ui.checkpoint(); } yield* d.stages[self.stage].run(self); } self.win(); })());
+  }
+  snap(): Checkpoint { const p = this.p; return { mission: this.def.id, stage: this.stage, vars: structuredClone(this.vars), diff: this.diff, slots: p.slots.map(g => g && { id: g.def.id, mag: g.mag, spare: g.spare, att: [...g.att] }), cur: p.cur, frags: p.frags, smokes: p.smokes, dressings: p.dressings, segs: p.segs, kits: p.kits, mates: Object.fromEntries(Object.keys(this.crew).map(k => [k, !this.fell[k]])), support: this.sim.support.list.map(s => ({ id: s.id, n: s.n })), stats: { ...this.sim.stats }, goals: this.goals.filter(g => g.state !== 'on' || g.opt).map(g => ({ id: g.id, text: g.text, state: g.state, opt: g.opt })), cheated: this.cheated, when: Date.now() }; }
+  player(x: number, z: number, yaw = 0, o: { mask?: number; y?: number } = {}) { const s = this.sim.man(this.def.team, x, z, { yaw, y: o.y, name: this.def.who }); if (o.mask !== undefined) s.mask = o.mask; return new PlayerC(this.sim, s); }
+  /** A squadmate with a name. Anyone who died before the checkpoint stays dead. */
+  mate(role: string, x: number, z: number, o: Parameters<Sim['man']>[3] = {}): Soldier | null { if (this.fell[role]) return null; const s = this.sim.man(this.def.team, x, z, { vital: true, role, hp: 160, skill: .8, ...o }); this.crew[role] = s; if (this.sim.mates) this.sim.mates.add(s); return s; }
+  // ---- scripts
+  go(g: Script, cut = false) { const t = new Task(g, cut); this.tasks.push(t); return t; }
+  stop(t: Task | null | undefined) { if (t) t.dead = true; }
+  step(dt: number) {
+    this.time += dt; const sk = this.skipping; if (this.line) { this.line.t += dt * (sk ? 100 : 1); if (this.line.t >= this.line.dur) this.line = null; } this.heat = Math.max(0, this.heat - dt); this.fade += clamp(this.fadeTo - this.fade, -dt * this.fadeK, dt * this.fadeK); this.letterbox += clamp((this.inCut ? 1 : 0) - this.letterbox, -dt * 2.4, dt * 2.4); for (const g of this.goals) g.t += dt;
+    if (this.state === 'won') { /* let the last scene finish */ } if (this.state === 'dead' || this.state === 'fail') return; this.busy = true; for (const t of [...this.tasks]) { if (t.dead) continue; for (let guard = 0; guard < 400; guard++) { const w = t.wait; if (typeof w === 'number') { t.wait = this.skipping && t.cut ? 0 : w - dt * (guard ? 0 : 1); if (t.wait > 0) break; } else if (w && !w()) break; const r = t.g.next(); if (r.done) { t.dead = true; break; } t.wait = r.value ?? 0; if (typeof t.wait === 'number' && t.wait <= 0 && !(this.skipping && t.cut)) { t.wait = 1e-4; break; } } } this.busy = false; this.tasks = this.tasks.filter(t => !t.dead);
+  }
+  /** Waits until the condition holds or time runs out. */
+  *until(f: () => unknown, max = 1e9): Script { const t0 = this.time; yield () => f() || this.time - t0 > max; }
+  // ---- objectives
+  goal(id: string, text: string, o: GoalOpts = {}): Goal { let g = this.goals.find(q => q.id === id); const at = o.at && typeof o.at !== 'function' ? (() => o.at as P3) : o.at as (() => P3 | null) | undefined; if (g) { Object.assign(g, { text, at, state: 'on', n: o.n, label: o.label, hint: o.hint ?? g.hint, r: o.r ?? g.r, t: 0 }); if (!o.quiet) this.ui.goal(g, 'update'); return g; } g = { id, text, opt: !!o.opt, state: 'on', at, r: o.r ?? 5, hint: o.hint ?? 'go', n: o.n, label: o.label, t: 0 }; this.goals.push(g); if (!o.quiet) this.ui.goal(g, 'new'); return g; }
+  done(id: string) { const g = this.goals.find(q => q.id === id); if (!g || g.state !== 'on') return; g.state = 'done'; g.t = 0; this.ui.goal(g, 'done'); }
+  failGoal(id: string) { const g = this.goals.find(q => q.id === id); if (!g || g.state !== 'on') return; g.state = 'failed'; g.t = 0; this.ui.goal(g, 'failed'); }
+  drop(id: string) { this.goals = this.goals.filter(q => q.id !== id); }
+  isDone(id: string) { return this.goals.find(q => q.id === id)?.state === 'done'; }
+  label(id: string, text: string, at: P3 | (() => P3), k: Label['k'] = 'info') { this.labels = this.labels.filter(l => l.id !== id); this.labels.push({ id, text, k, at: typeof at === 'function' ? at : () => at }); }
+  unlabel(id: string) { this.labels = this.labels.filter(l => l.id !== id); }
+  // ---- speech
+  /** Speaks one line and waits for it to end. Lines never talk over each other. */
+  *say(who: string, text: string, o: { gap?: number; at?: Soldier | (() => P3) } = {}): Script { yield () => !this.line; if (this.skipping) return; const at = o.at ?? this.crew[who]; const l: Line = { who, text, t: 0, dur: this.ui.dur(who, text), x: at ? (typeof at === 'function' ? at : () => [at.x, at.y + 1.6, at.z]) : undefined }; this.line = l; const s = at && typeof at !== 'function' ? at : null; if (s && s.anim === 'none' && s.speed < .5 && !s.tgt) { s.anim = 'talk'; } this.ui.say(l); yield () => this.line !== l; if (s && s.anim === 'talk') s.anim = 'none'; yield o.gap ?? .22; }
+  /** A conversation. Every entry is [who, line] or a pause. */
+  *talk(l: ([string, string] | number)[]): Script { for (const q of l) { if (typeof q === 'number') yield q; else yield* this.say(q[0], q[1]); } }
+  /** Speaks without holding up the script. */
+  chat(...l: ([string, string] | number)[]) { return this.go(this.talk(l)); }
+  hush() { this.line = null; this.ui.hush(); }
+  // ---- places
+  near(x: number, z: number, r: number) { const s = this.p.v ?? this.p.s; return dist2(s.x, s.z, x, z) < r; }
+  h(x: number, z: number, up = 0): P3 { return [x, this.sim.height(x, z) + up, z]; }
+  on(t: 'die', f: (s: Soldier) => void): void; on(t: 'vdie', f: (v: Vehicle) => void): void;
+  on(t: string, f: (a: any) => void) { this.stops.push(this.sim.on(e => { if (e.t === t) f((e as any).s ?? (e as any).v); })); }
+  /** A thing the player can use, removed after its first use unless told otherwise. */
+  use(id: string, label: string, at: P3, f: () => void, o: { r?: number; hold?: number; keep?: boolean; on?: () => boolean } = {}) { const off = this.sim.use({ x: at[0], y: at[1], z: at[2], r: o.r ?? 2.4, label, id, hold: o.hold, on: o.on, act: () => { if (!o.keep) off(); f(); } }); return off; }
+  // ---- cutscenes
+  /** Runs a scene with the player's hands off the controls. Holding the skip key jumps to its end. */
+  *cut(f: () => Script): Script { const p = this.p; this.inCut = true; this.skipping = false; this.wasGod = p.s.god; p.s.god = true; if (p.v) p.v.god = true; const a = [p.canMove, p.canShoot, p.canUse]; p.canMove = p.canShoot = p.canUse = false; p.ctl.clear(); const t = this.go(f(), true); yield () => t.dead; this.inCut = false; this.skipping = false; this.cam = null; p.s.god = this.wasGod; if (p.v) p.v.god = false; p.safeT = Math.max(p.safeT, 1.5); [p.canMove, p.canShoot, p.canUse] = a; }
+  *shot(o: CamShot): Script { let t = 0; const e = eases[o.ease ?? 'io'], d = o.d; const put = (k: number) => { const f = val(o.from), g = o.to ? val(o.to) : f, l = val(o.look), m = o.lookTo ? val(o.lookTo) : l, q = e(k); this.cam = { x: lerp(f[0], g[0], q), y: lerp(f[1], g[1], q), z: lerp(f[2], g[2], q), tx: lerp(l[0], m[0], q), ty: lerp(l[1], m[1], q), tz: lerp(l[2], m[2], q), fov: lerp(o.fov ?? 45, o.fovTo ?? o.fov ?? 45, q), roll: o.roll ?? 0 }; }; let last = this.time; put(0); while (t < d && !this.skipping) { yield 0; t += this.time - last; last = this.time; put(clamp(t / d, 0, 1)); } put(1); }
+  black(on: boolean, k = 2) { this.fadeTo = on ? 1 : 0; this.fadeK = k; }
+  // ---- ending
+  fail(why: string) { if (this.state !== 'run') return; this.state = 'fail'; this.why = why; this.ui.over(this); }
+  win() { if (this.state !== 'run') return; this.state = 'won'; this.result = this.score(); this.ui.over(this); }
+  score(): Result { const s = this.sim.stats, opt = this.goals.filter(g => g.opt && g.state === 'done').length, acc = s.shots ? Math.min(1, s.hits / s.shots) : 0, ch = this.def.challenges.map(c => c.test(this)), mul = [.7, 1, 1.3, 1.7][this.diff]; const pts = 5000 + s.kills * 40 + s.vkills * 220 + s.heads * 30 + opt * 1500 + Math.round(acc * 2500) + s.revives * 150 + ch.filter(Boolean).length * 1000 - s.deaths * 400 + Math.max(0, 1800 - s.time) * 1.5; return { score: Math.max(0, Math.round(pts * mul / 10) * 10), time: s.time, diff: this.diff, ch, opt, acc, kills: s.kills + s.vkills }; }
+  dispose() { for (const f of this.stops) f(); this.tasks.length = 0; }
+}
