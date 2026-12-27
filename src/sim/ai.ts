@@ -41,7 +41,7 @@ export class Ai {
     // friends first
     if (s.role === 'medic' || (s.team !== 'rir' && q)) { const d = this.findDowned(s); if (d) { s.reviveT = d; this.leave(s); s.path = null; return; } }
     if (q?.broken && s.team === 'rir' && !s.tgt?.isV) { const e = s.tgt, d = e ? dist2(s.x, s.z, e.x, e.z) : 99; if (e && d < 26 && s.vis && q.surrender > 0 && sim.rng.chance(.06 * q.surrender)) { this.giveUp(s); return; } if (o.mode !== 'retreat' && !s.vis) { const r = q.retreat ?? [s.x + (s.x - (e?.x ?? s.x - 1)) * 3, s.z + (s.z - (e?.z ?? s.z - 1)) * 3]; s.order = { mode: 'retreat', x: r[0], z: r[1], r: 6 }; this.go(s, r[0], s.y, r[1], 2); return; } }
-    if (o.mode === 'retreat') { if (dist2(s.x, s.z, o.x, o.z) < o.r + 2) { if (s.dist > 60) s.removed = true; } else if (!s.path) this.go(s, o.x, s.y, o.z, 2); return; }
+    if (o.mode === 'retreat') { if (dist2(s.x, s.z, o.x, o.z) < o.r + 2) { if (s.dist > 60) { s.removed = true; s.alive = false; } } else if (!s.path) this.go(s, o.x, s.y, o.z, 2); return; }
     if (!hot) { // nobody to fight: go where told
       if (o.mode === 'patrol' && o.pts) { o.at ??= 0; const p = o.pts[o.at % o.pts.length]; if (dist2(s.x, s.z, p[0], p[1]) < 1.6) { if (s.pkT <= 0) { s.pkT = 2 + sim.rng.next() * 5; o.at++; } } else if (!s.path) this.go(s, p[0], s.y, p[1], 0); s.stance = 0; return; }
       const d = dist2(s.x, s.z, o.x, o.z); if (o.mode !== 'idle' && d > o.r && (!s.path || s.pkT <= 0)) { s.pkT = 1.2; this.leave(s); const p = sim.player?.s; this.go(s, o.x, o.mode === 'follow' && p ? p.y : s.y, o.z, o.mode === 'follow' ? (d > 9 || (p && p.speed > 4) ? 2 : d > 4 ? 1 : 0) : 1); } else if (d <= o.r && s.path && o.mode === 'follow') { s.path = null; }

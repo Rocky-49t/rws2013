@@ -101,5 +101,20 @@ def parasol(m):
     m.col((0, 1.2, 0), (.1, 2.4, .1))
 def well(m):
     S = Mat('sandstone', '#c9ae84', 0, 1, .6); m.smooth = 30; m.lathe([(1.25, 0), (1.25, .8), (.95, .85), (.92, -.2)], S, (0, 0, 0), 'y', 22); m.cyl((0, .28, 0), .93, .02, Mat('flat', '#12181a', 0, .1, 0), 'y', 20, d=1); [m.box((s * 1.05, 1.5, 0), (.16, 2.0, .16), WOOD, b=.02, seg=1) for s in (-1, 1)]; m.cyl((0, 2.4, 0), .10, 2.4, WOOD, 'x', 10); m.tube([(0, 2.35, 0), (0, .9, 0)], .018, Mat('burlap', '#c9b48a', 0, 1, 0), 5, d=1); m.lathe([(.12, 0), (.17, .3), (.15, .3), (.10, .02)], STL, (0, .85, 0), 'y', 12, d=1); m.box((2.4, .3, 0), (1.9, .6, .8), S, b=.05, seg=1); m.box((2.4, .56, 0), (1.6, .02, .5), Mat('flat', '#1d2a2c', 0, .08, 0), b=0, d=1); m.col((0, .42, 0), (2.4, .85, 2.4)); m.col((2.4, .3, 0), (1.9, .6, .8))
-ALL = {'scud': scud, 'scudround': scudround, 'decoy': decoy, 'camel': lambda m: camelbody(m, False), 'camel_s': lambda m: camelbody(m, True), 'goattent': goattent, 'pumpjack': pumpjack, 'bladder': bladder, 'rack': rack, 'parasol': parasol, 'well': well}
-PACKS = {'scud': ['scud', 'scudround', 'decoy'], 'dunes': ['camel', 'camel_s', 'goattent', 'pumpjack', 'bladder', 'rack', 'parasol', 'well']}
+def haboob(m):
+    """Nine kilometres of weather, seen from the front: round billows on round billows, like a cauliflower the size of a county."""
+    m.ground = False; nx, ny = ((380, 52), (190, 26), (90, 14))[m.lod]; C = Mat('flat', '#a98058', 1, 1, 0, trans=1); u, t = np.meshgrid(np.linspace(-1, 1, nx + 1), np.linspace(0, 1, ny + 1)); W = 5400
+    def lobes(X, Y, r, seed):
+        """Height of a field of overlapping balls about r across, one per jittered cell."""
+        g = np.random.default_rng(seed); c = r * .85; J = g.random((64, 512, 3)); ix, iy = np.floor(X / c).astype(int), np.floor(Y / c).astype(int); D = np.zeros_like(X)
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                q = J[(iy + dy) % 64, (ix + dx) % 512]; cx, cy, rr = (ix + dx + q[..., 0]) * c, (iy + dy + q[..., 1]) * c, r * (.72 + .5 * q[..., 2]); D = np.maximum(D, np.sqrt(np.maximum(rr * rr - (X - cx) ** 2 - (Y - cy) ** 2, 0)))
+        return D
+    X = u * W; H = 560 * (1 - .35 * u ** 2) * (1 - np.abs(u) ** 7) * (1 + .22 * np.sin(u * 7.3 + 1) + .12 * np.sin(u * 17 + 2)); A = t * math.pi * .62; S = t * 900
+    D = lobes(X, S, 250, 1) * .85 + lobes(X, S, 105, 2) * .75 + (lobes(X, S, 48, 3) * .6 if m.lod < 2 else 0); D *= (.35 + .65 * np.minimum(1, t * 4)) * (1 - .8 * np.abs(u) ** 7)
+    ny_, nz_ = np.sin(A * .9), -np.cos(A * .9); Y = H * np.sin(A) * .82 + ny_ * D * .8 - 60; Z = -(H * .25) * np.sin(A * 1.3) + 430 * np.maximum(0, t - .5) ** 1.5 * 2.6 + nz_ * D + 900 * u ** 2
+    G = np.stack([X, Y, Z], -1); N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); N = N / (np.linalg.norm(N, axis=2, keepdims=True) + 1e-6); N *= np.where(np.sum(N * np.stack([u * 0, ny_, nz_], -1), -1, keepdims=True) < 0, -1, 1); N = N + np.array([0, .12, -.10]); N /= np.linalg.norm(N, axis=2, keepdims=True); w = nx + 1
+    F = [(j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1, j * w + i + 1) for j in range(ny) for i in range(nx)]; m.add(G.reshape(-1, 3), F, C, smooth=180, vn=N.reshape(-1, 3))
+ALL = {'haboob': haboob, 'scud': scud, 'scudround': scudround, 'decoy': decoy, 'camel': lambda m: camelbody(m, False), 'camel_s': lambda m: camelbody(m, True), 'goattent': goattent, 'pumpjack': pumpjack, 'bladder': bladder, 'rack': rack, 'parasol': parasol, 'well': well}
+PACKS = {'scud': ['scud', 'scudround', 'decoy'], 'dunes': ['haboob', 'camel', 'camel_s', 'goattent', 'pumpjack', 'bladder', 'rack', 'parasol', 'well']}

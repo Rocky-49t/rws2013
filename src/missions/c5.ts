@@ -172,6 +172,6 @@ export const c5: MissionDef = {
   brief: { kind: 'us', view: { lat: 25.6, lon: 45.8, span: 11 }, points: [{ name: 'The border', lat: 29.1, lon: 44.6, at: 0, k: 'base' }, { name: 'Riyadh', lat: 24.7, lon: 46.7, at: .8, k: 'target' }, { name: 'Jeddah', lat: 21.5, lon: 39.2, at: 2.2, k: 'city' }],
     arrows: [{ side: 'rir', at: .3, pts: [[29.0, 44.8], [27.2, 45.6], [25.1, 46.6]] }, { side: 'rir', at: .9, pts: [[28.6, 47.6], [26.6, 48.2], [25.0, 47.2]] }, { side: 'us', at: 2, pts: [[24.5, 46.6], [23.2, 45.0], [22.0, 41.0]] }],
     lines: [['brief_us', 'Eight days ago somebody turned the border into glass, and most of our front line was standing on it.'], ['brief_us', 'Ririqia came through the gap. They crossed the ring road at noon. By tonight Riyadh is theirs.'], ['brief_us', 'Bravo holds King\'s Avenue with what\'s left of the National Guard, until everyone who wants to leave has left.'], ['brief_us', 'Watch your flanks. I don\'t mean that as a figure of speech.']] },
-  stages: [{ id: 'avenue', name: 'The last barricade', run: avenue }, { id: 'roll', name: 'Roll call', run: roll }, { id: 'choose', name: 'Men for one', run: choose }, { id: 'hold', name: 'The last flight', run: hold }],
+  stages: [{ id: 'avenue', name: 'The last barricade', run: avenue }, { id: 'roll', name: 'Roll call', fresh: true, run: roll }, { id: 'choose', name: 'Men for one', run: choose }, { id: 'hold', name: 'The last flight', run: hold }],
 };
 export type { Soldier };

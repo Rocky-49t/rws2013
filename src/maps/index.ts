@@ -6,6 +6,6 @@ import { jeddah } from './jeddah';
 import { ashfall, pipeline } from './pipeline';
 import { quarter } from './quarter';
 import { raqhrad } from './raqhrad';
-import { riyadh, riyadhDusk } from './riyadh';
+import { riyadh, riyadhDay, riyadhDusk } from './riyadh';
 import { tuwaiq } from './tuwaiq';
-export const MAPS: Record<string, MapDef> = { airbase, ashfall, border, detroit, jeddah, pipeline, quarter, raqhrad, riyadh, riyadh2: riyadhDusk, tuwaiq };
+export const MAPS: Record<string, MapDef> = { airbase, ashfall, border, detroit, jeddah, pipeline, quarter, raqhrad, riyadh, riyadh2: riyadhDusk, riyadh3: riyadhDay, tuwaiq };

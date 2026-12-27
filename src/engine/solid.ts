@@ -80,6 +80,7 @@ void main(){ gl_FragColor = vec4(1.); }
 ${LIGHTING}
 ${LAYERS_GLSL}
 uniform vec4 uDust;
+vec3 billow(vec2 p){ vec2 i = floor(p), o = vec2(0.); float m = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = i + vec2(x, y); float k = hash12(c + 3.1), r = .66 + .34*fract(k*57.); vec2 d = p - c - .5 - (vec2(k, fract(k*91.)) - .5)*.8; float g = r*r - dot(d, d); if (g > m) { m = g; o = d/r; } } return vec3(o, sqrt(m)); }
 varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying vec3 vD; flat varying ivec2 vL; varying vec4 vT; varying vec3 vO; flat varying float vH;
 void main(){
   vec3 gn = normalize(vN);
@@ -113,7 +114,11 @@ void main(){
   #endif
   vec3 c = shade(s, vW, gn, dist, sv);
   #ifndef VIEW
-  c = applyFog(c, vW);
+  if (fl == 4 && vD.x > .95) { /* a dust storm: weather itself, so it is lit through and through, soft at the crest and thickest at the foot */
+    vec2 q = vec2(vO.x + vO.z*.4, vO.y*1.15 + vO.z*.3); q += (vec2(vnoise(q*.006), vnoise(q*.006 + 9.)) - .5)*90.; q.y -= uTime*3.; float h = sat(vO.y/620.); vec3 vd = normalize(vW-uCam), fc = fogColor(vd), n = normalize(vN), b1 = billow(q/135.), b2 = billow(q/52. + 5.), b3 = billow(q/21. + 3.); float near = smoothstep(3200., 700., dist);
+    vec2 bn = b1.xy*b1.z*1.35 + b2.xy*b2.z*.85 + b3.xy*b3.z*.42*near; n = normalize(n + vec3(bn.x, bn.y, 0.)); float cr = b1.z*b1.z*.62 + b2.z*b2.z*.36 + b3.z*b3.z*.10*near + vnoise(q/80.)*.12; float lum0 = dot(mix(uFogCol, fc, .22), vec3(.33)), L = (n.y*.5 + .5)*.66 + (dot(n, uSunDir)*.5 + .5)*.22 + (cr - .55)*.62;
+    c = mix(vec3(.20,.122,.062)*lum0, vec3(.80,.545,.32)*lum0, smoothstep(.12, 1.0, L + h*.16 - .02)); c = mix(c, vec3(.60,.415,.25)*lum0, smoothstep(.30, .0, h + (cr-.5)*.16)*.8); c = mix(c, fc, sat(.02 + .36*fogAmount(vW) + smoothstep(.72, 1.15, h + (cr-.5)*.3)*.6)); }
+  else c = applyFog(c, vW);
   #endif
   #ifdef DEBUGVIEW
   int dm = int(uStorm.w); if (dm == 1) c = s.alb; if (dm == 2) c = s.n*.5+.5; if (dm == 3) c = vec3(s.ao); if (dm == 4) c = vec3(s.metal, s.rough, 0.); if (dm == 5) c = envSpec(reflect(normalize(vW-uCam), s.n), s.rough); if (dm == 6) c = t;
