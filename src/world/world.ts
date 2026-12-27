@@ -1,0 +1,42 @@
+/** The playable world without any graphics: ground, solid objects, navigation, cover and destruction. */
+import { Rng } from '../core/math';
+import { fetchBin, gunzip, loadPack, model } from '../engine/models';
+import { HeightMap } from './height';
+import type { MapDef, Placed, Sign, Zone } from './maptypes';
+import { addSolids, expand } from './mapbuild';
+import { propOf, type PropDef } from './props';
+import { quatToMat, Solids } from './solids';
+
+export interface Obj { id: number; p: Placed; def: PropDef; hp: number; solids: number[]; alive: boolean; burnt: boolean; burnT: number; /** Centre and size, for explosions. */ cx: number; cy: number; cz: number; r: number }
+export type WorldEvent = { t: 'break'; o: Obj; was: string; power: number } | { t: 'boom'; o: Obj; power: number } | { t: 'move'; o: Obj };
+export interface MapData { size: number; n: number; m: number; lo: number; hi: number; covers: number; lens: number[]; zones: Zone[] }
+
+export class World {
+  solids = new Solids(); objs: Obj[] = []; signs: Sign[] = []; covers = new Float32Array(0); navs: Uint8Array[] = []; zones: Zone[] = []; hm!: HeightMap; events: WorldEvent[] = []; rng = new Rng(5);
+  private booms: { t: number; o: Obj }[] = []; private grid = new Map<number, Obj[]>();
+  private constructor(public def: MapDef) { }
+  static async load(def: MapDef): Promise<World> {
+    const w = new World(def); const [buf] = await Promise.all([fetchBin(`maps/${def.id}.map`).then(gunzip), ...def.packs.map(loadPack)]); const dv = new DataView(buf), hl = dv.getUint32(0, true), h: MapData = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+    let o = 4 + hl; const part = h.lens.map(l => { const p = new Uint8Array(buf, o, l); o += l; return p; }); const n = h.n, N = n * n, d = part[0], hgt = new Float32Array(N), R = (h.hi - h.lo) / 65535;
+    for (let j = 0; j < n; j++) for (let i = 0, p = 0, pd = 0; i < n; i++) { const k = j * n + i, zz = d[k] << 8 | d[N + k], dd = (zz >> 1) ^ (zz & 1 ? 65535 : 0); pd = (pd + dd) & 65535; p = (p + pd) & 65535; hgt[k] = h.lo + p * R; }
+    const M = h.m * h.m, sp = new Uint8Array(M * 4); for (let c = 0; c < 4; c++) for (let i = 0; i < M; i++) sp[i * 4 + c] = part[1][c * M + i]; w.hm = new HeightMap(h.size, n, h.m, hgt, part[2].slice(), sp); w.covers = new Float32Array(part[3].slice().buffer); w.navs = part.slice(4).map(p => p.slice()); w.zones = h.zones; w.solids.ground = w.hm;
+    const pl = expand(def, w.hm); w.signs = pl.signs; for (const p of pl.items) w.add(p); return w;
+  }
+  add(p: Placed): Obj { const o: Obj = { id: this.objs.length, p, def: propOf(p.m), hp: 0, solids: [], alive: true, burnt: false, burnT: 0, cx: 0, cy: 0, cz: 0, r: 1 }; o.hp = p.hp ?? o.def.hp; this.objs.push(o); this.place(o); const k = this.key(o.cx, o.cz); (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(o); return o; }
+  private key(x: number, z: number) { return (Math.floor(x / 32) + 512) * 1024 + Math.floor(z / 32) + 512; }
+  private place(o: Obj) { const p = o.p, m = model(p.m), a = quatToMat(p.q), x = (m.min[0] + m.max[0]) / 2 * p.s, y = (m.min[1] + m.max[1]) / 2 * p.s, z = (m.min[2] + m.max[2]) / 2 * p.s; o.cx = p.x + a[0] * x + a[3] * y + a[6] * z; o.cy = p.y + a[1] * x + a[4] * y + a[7] * z; o.cz = p.z + a[2] * x + a[5] * y + a[8] * z; o.r = m.radius * p.s; o.solids = addSolids(this.solids, p, o.id); }
+  near(x: number, z: number, r: number, f: (o: Obj) => void) { const R = r + 26; for (let a = Math.floor((x - R) / 32); a <= Math.floor((x + R) / 32); a++) for (let b = Math.floor((z - R) / 32); b <= Math.floor((z + R) / 32); b++) { const l = this.grid.get((a + 512) * 1024 + b + 512); if (l) for (const o of l) if (o.alive && Math.hypot(o.cx - x, o.cz - z) < r + o.r) f(o); } }
+  tagged(tag: string) { return this.objs.filter(o => o.p.tag === tag); }
+  /** Applies damage and swaps in the ruin when an object gives way. */
+  hurt(o: Obj, dmg: number, soft = false) { if (!o.alive || o.burnt || (soft && !o.def.soft)) return; o.hp -= dmg; if (o.hp <= 0) this.break(o, dmg); }
+  break(o: Obj, power = 100) {
+    if (!o.alive || o.burnt) return; const was = o.p.m, d = o.def; if (d.boom) this.booms.push({ t: d.fire && !d.soft ? .05 : .02 + this.rng.next() * .25, o });
+    if (d.into === 'burnt') { o.burnt = true; o.burnT = 1; } else { for (const i of o.solids) this.solids.drop(i); o.solids = []; if (d.into && this.has(d.into)) { o.p = { ...o.p, m: d.into }; if (/^rubble/.test(d.into)) { o.p.y = Math.min(o.p.y, this.hm.height(o.cx, o.cz)); o.p.x = o.cx; o.p.z = o.cz; o.p.s = Math.max(.5, Math.min(2.4, o.r / model(d.into).radius)); } const cx = o.cx, cz = o.cz; o.def = propOf(d.into); o.hp = o.def.hp; this.place(o); o.cx = cx; o.cz = cz; } else o.alive = false; }
+    this.events.push({ t: 'break', o, was, power });
+  }
+  private has(m: string) { try { model(m); return true; } catch { return false; } }
+  /** Damages everything around an explosion. `r` is where damage reaches zero. */
+  blast(x: number, y: number, z: number, r: number, dmg: number) { const l: Obj[] = []; this.near(x, z, r, o => { if (isFinite(o.def.hp)) l.push(o); }); for (const o of l) { let d = 1e9; for (const i of o.solids) d = Math.min(d, this.boxDist(i, x, y, z)); if (!o.solids.length) d = Math.max(0, Math.hypot(o.cx - x, o.cy - y, o.cz - z) - o.r * .6); if (d < r) this.hurt(o, dmg * (1 - d / r) ** 1.3); } }
+  boxDist(i: number, x: number, y: number, z: number) { const s = this.solids, c = i * 3, a = s.a, j = i * 9, X = x - s.c[c], Y = y - s.c[c + 1], Z = z - s.c[c + 2]; let d = 0; for (let k = 0; k < 3; k++) { const e = Math.max(0, Math.abs(X * a[j + k * 3] + Y * a[j + k * 3 + 1] + Z * a[j + k * 3 + 2]) - s.h[c + k]); d += e * e; } return Math.sqrt(d); }
+  step(dt: number) { for (let i = this.booms.length - 1; i >= 0; i--) { const b = this.booms[i]; b.t -= dt; if (b.t <= 0) { this.booms.splice(i, 1); this.events.push({ t: 'boom', o: b.o, power: b.o.burnt ? propOf(b.o.p.m).boom! : b.o.def.boom ?? 6 }); } } }
+}

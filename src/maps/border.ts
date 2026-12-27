@@ -5,7 +5,7 @@ export const BD = { start: 900, trench: 560, berm: 392, outposts: [[-112, 300], 
 const wash: [number, number, number][] = [[1, .95, .84], [.93, .84, .70], [1, .90, .74], [.88, .80, .70]];
 export const border: MapDef = {
   id: 'border', name: 'Sadisdi border', size: 2600, n: 1025, m: 1024, seed: 19, packs: ['fort', 'airbase', 'desert', 'props', 'nature', 'parade'],
-  look: { sky: 'glory', exposure: .78, fog: .00070, fogFall: .010, contrast: 1.07, saturation: 1.06, gain: [1.06, 1.0, .92], dust: [.50, .40, .28, .36], shaft: .05, haze: .5, vignette: .3 },
+  look: { sky: 'glory', exposure: 0.5, fog: .00070, fogFall: .010, contrast: 1.07, saturation: 1.06, gain: [1.06, 1.0, .92], dust: [.50, .40, .28, .36], shaft: .05, haze: .5, vignette: .3 },
   ground: { layers: ['sand', 'gravelsand', 'rocky', 'dirt', 'scrub', 'cliff'], tints: ['#d3ae7c', '#bfa078', '#a98a66', '#94795a', '#b8a074', '#a88a68'] },
   roads: [{ pts: [[0, 1250], [0, 700], [0, 400], [0, 170]], w: 9, kind: 'asphalt', marks: 'dash', blend: 20 }, { pts: [[0, 60], [0, -80], [8, -200], [0, -330], [0, -700], [40, -1250]], w: 10, kind: 'asphalt', marks: 'dash', blend: 20 }, { pts: [[0, 180], [-58, 160], [-62, 90], [-52, 50], [0, 40]], w: 7, kind: 'dirt', blend: 8 }, { pts: [[-500, 470], [-200, 455], [0, 462], [240, 452], [520, 470]], w: 8, kind: 'dirt', blend: 10 }, { pts: [[-90, -170], [-30, -178], [8, -180], [70, -172], [110, -186]], w: 6, kind: 'dirt', blend: 8 }, { pts: [[-60, -262], [4, -260], [90, -250]], w: 6, kind: 'dirt', blend: 8 }],
   shape(s) {

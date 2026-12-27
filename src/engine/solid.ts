@@ -7,7 +7,7 @@ import { COMMON, LIGHTING, LAYERS_GLSL } from './glsl';
 import { U, qualityDefines } from './uniforms';
 
 export type SolidKind = 'mesh' | 'batch' | 'rig' | 'inst';
-export interface SolidOpts { kind: SolidKind; skinned?: boolean; view?: boolean; depth?: boolean; double?: boolean; bones?: { value: THREE.DataTexture | null }; tint?: { value: THREE.Vector4 }; swap?: { value: THREE.Vector4 } }
+export interface SolidOpts { kind: SolidKind; skinned?: boolean; view?: boolean; depth?: boolean; double?: boolean; road?: boolean; bones?: { value: THREE.DataTexture | null }; tint?: { value: THREE.Vector4 }; swap?: { value: THREE.Vector4 } }
 
 const VERT = /* glsl */ `
 ${COMMON}
@@ -64,6 +64,9 @@ void main(){
   vUv = uvs;
   #ifdef VIEW
     gl_Position = uViewProj * viewMatrix * vec4(wp,1.); gl_Position.z = (gl_Position.z/gl_Position.w*.03 - .97)*gl_Position.w;
+  #elif defined(ROAD)
+    /* pulled toward the eye along its own ray, so coarse distant terrain never covers it */
+    vec4 ev = viewMatrix * vec4(wp,1.); ev.xyz *= 1. - clamp(-ev.z*.00004, .0004, .02); gl_Position = projectionMatrix * ev;
   #else
     gl_Position = projectionMatrix * viewMatrix * vec4(wp,1.);
   #endif
@@ -122,7 +125,7 @@ void main(){
 const pool: THREE.ShaderMaterial[] = [];
 export function solidMaterial(o: SolidOpts): THREE.ShaderMaterial {
   const defines: Record<string, string | number> = { ...qualityDefines() };
-  if (o.kind === 'rig' || o.kind === 'inst') defines.RIG = 1; if (o.kind === 'inst') defines.INST = 1; if (o.skinned) defines.SKINNED = 1; if (o.view) defines.VIEW = 1; if (o.depth) defines.DEPTH = 1; if (o.double) defines.DOUBLE = 1;
+  if (o.kind === 'rig' || o.kind === 'inst') defines.RIG = 1; if (o.kind === 'inst') defines.INST = 1; if (o.skinned) defines.SKINNED = 1; if (o.view) defines.VIEW = 1; if (o.depth) defines.DEPTH = 1; if (o.double) defines.DOUBLE = 1; if (o.road) defines.ROAD = 1;
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, uniforms: { ...U, uTint: o.tint ?? { value: new THREE.Vector4(1, 1, 1, 1) }, uBones: o.bones ?? { value: null } }, side: o.double || o.depth ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.solid = true; pool.push(m); if (o.depth) { m.colorWrite = false; }
   return m;

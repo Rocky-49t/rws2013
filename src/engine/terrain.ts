@@ -32,7 +32,7 @@ vec3 gA; vec2 gN; float gR, gW;
 void lay(int i, float w, vec2 p, vec2 dx, vec2 dy, float far){
   if (w < .025) return; float t = 1./uTile[i]; float L = uTL[i].w; vec3 a = textureGrad(uAlb, vec3(p*t, L), dx*t, dy*t).rgb, m = textureGrad(uNrm, vec3(p*t, L), dx*t, dy*t).rgb;
   #if Q > 0
-  if (far > .01) { float q = t*.137; vec3 a2 = textureGrad(uAlb, vec3(p.yx*q, L), dx.yx*q, dy.yx*q).rgb, m2 = textureGrad(uNrm, vec3(p.yx*q, L), dx.yx*q, dy.yx*q).rgb; a = mix(a, a2, far); m = mix(m, vec3(m2.gr, m2.b), far); }
+  { float q = t*.217; vec3 a2 = textureGrad(uAlb, vec3(p.yx*q, L), dx.yx*q, dy.yx*q).rgb, m2 = textureGrad(uNrm, vec3(p.yx*q, L), dx.yx*q, dy.yx*q).rgb; float k = .5 + .5*far; a = mix(a, a2, k); m = mix(m, vec3(m2.gr, m2.b), k*.85); }
   #endif
   float l = dot(a, vec3(.33)); w *= .35 + l*1.3; w = w*w; vec3 c = uTL[i].rgb; gA += c*c*a*2.*w; gN += (m.rg*2.-1.)*w; gR += m.b*w; gW += w;
 }
@@ -51,7 +51,7 @@ void main(){
   vec3 dn = vec3(gN.x, 0., gN.y);
   if (cl > .02) { vec3 an = abs(gn); vec2 q = an.x > an.z ? vW.zy : vW.xy; vec2 a = dFdx(vW.xy), b = dFdy(vW.xy), c = dFdx(vW.zy), d = dFdy(vW.zy); vec2 qx = an.x > an.z ? c : a, qy = an.x > an.z ? d : b; vec2 on = gN; gN = vec2(0); lay(5, cl, q, qx, qy, far); vec2 cn = gN; dn = an.x > an.z ? vec3(on.x, cn.y, on.y + cn.x) : vec3(on.x + cn.x, cn.y, on.y); }
   Surf s; s.alb = gA/gW; s.rough = sat(gR/gW); s.metal = 0.; s.emis = vec3(0); s.trans = 0.;
-  s.alb *= .78 + big*.44; s.alb = mix(s.alb, s.alb*vec3(1.06,.98,.88), vnoise(vW.xz*.0031+7.)); 
+  s.alb *= .66 + big*.64; s.alb = mix(s.alb, s.alb*vec3(1.08,.96,.82), vnoise(vW.xz*.0031+7.)); { float rp = vnoise(vec2(vW.x*.9+vW.z*.35+vnoise(vW.xz*.12)*3., vW.z*.10)); s.alb *= 1. - .10*rp*base*(1.-far); } 
   if (uStrata > 0.) { float b = vnoise(vec2(vW.y*.23 + vnoise(vW.xz*.01)*2.5, 3.)); s.alb *= mix(1., .66 + b*.62, uStrata*smoothstep(.93, .72, gn.y)); }
   float k = 1. - .72*smoothstep(30., 260., dist); s.n = normalize(gn + dn/gW*k*.95); s.ao = mix(ts.a, 1., 1.-inside);
   vec3 c = shade(s, vW, gn, dist, mix(1., ts.b, inside)); c = applyFog(c, vW); gl_FragColor = vec4(c, 1.);
