@@ -10,7 +10,7 @@ export const TQ = {
 export const tuwaiq: MapDef = {
   id: 'tuwaiq', name: 'Tuwaiq Escarpment', size: 6000, n: 1537, m: 1024, seed: 88, packs: ['desert', 'airbase', 'props', 'nature', 'parade'],
   dem: { lat: 24.5464, lon: 46.3592, km: 6, scale: .62 },
-  look: { sky: 'golden', exposure: 0.54, fog: .00016, fogFall: .0045, fogBase: 395, contrast: 1.08, saturation: 1.08, gain: [1.05, 1.0, .93], dust: [.52, .38, .25, .38], shaft: .06, haze: .4, vignette: .3 },
+  look: { sky: 'golden', turn: 128, exposure: 0.57, fog: .00012, fogFall: .0045, fogBase: 395, fogTint: [1.04, .97, .88], contrast: 1.16, saturation: 1.24, gain: [1.05, 1.0, .93], dust: [.52, .38, .25, .38], shaft: .06, haze: .4, vignette: .3 },
   ground: { layers: ['sand', 'gravelsand', 'rocky', 'dirt', 'scrub', 'cliff'], tints: ['#cda06c', '#bd9468', '#ab8258', '#94724e', '#b39664', '#c09262'], tiles: [3.2, 3, 5, 3, 3.4, 17], strata: .85 },
   roads: [
     { pts: [[-3000, 1250], [-2100, 760], [-1500, 120], [-1050, -620], [-700, -1180], [-260, -1520], [80, -1800], [330, -1760], [700, -1640], [1080, -1420], [1360, -1120], [2000, -1040], [3000, -1260]], w: 11, kind: 'asphalt', marks: 'dash', blend: 26 },

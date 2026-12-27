@@ -10,7 +10,7 @@ export const WHITE = white;
 export const U = {
   uTime: { value: 0 }, uCam: { value: new THREE.Vector3() },
   uSunDir: { value: new THREE.Vector3(.5, .7, .3).normalize() }, uSunCol: { value: new THREE.Vector3(4, 3.8, 3.4) }, uSH: { value: v3s(9) },
-  uEnv: { value: null as THREE.Texture | null }, uEnvK: { value: 1 },
+  uEnv: { value: null as THREE.Texture | null }, uEnvK: { value: 1 }, /** Cosine and sine of the angle the sky is turned by. */ uTurn: { value: new THREE.Vector2(1, 0) },
   uShadow: { value: null as THREE.Texture | null }, uShadowMat: { value: Array.from({ length: 4 }, () => new THREE.Matrix4()) }, uShadowR: { value: new THREE.Vector4(20, 80, 250, 1 / 2048) }, uShadowTexel: { value: new THREE.Vector4() },
   uTerrShade: { value: white as THREE.Texture }, uTerrMap: { value: new THREE.Vector4(0, 0, 1, 1) },
   uPLPos: { value: v4s(8) }, uPLCol: { value: v3s(8) }, uPLN: { value: 0 },

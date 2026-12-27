@@ -10,7 +10,7 @@ const steel: [number, number, number][] = [[.55, .30, .22], [.25, .38, .45], [.6
 export const airbase: MapDef = {
   id: 'airbase', name: 'Khurrayq Air Base', size: 2400, n: 1025, m: 1024, seed: 41, packs: ['airbase', 'desert', 'props', 'nature', 'air'],
   dem: { lat: 25.02, lon: 46.95, km: 2.4, scale: .5 },
-  look: { sky: 'morning', exposure: .60, sunK: 2.3, ambK: .72, fog: .00042, fogFall: .014, contrast: 1.10, saturation: 1.10, gain: [1.04, 1.0, .94], dust: [.44, .35, .25, .30], shaft: .05, haze: .35, fogTint: [1.0, .92, .84] },
+  look: { sky: 'morning', turn: -93, exposure: .60, sunK: 2.3, ambK: .72, fog: .00034, fogFall: .014, contrast: 1.14, saturation: 1.2, gain: [1.04, 1.0, .94], dust: [.44, .35, .25, .30], shaft: .05, haze: .35, fogTint: [1.0, .92, .84] },
   ground: { layers: ['sand', 'gravelsand', 'rocky', 'dirt', 'scrub', 'cliff'], tints: ['#cba87c', '#b89a74', '#a98a66', '#8f7657', '#b39a6e', '#a88a68'] },
   roads: [
     { pts: [[-1100, 300], [0, 300], [1100, 300]], w: 46, kind: 'runway', marks: 'runway', blend: 60 }, { pts: [[-900, 130], [0, 130], [900, 130]], w: 22, kind: 'concrete', marks: 'taxi', blend: 40 },

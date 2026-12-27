@@ -101,7 +101,7 @@ export const SKY_FRAG = /* glsl */ `
 ${COMMON}
 ${LIGHTING}
 varying vec3 vDir; uniform sampler2D uSky; uniform float uSkyMax, uSkyK, uSunDisc; uniform vec4 uSmokeSky;
-void main(){ vec3 d = normalize(vDir); vec2 uv = vec2(atan(d.x, -d.z)/6.2831853+.5, 1.-acos(clamp(d.y,-1.,1.))/PI/.53);
+void main(){ vec3 d = normalize(vDir), e = skyDir(d); vec2 uv = vec2(atan(e.x, -e.z)/6.2831853+.5, 1.-acos(clamp(d.y,-1.,1.))/PI/.53);
   vec2 dx = dFdx(uv), dy = dFdy(uv); if (abs(dx.x)>.5) dx.x = 0.; if (abs(dy.x)>.5) dy.x = 0.;
   vec3 c = textureGrad(uSky, vec2(uv.x, max(uv.y,.03)), dx, dy).rgb; c = c*c*uSkyMax*uSkyK;
   float m = dot(d, uSunDir); c += uSunCol*uSunDisc*(smoothstep(.99990,.99997,m)*60. + pow(sat(m),900.)*1.6 + pow(sat(m),90.)*.10);

@@ -54,7 +54,7 @@ def hmg(m, y=0, z=0, mat=STL, shield=None, L=1.1):
     m.box((0, y, z + .10), (.12, .13, .62), mat, b=.012); m.cyl((0, y + .01, z - .2 - L / 2), .024, L, mat, 'z', 14, d=2); m.pipe((0, y + .01, z - .42), .042, .026, .42, mat, 'z', 14, d=1); m.cyl((0, y + .01, z - .2 - L), .036, .09, mat, 'z', 12, d=1); m.box((-.15, y - .02, z + .02), (.17, .20, .30), RG, b=.012, d=1); m.box((0, y + .085, z - .12), (.02, .05, .02), mat, b=0, d=0)
     for sx in both(m): m.box((.05, y - .01, z + .47), (.025, .12, .03), BLK, b=.006, d=1)
     if shield: 
-        for sx in both(m): m.box((.36, y + .10, z - .16), (.50, .62, .02), shield, r=(0, -14, 0), b=.006)
+        for sx in both(m): m.box((.37, y - .09, z - .16), (.50, .50, .02), shield, r=(0, -14, 0), b=.006)
     m.sock('mgmuzzle', (0, y + .01, z - .25 - L)); m.sock('mgeye', (0, y + .24, z + .75))
 def stowage(m, seedv, x0, x1, y, z0, z1, mats=(CNV, RG, BLK), n=7):
     r = np.random.default_rng(seedv)
