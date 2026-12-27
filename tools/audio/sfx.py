@@ -232,6 +232,21 @@ add('mark', lambda: seq([(0, 1318, 1), (.06, 1760, .7)], .4, .04, .3), 1, 32); a
 add('nuke', nuke, 1, 80); add('beep', lambda: mix(.22, (blip(2093, .1, .03, .5, .2), 0, 1), (blip(2093, .1, .03, .5, .2), .11, .8)), 1, 32); add('splash', lambda: splash(1.0), 3); add('splash_s', lambda: splash(.35), 3, 40); add('horn', horn, 1); add('phone', phone, 1, 40); add('dog', dog, 2, 40); add('power', powerdown, 1); add('knock', knock, 1, 40); add('falcon', falcon, 2, 40); add('collapse', collapse, 1, 64); add('tap', lambda: mix(.5, (click([1900, 3300], .006), .02, .7), (click([1200, 2600], .01), .22, .7), (blip(1320, .12, .05, .3), .34, 1)), 1, 32)
 for nme, f in dict(storm=storm, geiger=lambda: geiger(5), geiger_hi=lambda: geiger(26), crickets=crickets, sea=sea, under=under, boat_lo=lambda: norm(lp(boat(), 900), .7), boat_hi=boat, ship=ship, siren=siren, birds=birds, city=city, hum=hum, drone=drone, rain=rain, tape=tape, snare=cadence).items(): add('l_' + nme, f, 1, 40)
 add('l_band', band, 1, 56); add('thump', thump, 2, 48)
+# Item 1 of 1: it plays a tune while people wait, and every verse is a little sadder than the last
+def verse(k):
+    M = {0: [67, 72, 76, 74, 72, 69, 67, 64], 1: [65, 69, 72, 74, 72, 69, 67, 67], 2: [64, 67, 71, 72, 71, 67, 65, 64], 3: [62, 65, 69, 72, 71, 67, 74, 72]}[k]; B = {0: [48, 45], 1: [53, 48], 2: [52, 45], 3: [50, 48]}[k]; h = lambda m: 440 * 2 ** ((m - 69) / 12); sec = 5.2; x = np.zeros(n(sec)); q = .30
+    T_ = [0, 1, 2, 3, 4, 5, 6, 8]
+    for i, m in zip(T_, M): f = h(m + 12); x += mix(sec, (ring(1.6, [f, f * 2.0, f * 3.01, f * 4.98], [.42, .22, .12, .05], [1, .30, .16, .08]) * np.clip(t(1.6) / .003, 0, 1), .05 + i * q, 1))
+    for i, m in zip((0, 4), B):
+        for j, o in enumerate((0, 7, 12, 16, 12, 7)): f = h(m + 12 + o); x += mix(sec, (ring(1.0, [f, f * 2, f * 3], [.30, .14, .06], [1, .25, .10]) * np.clip(t(1.0) / .004, 0, 1), .05 + (i + j * .667) * q, .34))
+    w = 1 + .0025 * np.sin(2 * np.pi * 5.1 * t(sec)); ix = np.clip(np.cumsum(w) - 1, 0, len(x) - 1); return fade(norm(room(bp(np.interp(ix, np.arange(len(x)), x), 260, 5200), sec, .5, 5200, .16), .55), 0, .5)
+def chirp(l, sec, g=.4):
+    x = np.zeros(n(sec))
+    for at, a, b, d in l: q = t(d); f = a + (b - a) * q / d; y = np.sin(2 * np.pi * np.cumsum(f) / SR); x += mix(sec, ((y + .22 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.clip(q / .008, 0, 1) * np.clip((d - q) / .02, 0, 1), at, 1))
+    return fade(norm(x, g), 0, .03)
+def pour(): sec = 2.2; q = t(sec); f = 480 + 520 * q / sec; g = np.zeros(n(sec)); [g.__iadd__(mix(sec, (ring(.05, [R.uniform(.8, 1.25) * f[min(n(sec) - 1, n(a))]], [.014], [1]), a, R.uniform(.2, .8)))) for a in np.sort(R.uniform(.15, 1.8, 120))]; e = np.clip((q - .1) / .1, 0, 1) * np.clip((1.95 - q) / .2, 0, 1); return fade(norm(mix(sec, (g, 0, 1), (bp(noise(sec), 700, 3600) * e, 0, .25), (bp(noise(sec), 180, 520) * e, 0, .5), (click([2600, 4100], .02), 2.0, .5)), .6), .01, .1)
+for i in range(4): add(f'tune{i}', (lambda i: lambda: verse(i))(i), 1, 48)
+add('chirp', lambda: chirp([(0, 880, 1320, .09), (.12, 1180, 1760, .11)], .3), 1, 32); add('chirp_sad', lambda: chirp([(0, 990, 780, .16), (.2, 740, 520, .28)], .55), 1, 32); add('chirp_q', lambda: chirp([(0, 880, 860, .10), (.14, 900, 1480, .20)], .4), 1, 32); add('pour', pour, 1, 40)
 G4, C5, E5, G5, C6 = 392, 523, 659, 784, 1047
 add('m_small', lambda: fanfare([(0, C5, .16), (.13, E5, .16), (.26, G5, .5)], 1.4), 1); add('m_big', lambda: fanfare([(0, G4, .16), (.16, C5, .16), (.32, E5, .16), (.48, G5, .34), (.84, E5, .14), (1.0, G5, 1.1), (1.0, C5, 1.1), (1.0, C6, 1.1)], 3.2), 1); add('m_bell', lambda: fade(norm(ring(2.6, [392, 588, 784, 1097, 1568, 2210], [.9, .6, .6, .35, .25, .15], [1, .5, .8, .4, .3, .2]), .5), .001, .5), 1)
 

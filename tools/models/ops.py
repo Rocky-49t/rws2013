@@ -221,5 +221,55 @@ def leanpole(m):
     """A telephone pole. All of them lean the same way."""
     from zagros import telepole
     telepole(m, False); m.cyl((0, 1.55, 0), .150, .22, Mat('flat', '#9a8f74', 0, .3, 0, emis=1), 'y', 12, d=2); m.cyl((0, 1.95, 0), .146, .10, Mat('flat', '#a83a20', 0, .3, 0, emis=1), 'y', 12, d=2)
-PACKS = {'mail': ['mailsack', 'rsack', 'envelope', 'letters', 'bundle', 'sortrack', 'volleynet', 'burnbarrel', 'bicycle', 'trays', 'leanpole', 'signpost'], 'hogs': ['inflatank', 'inflatflat', 'goat', 'footpump'], 'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo', 'spydrone', 'glove']}
+# ---- Item 1 of 1
+CLIFF = Mat('cliff', '#c98a60', 0, 1, 0)
+def _rock(m, P, R, N, seed, mat, cols, seg=22, amp=.34):
+    """A tube of sandstone along a path: R gives half width and half thickness, the layers stay level."""
+    from soldiers import n3
+    n = (N, N * 2 // 3, N // 2)[m.lod]; k = (seg, seg * 2 // 3, seg // 2)[m.lod]; T_ = np.linspace(0, 1, n + 1); C = np.array([P(t) for t in T_]); V = []
+    for i, t in enumerate(T_):
+        d = C[min(n, i + 1)] - C[max(0, i - 1)]; d /= np.linalg.norm(d); a = np.array([0, 0, 1.]); b = np.cross(d, a); b /= np.linalg.norm(b); rw, rt = R(t)
+        for j in range(k): q = j / k * 2 * math.pi; cs, sn = math.cos(q), math.sin(q); e = .72; V.append(C[i] + a * rw * math.copysign(abs(cs) ** e, cs) + b * rt * math.copysign(abs(sn) ** e, sn))
+    V = np.array(V); out = V - np.repeat(C, k, 0); L = np.linalg.norm(out, axis=1, keepdims=True); u = out / np.maximum(L, 1e-6); g = n3(V * .16 + seed); f = n3(V * .52 + seed * 2.7); lay = np.array([math.sin(y * 1.9 + 1.3 * math.sin(y * .71 + seed)) for y in V[:, 1]]); V = V + u * (g * amp * 3.2 + f * amp * 1.1 + lay * amp * .85)[:, None] * np.array([1, .55, 1])
+    F = [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)]; F += [tuple(range(k))[::-1], tuple(n * k + j for j in range(k))]; m.add(V, F, mat, smooth=36)
+    if m.lod == 0 or True:
+        for i in range(cols): t = (i + .5) / cols; c = np.array(P(t)); q = np.array(P(min(1, t + .5 / cols))) - np.array(P(max(0, t - .5 / cols))); rw, rt = R(t); m.col(tuple(c), (abs(q[0]) + rt * 1.5 * abs(q[1]) / np.linalg.norm(q), abs(q[1]) + rt * 1.5 * abs(q[0]) / np.linalg.norm(q), rw * 1.7))
+def arch(m):
+    """A bridge that nobody built: 38 m across, 17 m to the underside. Runs along X, you go through along Z."""
+    def P(t): a = math.pi * (1 - t); return (22 * math.copysign(abs(math.cos(a)) ** .8, math.cos(a)), -5 + 25 * math.sin(a) ** .62, 1.2 * math.sin(t * 7))
+    _rock(m, P, lambda t: (3.0 + 3.6 * abs(2 * t - 1) ** 2, 2.5 + 3.8 * abs(2 * t - 1) ** 2.4), 48, 3.1, CLIFF, 18)
+def spire(m):
+    """A tower of rock with a hat on. The wind has been working on it for a million years and isn't satisfied."""
+    def P(t): return (.9 * math.sin(t * 3), -2 + 25 * t, .6 * math.cos(t * 4))
+    def R(t): r = 5.2 - 3.1 * min(1, t / .55) + 2.6 * math.exp(-((t - .86) / .10) ** 2) - 1.8 * max(0, (t - .92) / .08); return (r, r * .92)
+    _rock(m, P, R, 34, 9.4, CLIFF, 9, 18, .30)
+def hoop(m):
+    """A gate for a flying lesson: tent poles, engineer tape and two signal panels. Faces Z, center at 3.2 m."""
+    P_ = PNT('#d9d6c8', .3); O_ = FLT('#ff6a1c', .7); K_ = FLT('#e83a8a', .7); T_ = np.linspace(0, 2 * math.pi, 33); m.tube([(2.5 * math.cos(a), 3.2 + 2.5 * math.sin(a), 0) for a in T_], .055, P_, 8)
+    for i in range(12): a = i / 12 * 2 * math.pi; m.box((2.5 * math.cos(a), 3.2 + 2.5 * math.sin(a), 0), (.24, .46, .15), O_ if i & 1 else K_, r=(0, 0, math.degrees(a)), b=.01, seg=1, d=2)
+    [m.tube([(s * 2.5, 3.2, 0), (s * 2.9, 0, .7)], .035, P_, 6, d=1) for s in (-1, 1)]; [m.tube([(s * 2.5, 3.2, 0), (s * 2.9, 0, -.7)], .035, P_, 6, d=1) for s in (-1, 1)]; m.box((0, .78, 0), (1.5, .52, .015), O_, r=(6, 0, 3), b=0, d=1); m.box((0, .52, .012), (1.5, .12, .012), K_, r=(6, 0, 3), b=0, d=1)
+def halo(m):
+    """The same ring without legs, for the gates that hang in the air on a tether."""
+    P_ = PNT('#d9d6c8', .3); O_ = FLT('#ff6a1c', .7); K_ = FLT('#e83a8a', .7); T_ = np.linspace(0, 2 * math.pi, 33); m.ground = False; m.tube([(2.5 * math.cos(a), 2.5 * math.sin(a), 0) for a in T_], .055, P_, 8)
+    for i in range(12): a = i / 12 * 2 * math.pi; m.box((2.5 * math.cos(a), 2.5 * math.sin(a), 0), (.24, .46, .15), O_ if i & 1 else K_, r=(0, 0, math.degrees(a)), b=.01, seg=1, d=2)
+    [m.tube([(s * 1.1, 2.24, 0), (s * .55, 8.6, 0)], .012, FAB('#3c4038'), 4, d=1) for s in (-1, 1)]; m.ball((0, 9.6, 0), 1.15, PNT('#e9e4d4', .1), 18, sc=(1, 1.12, 1)); m.tube([(-.55, 8.6, 0), (0, 8.35, 0), (.55, 8.6, 0)], .012, FAB('#3c4038'), 4, d=1); [m.tube([(s * 1.4, -2.05, 0), (s * .6, -9, 0), (0, -26, 0)], .010, FAB('#3c4038'), 4, d=1) for s in (-1, 1)]
+TGR = Mat('polymer', '#3a4246', .1, .62, .12); TDK = Mat('polymer', '#252c2e', .1, .5, .1); TCY = Mat('flat', '#8fd8e8', 0, .3, 0, emis=1); TWH = Mat('polymer', '#d9dcdc', 0, .5, 0)
+def tuffcup(m): m.smooth = 50; m.lathe([(0, .012), (.055, .012), (.095, .022), (.10, .028), (.05, .018), (0, .018)], TGR, seg=26); m.lathe([(0, .02), (.028, .02), (.043, .045), (.047, .095), (.043, .095), (.039, .05), (0, .034)], TDK, seg=26); m.lathe([(0, .078), (.0425, .078)], FLT('#8a4a14', .1), seg=22, d=1); m.tube([(.045, .085, 0), (.075, .08, 0), (.078, .05, 0), (.044, .042, 0)], .006, TDK, 6, d=1); m.box((-.066, .028, .03), (.012, .004, .09), CHR, r=(0, 24, 0), b=0, d=0)
+def tuffbox(m):
+    """Button three."""
+    m.smooth = 40; m.box((0, .11, 0), (.22, .22, .22), TGR, b=.03, seg=3); m.box((0, .11, 0), (.226, .02, .226), TDK, b=.004, d=1); [m.box((x, .16, z), (.05 if z else .006, .02, .006 if z else .05), TCY, b=0, d=1) for x, z in ((.11, 0), (-.11, 0), (0, .11), (0, -.11))]
+def tuffpad(m):
+    """The controller: a screen, four buttons, and one stick that is mostly for show."""
+    m.smooth = 40; m.box((0, .05, 0), (.42, .07, .26), TGR, b=.03, seg=3); m.box((0, .19, -.10), (.36, .22, .02), TDK, r=(16, 0, 0), b=.012, seg=2); m.box((0, .192, -.088), (.32, .18, .006), Mat('flat', '#a9cdd2', 0, .3, 0, emis=1), r=(16, 0, 0), b=0, d=1); [m.cyl((-.06 + i * .05, .092, .06), .017, .016, TCY if i < 3 else Mat('flat', '#c8402a', 0, .4, 0, emis=1), 'y', 14, d=1) for i in range(4)]; m.cyl((-.145, .11, .03), .010, .07, TDK, 'y', 8, d=1); m.ball((-.145, .15, .03), .020, TDK, 12, d=1)
+def page(m): m.box((0, .003, 0), (.21, .003, .29), Mat('flat', '#e4e8e6', 0, .9, 0), r=(1.5, 0, 2), b=0); m.box((0, .0052, -.128), (.208, .0012, .034), TDK, r=(1.5, 0, 2), b=0, d=1); m.box((0, .0052, -.035), (.17, .0012, .12), Mat('flat', '#b9c4c4', 0, .9, 0), r=(1.5, 0, 2), b=0, d=1); m.box((0, .0056, .11), (.12, .0012, .016), Mat('flat', '#9a1c14', 0, .9, 0), r=(1.5, 0, 2), b=0, d=0)
+def bombshell(m):
+    """A 120 mm mortar bomb, nose down."""
+    O_ = PNT('#4c5238', .3, .5); m.ground = False; m.lathe([(0, -.36), (.018, -.35), (.03, -.31), (.052, -.24), (.06, -.10), (.056, .04), (.03, .20), (.018, .30), (0, .30)], O_, seg=18, smooth=50); m.cyl((0, -.335, 0), .02, .05, CHR, 'y', 12, d=1); m.cyl((0, -.10, 0), .0612, .02, PNT('#c9a227', .2), 'y', 18, d=1); [m.box((0, .28, 0), (.12, .09, .004), O_, r=(0, a, 0), b=0, d=1) for a in (0, 60, 120)]
+def poundcake(m): m.box((0, .018, 0), (.13, .034, .18), Mat('fabric', '#8a6f4a', 0, .7, 0), b=.012, seg=2); m.box((0, .036, 0), (.10, .002, .10), ENV[2], b=0, d=1); m.box((0, .0375, -.02), (.07, .001, .014), BLK, b=0, d=0); m.ball((0, .037, .022), .016, PNT('#e8c22e', 0, .6), 10, d=1, sc=(1, .2, 1.2))
+def washline(m):
+    """Three shirts, four socks. The fourth sock is waiting."""
+    W_ = Mat('planks', '#8d7450', 0, .9, .3); g = np.random.default_rng(5); f = lambda x: 1.95 - .16 * (1 - (x / 2.8) ** 2); [(m.cyl((x, 1.05, 0), .035, 2.1, W_, 'y', 8), m.col((x, 1, 0), (.1, 2, .1))) for x in (-2.8, 2.8)]; m.tube([(x, f(x), 0) for x in np.linspace(-2.8, 2.8, 13)], .006, FAB('#ddd6c2'), 4)
+    for x, w in ((-1.7, .56), (-.55, .54), (.75, .58)): c = OCP; y = f(x); r = float(g.uniform(-9, 9)); m.box((x, y - .37, .01), (w, .72, .035), c, r=(r, 0, 0), b=.012, seg=1); [m.box((x + s * (w / 2 + .06), y - .24, .02), (.15, .50, .03), c, r=(r, 0, s * 13), b=.01, seg=1) for s in (-1, 1)]
+    for i, x in enumerate((1.5, 1.72, 2.1)): m.box((x, f(x) - .15, 0), (.085, .28, .02), FAB('#5a5a48'), r=(float(g.uniform(-8, 8)), 0, 0), b=.008, seg=1, d=1)
+PACKS = {'range': ['arch', 'spire', 'hoop', 'halo', 'tuffcup', 'tuffbox', 'tuffpad', 'page', 'bombshell', 'poundcake', 'washline'], 'mail': ['mailsack', 'rsack', 'envelope', 'letters', 'bundle', 'sortrack', 'volleynet', 'burnbarrel', 'bicycle', 'trays', 'leanpole', 'signpost'], 'hogs': ['inflatank', 'inflatflat', 'goat', 'footpump'], 'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo', 'spydrone', 'glove']}
 ALL = {k: globals()[k] for l in PACKS.values() for k in l}
