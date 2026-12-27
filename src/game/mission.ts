@@ -8,7 +8,7 @@ import { Gun, type Soldier } from '../sim/soldier';
 import type { Squad } from '../sim/squad';
 import type { Vehicle } from '../sim/vehicle';
 import { Scene } from './scene';
-import type { Checkpoint, Result } from './store';
+import { PACKS, type Checkpoint, type Kit, type Result } from './store';
 
 /** What a script can wait for: seconds, or something becoming true. */
 export type Wait = number | (() => unknown);
@@ -26,7 +26,7 @@ export interface MissionDef {
   id: string; side: 'us' | 'rir'; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; /** Some missions leave their first map behind. */ map2?: { from: number; map: string }; packs: string[]; minutes: string; blurb: string; hud: 'std' | 'ministry'; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
   team: Team; stages: { id: string; name: string; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
   /** Rifles offered before the mission, best fit first. Empty when the kit is fixed. */ kit: string[];
-  loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number };
+  loadout: { a: string | null; b: string | null; c: string | null; frags?: number; smokes?: number; /** No say in what to bring. */ fixed?: boolean };
 }
 export const mapAt = (d: MissionDef, stage: number) => d.map2 && stage >= d.map2.from ? d.map2.map : d.map;
 /** What the mission needs from the interface. Tests pass a silent one. */
@@ -39,19 +39,24 @@ const eases = { lin: (t: number) => t, io: (t: number) => t * t * (3 - 2 * t), o
 export class Mission {
   stage = 0; vars: Record<string, any> = {}; goals: Goal[] = []; labels: Label[] = []; line: Line | null = null; state: 'run' | 'dead' | 'fail' | 'won' | 'travel' = 'run'; why = ''; cam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; roll: number } | null = null; inCut = false; skipping = false; letterbox = 0; fade = 0; fadeTo = 0; fadeK = 2; cheated = false; mood: string | number = 'auto'; time = 0; heat = 0; crew: Record<string, Soldier> = {}; fell: Record<string, boolean> = {}; last: Checkpoint | null = null; base: Record<string, number> = {};
   private tasks: Task[] = []; private busy = false; private wasGod = false; result: Result | null = null; onCheckpoint?: (c: Checkpoint) => void; private stops: (() => void)[] = []; safe = true;
-  private map = ''; kit: { a: string; att: string } | null = null; scene: Scene;
+  private map = ''; kit: Kit | null = null; scene: Scene;
   constructor(public def: MissionDef, public sim: Sim, public ui: Ui = SILENT, diff = 1) { sim.diff = DIFFS[diff]; this.scene = new Scene((x, z) => sim.height(x, z)); this.stops.push(sim.on(e => { if (e.t === 'dead' && this.state === 'run') { this.state = 'dead'; this.why = e.w?.from ? `Killed by ${e.w.from}` : e.w?.kind === 'fall' ? 'The ground was further away than it looked' : 'Killed in action'; ui.over(this); } if (e.t === 'fail') this.fail(e.m); if (e.t === 'die' && e.s.name && this.crew[e.s.role]) { this.fell[e.s.role] = true; } })); }
   get diff() { return DIFFS.indexOf(this.sim.diff); }
   get p(): Player { return this.sim.player!; }
   // ---- starting and saving
   /** Begins at a checkpoint, or at the start. */
   start(c: Checkpoint | null = null, stage = 0) {
-    const d = this.def; this.stage = stage; if (c) { this.stage = c.stage; this.vars = structuredClone(c.vars); this.cheated = c.cheated; this.fell = Object.fromEntries(Object.entries(c.mates).map(([k, v]) => [k, !v])); this.base = { ...c.stats }; } this.map = mapAt(d, this.stage); d.begin(this, this.stage); const p = this.p; if (c) {
-      if (!p.v) { p.slots = c.slots.map(s => { if (!s) return null; const g = new Gun(GUNS[s.id], s.spare); g.mag = s.mag; g.att = [...s.att]; return g; }); p.cur = p.slots[c.cur] ? c.cur : Math.max(0, p.slots.findIndex(q => q)); p.s.gun = p.gun; } p.frags = Math.max(c.frags, 1); p.smokes = c.smokes; p.dressings = Math.max(c.dressings, 1); p.segs = Math.max(c.segs, 3); p.s.hp = p.segs * 25; p.kits = c.kits; for (const s of c.support) if (s.n > 0) this.sim.support.give(s.id, s.n); this.sim.events.length = 0; for (const g of c.goals) this.goals.push({ id: g.id, text: g.text, opt: g.opt, state: g.state as Goal['state'], r: 5, hint: 'go', t: 0 }); this.sim.stats = { ...this.sim.stats, ...c.stats }; } else { const l = d.loadout, k = this.kit; p.give(d.kit.length && k && d.kit.includes(k.a) ? k.a : l.a, l.b, l.c); if (k?.att && p.slots[0]) p.slots[0].att = [k.att]; p.frags = l.frags ?? 3; p.smokes = l.smokes ?? 2; }
+    const d = this.def; this.stage = stage; if (c) { this.stage = c.stage; this.vars = structuredClone(c.vars); this.cheated = c.cheated; this.fell = Object.fromEntries(Object.entries(c.mates).map(([k, v]) => [k, !v])); this.base = { ...c.stats }; } this.map = mapAt(d, this.stage); d.begin(this, this.stage); this.sim.support.stock(); const p = this.p; if (c) {
+      if (!p.v) { p.slots = c.slots.map(s => { if (!s) return null; const g = new Gun(GUNS[s.id], s.spare); g.mag = s.mag; g.att = [...s.att]; return g; }); p.cur = p.slots[c.cur] ? c.cur : Math.max(0, p.slots.findIndex(q => q)); p.s.gun = p.gun; } p.frags = Math.max(c.frags, 1); p.smokes = c.smokes; p.dressings = Math.max(c.dressings, 1); p.segs = Math.max(c.segs, 3); p.s.hp = p.segs * 25; p.kits = c.kits; for (const s of c.support) if (s.n > 0) this.sim.support.give(s.id, s.n); this.sim.events.length = 0; for (const g of c.goals) this.goals.push({ id: g.id, text: g.text, opt: g.opt, state: g.state as Goal['state'], r: 5, hint: 'go', t: 0 }); this.sim.stats = { ...this.sim.stats, ...c.stats }; } else { this.equip(p); }
     this.last = this.snap(); this.onCheckpoint?.(this.last); const self = this; this.go((function* (): Script { for (; self.stage < d.stages.length; self.stage++) { self.vars.cp = self.stage; if (mapAt(d, self.stage) !== self.map) { self.last = self.snap(); self.state = 'travel'; self.onCheckpoint?.(self.last); self.ui.travel(self.last); return; } if (self.stage > (c?.stage ?? stage)) { self.last = self.snap(); self.onCheckpoint?.(self.last); self.ui.checkpoint(); } yield* d.stages[self.stage].run(self); } self.win(); })());
   }
   snap(): Checkpoint { const p = this.p; return { mission: this.def.id, stage: this.stage, vars: structuredClone(this.vars), diff: this.diff, slots: p.slots.map(g => g && { id: g.def.id, mag: g.mag, spare: g.spare, att: [...g.att] }), cur: p.cur, frags: p.frags, smokes: p.smokes, dressings: p.dressings, segs: p.segs, kits: p.kits, mates: Object.fromEntries(Object.keys(this.crew).map(k => [k, !this.fell[k]])), support: this.sim.support.list.map(s => ({ id: s.id, n: s.n })), stats: { ...this.sim.stats }, goals: this.goals.filter(g => g.state !== 'on' || g.opt).map(g => ({ id: g.id, text: g.text, state: g.state, opt: g.opt })), cheated: this.cheated, when: Date.now() }; }
-  player(x: number, z: number, yaw = 0, o: { mask?: number; y?: number } = {}) { const s = this.sim.man(this.def.team, x, z, { yaw, y: o.y, name: this.def.who }); if (o.mask !== undefined) s.mask = o.mask; const p = new PlayerC(this.sim, s), L = this.def.loadout, k = this.kit; p.give(k?.a && this.def.kit.includes(k.a) ? k.a : L.a, L.b, L.c); if (k?.att && p.slots[0]) p.slots[0].att = [k.att]; p.frags = L.frags ?? 3; p.smokes = L.smokes ?? 1; return p; }
+  player(x: number, z: number, yaw = 0, o: { mask?: number; y?: number } = {}) { const s = this.sim.man(this.def.team, x, z, { yaw, y: o.y, name: this.def.who }); if (o.mask !== undefined) s.mask = o.mask; const p = new PlayerC(this.sim, s); this.equip(p); return p; }
+  /** Hands out the mission's weapons, or what the player picked instead. */
+  private equip(p: Player) {
+    const L = this.def.loadout, k = this.kit, own = !!k && this.def.kit.length > 0; p.give(own && this.def.kit.includes(k.a) ? k.a : L.a, L.b, L.c); if (own && k.att && p.slots[0]) p.slots[0].att = [k.att]; p.frags = L.frags ?? 3; p.smokes = L.smokes ?? 2; if (!own || L.fixed) return;
+    const g = PACKS.find(q => q.id === (k.pack ?? ''))?.give; if (!g) return; const [a, , c] = p.slots; if (g.mags && a) a.spare += a.def.cls === 'mg' ? a.def.mag : a.def.mag * g.mags; if (g.rockets && c) c.spare += g.rockets; p.frags += g.frags ?? 0; p.smokes += g.smokes ?? 0; p.dressings += g.dressings ?? 0;
+  }
   /** A squadmate with a name. Anyone who died before the checkpoint stays dead. */
   mate(role: string, x: number, z: number, o: Parameters<Sim['man']>[3] = {}): Soldier | null { if (this.fell[role]) return null; const s = this.sim.man(this.def.team, x, z, { vital: true, role, hp: 160, skill: .8, ...o }); this.crew[role] = s; if (this.sim.mates) this.sim.mates.add(s); return s; }
   // ---- scripts

@@ -12,7 +12,7 @@ export interface GunState { id: string; mag: number; spare: number; att: string[
 /** Everything needed to rebuild a mission at one of its checkpoints. */
 export interface Checkpoint { mission: string; stage: number; vars: Record<string, unknown>; diff: number; slots: (GunState | null)[]; cur: number; frags: number; smokes: number; dressings: number; segs: number; kits: number; mates: Record<string, boolean>; support: { id: string; n: number }[]; stats: Record<string, number>; goals: { id: string; text: string; state: string; opt: boolean }[]; cheated: boolean; when: number }
 export interface Result { score: number; time: number; diff: number; ch: boolean[]; opt: number; acc: number; kills: number }
-export interface Save { v: number; settings: Settings; done: Record<string, Result>; choices: Record<string, unknown>; slot: Checkpoint | null; found: string[]; seen: string[]; kits: Record<string, { a: string; att: string }>; bench: BenchRow[] }
+export interface Save { v: number; settings: Settings; done: Record<string, Result>; choices: Record<string, unknown>; slot: Checkpoint | null; found: string[]; seen: string[]; kits: Record<string, Kit>; bench: BenchRow[] }
 export interface BenchRow { preset: PresetName; avg: number; low: number; scale: number; gpu: string; size: string }
 const KEY = 'rws2013';
 const fresh = (): Save => ({ v: 1, settings: { ...DEFAULTS }, done: {}, choices: {}, slot: null, found: [], seen: [], kits: {}, bench: [] });
@@ -27,6 +27,9 @@ export const bind = (a: Action) => keyName(keyOf(a));
 
 /** Challenges completed over all missions. They unlock attachments. */
 export const stars = () => Object.values(save.done).reduce((n, r) => n + r.ch.filter(Boolean).length, 0);
-export const ATTACH: { id: string; name: string; desc: string; need: number }[] = [{ id: '', name: 'No attachment', desc: '', need: 0 }, { id: 'grip', name: 'Foregrip', desc: 'Less recoil', need: 1 }, { id: 'mag', name: 'Fast magazines', desc: 'Quicker reloads', need: 2 }, { id: 'supp', name: 'Suppressor', desc: 'Quieter, no muzzle flash', need: 4 }];
+export const ATTACH: { id: string; name: string; desc: string; need: number }[] = [{ id: '', name: 'None', desc: 'As issued', need: 0 }, { id: 'grip', name: 'Foregrip', desc: 'Less recoil', need: 1 }, { id: 'mag', name: 'Fast magazines', desc: 'Quicker reloads', need: 2 }, { id: 'supp', name: 'Suppressor', desc: 'Quieter, no muzzle flash', need: 4 }];
+/** What fills the last free pocket. */
+export const PACKS: { id: string; name: string; desc: string; give: { rockets?: number; frags?: number; smokes?: number; dressings?: number; mags?: number } }[] = [{ id: '', name: 'Rifleman', desc: '3 more magazines', give: { mags: 3 } }, { id: 'at', name: 'Anti-tank', desc: '2 more rockets', give: { rockets: 2 } }, { id: 'nade', name: 'Grenadier', desc: '3 more grenades, 1 smoke', give: { frags: 3, smokes: 1 } }, { id: 'med', name: 'First aid', desc: '3 more dressings', give: { dressings: 3 } }];
+export interface Kit { a: string; att: string; pack?: string }
 /** Horizontal field of view at 16:9, turned into the vertical angle the camera uses. */
 export const vfov = (h: number) => 2 * Math.atan(Math.tan(h * Math.PI / 360) * 9 / 16) * 180 / Math.PI;

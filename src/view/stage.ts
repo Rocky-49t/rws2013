@@ -33,7 +33,7 @@ export class Stage {
     this.people.update(sim, dt, x, y, z); this.machines.hide = !c && p?.v && (p.vcam === 1 || p.ads > .5) && p.v.def.type !== 'car' && p.v.def.type !== 'truck' ? p.v : null; this.machines.hideCrew = !c ? p?.v ?? null : null; this.machines.update(sim, dt, x, y, z);
     if (p && !c) { this.vm.show = !p.s.hidden; this.vm.update(p, dt, p.cam.fov); g.viewFov = this.vm.fov; } else if (p) { this.vm.show = false; this.vm.update(p, dt, 60); this.vm.show = true; }
     fx.streaks.begin(); this.flight(dt); fx.streaks.step(dt); fx.streaks.end(); this.sm += dt; if (this.sm > .11) { this.sm = 0; for (const s of sim.smokes) if (s.t < 19) { fx.smokePuff(s.x + rnd(-1, 1), s.y + .5, s.z + rnd(-1, 1), Math.max(2, s.r)); if (s.t > 1 && Math.random() < .5) fx.smokePuff(s.x + rnd(-4, 4), s.y + rnd(.5, 2.5), s.z + rnd(-4, 4), 5); } }
-    for (const q of sim.support.crates) if (!this.crates.has(q)) { const b = this.world.batch('ammo'), i = b.add(new Item().at(q.x, q.y, q.z)); this.crates.set(q, { b, i }); }
+    for (const q of sim.support.crates) if (!q.prop && !this.crates.has(q)) { const b = this.world.batch('ammo'), i = b.add(new Item().at(q.x, q.y, q.z)); this.crates.set(q, { b, i }); }
     fx.step(dt); const f = g.fx; if (p) { const low = p.dead ? 1 : p.s.down > 0 ? .75 : clamp((38 - p.s.hp) / 38, 0, 1) * .6; this.dmg = damp(this.dmg, low + clamp(.5 - p.hurtT, 0, .5) * .7, 9, dt); f.damage = c ? 0 : this.dmg; f.supp = c ? 0 : damp(f.supp, clamp(p.s.supp, 0, 1) * .8, 6, dt); f.scope = !c && !p.v && p.gun.def.scope && p.ads > .82 && !p.binoc ? 1 : 0; }
   }
   private fov(f: number) { const c = this.gfx.cam; if (Math.abs(c.fov - f) > .01) { c.fov = f; c.updateProjectionMatrix(); } }

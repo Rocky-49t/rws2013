@@ -8,8 +8,10 @@ export const CALLS: Record<string, { name: string; desc: string; cool: number; m
   arty: { name: 'Artillery', desc: '155 mm battery, eight rounds', cool: 45, min: 35, r: 24, eta: 6 }, smoke: { name: 'Smoke', desc: 'A wall of smoke', cool: 30, min: 10, r: 16, eta: 4 }, a10: { name: 'A-10 gun run', desc: 'One pass along your line of sight', cool: 50, min: 40, r: 14, eta: 7 }, jet: { name: 'Air strike', desc: 'Two bombs, one spot', cool: 60, min: 70, r: 18, eta: 9 }, supply: { name: 'Resupply', desc: 'Ammunition and dressings', cool: 40, min: 0, r: 3, eta: 3 },
   raqrain: { name: 'Raqrain', desc: 'Forty rockets, approximately there', cool: 55, min: 60, r: 42, eta: 5 }, glory: { name: 'Glorious Air Wing', desc: 'Several jets. All of them, actually.', cool: 45, min: 60, r: 26, eta: 6 },
 };
+/** `prop` crates are part of the map and already drawn. */
+export interface Crate { x: number; y: number; z: number; n: number; prop?: boolean; rockets?: boolean }
 export class Support {
-  list: Call[] = []; crates: { x: number; y: number; z: number; n: number }[] = [];
+  list: Call[] = []; crates: Crate[] = [];
   constructor(private s: Sim) { }
   give(id: string, n = 1) { const c = this.list.find(q => q.id === id); if (c) c.n += n; else { const d = CALLS[id]; this.list.push({ id, name: d.name, desc: d.desc, n, cool: d.cool, wait: 0 }); } this.s.emit({ t: 'note', m: CALLS[id].name + ' available', k: 'call' }); }
   step(dt: number) { for (const c of this.list) c.wait = Math.max(0, c.wait - dt); }
@@ -27,7 +29,11 @@ export class Support {
     else if (id === 'supply') { s.after(2.5, () => { this.crate(x, z); }); } void RAD;
   }
   /** Ammunition crate that refills whoever uses it. */
-  crate(x: number, z: number, n = 3) { const s = this.s, y = s.world.solids.floor(x, z, s.height(x, z) + 2, 3), c = { x, y, z, n }; this.crates.push(c); s.use({ x, y: y + .5, z, r: 2.4, label: 'Resupply', id: 'crate' + this.crates.length, on: () => c.n > 0 && this.low(), act: () => { c.n--; this.refill(); } }); return c; }
+  crate(x: number, z: number, n = 3, o: { y?: number; prop?: boolean; rockets?: boolean } = {}): Crate { const s = this.s, y = o.y ?? s.world.solids.floor(x, z, s.height(x, z) + 2, 3), c: Crate = { x, y, z, n, prop: o.prop, rockets: o.rockets }; this.crates.push(c); s.use({ x, y: y + .5, z, r: 2.4, label: 'Resupply', id: 'crate' + this.crates.length, on: () => c.n > 0 && this.low(), hold: .6, act: () => { c.n--; this.refill(); } }); return c; }
+  /** Every ammunition box that stands around on the map can be opened. */
+  stock(n = 3) { for (const o of this.s.world.objs) if (o.p.m === 'ammo' && !this.crates.some(c => dist2(c.x, c.z, o.p.x, o.p.z) < .5)) this.crate(o.p.x, o.p.z, n, { y: o.p.y, prop: true }); }
   low() { const p = this.s.player!; return p.slots.some(g => g && (g.spare < g.def.spare)) || p.frags < 3 || p.dressings < 3 || p.smokes < 2; }
+  /** Running out of something that matters. */
+  need() { const p = this.s.player!, [a, , c] = p.slots; return !!a && a.spare < a.def.spare * .4 || !!c && c.mag + c.spare === 0 || p.dressings === 0; }
   refill() { const p = this.s.player!; for (const g of p.slots) if (g) { g.spare = g.def.spare; } p.frags = Math.max(p.frags, 3); p.smokes = Math.max(p.smokes, 2); p.dressings = Math.max(p.dressings, 3); this.s.emit({ t: 'sound', n: 'ammo', x: p.s.x, y: p.s.y, z: p.s.z, v: 0 }); this.s.emit({ t: 'note', m: 'Resupplied', k: 'ammo' }); }
 }

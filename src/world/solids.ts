@@ -3,16 +3,17 @@
  * queries cheap, and nothing here touches the renderer, so tests and build tools use the same code as the game.
  */
 import { clamp } from '../core/math';
+import { NRM, rayMesh } from './mesh';
 
 export const enum Mt { sand, dirt, rock, concrete, plaster, metal, wood, glass, fabric, flesh, armor, sandbag }
 export const enum F { move = 1, shot = 2, sight = 4, thin = 8, all = 7 }
 export interface Hit { t: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; mat: Mt; id: number; mover: Mover | null; terrain: boolean }
 export const newHit = (): Hit => ({ t: Infinity, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, mat: Mt.sand, id: -1, mover: null, terrain: false });
 /** A moving body made of boxes, e.g. a vehicle. `m` is a column-major rotation. */
-export interface Mover { x: number; y: number; z: number; m: Float32Array; r: number; boxes: Float32Array[]; mat: Mt; owner: unknown; off?: boolean }
+export interface Mover { x: number; y: number; z: number; m: Float32Array; r: number; boxes: Float32Array[]; mat: Mt; owner: unknown; off?: boolean; /** Shots check this model instead of the boxes. */ mesh?: string }
 export interface Ground { size: number; height(x: number, z: number): number; mat(x: number, z: number): Mt; cell: number }
 
-const CELL = 8, key = (i: number, j: number) => (i + 2048) * 4096 + (j + 2048);
+const MOVING = /^(turret|gun|mg)$/, CELL = 8, key = (i: number, j: number) => (i + 2048) * 4096 + (j + 2048);
 export function quatToMat(q: ArrayLike<number>, o = new Float32Array(9)) {
   const [x, y, z, w] = [q[0], q[1], q[2], q[3]]; o[0] = 1 - 2 * (y * y + z * z); o[1] = 2 * (x * y + z * w); o[2] = 2 * (x * z - y * w); o[3] = 2 * (x * y - z * w); o[4] = 1 - 2 * (x * x + z * z); o[5] = 2 * (y * z + x * w); o[6] = 2 * (x * z + y * w); o[7] = 2 * (y * z - x * w); o[8] = 1 - 2 * (x * x + y * y); return o;
 }
@@ -41,26 +42,31 @@ export class Solids {
     }
     if (t1 < 0) return -1; this.nrm[0] = a[o + ax * 3] * sg; this.nrm[1] = a[o + ax * 3 + 1] * sg; this.nrm[2] = a[o + ax * 3 + 2] * sg; return t0;
   }
+  /** Real shape of a static object, for shots and sight: distance along the ray, -1 for a miss, or null to trust the box. Leaves the normal in NRM. */ fine: ((own: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number) => number | null) | null = null; private asked: number[] = [];
   /** Nearest hit along a unit direction. `mask` picks which kinds of box count; `skip` ignores one mover. */
   ray(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, mask: number, out: Hit, skip: unknown = null, terrain = true): boolean {
-    out.t = max; out.id = -1; out.mover = null; out.terrain = false; let hit = false; const s = ++this.mark;
+    out.t = max; out.id = -1; out.mover = null; out.terrain = false; let hit = false; const s = ++this.mark, fine = mask & F.move ? null : this.fine, asked = this.asked; asked.length = 0;
     let i = Math.floor(ox / CELL), j = Math.floor(oz / CELL); const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, ix = Math.abs(dx) < 1e-9 ? 1e18 : CELL / Math.abs(dx), iz = Math.abs(dz) < 1e-9 ? 1e18 : CELL / Math.abs(dz);
     let tx = Math.abs(dx) < 1e-9 ? 1e18 : ((i + (dx > 0 ? 1 : 0)) * CELL - ox) / dx, tz = Math.abs(dz) < 1e-9 ? 1e18 : ((j + (dz > 0 ? 1 : 0)) * CELL - oz) / dz, enter = 0;
     while (enter <= out.t) {
       const l = this.grid.get(key(i, j)); if (l) for (const b of l) {
         if (this.stamp[b] === s) continue; this.stamp[b] = s; if (!(this.fl[b] & mask)) continue; const c = b * 3;
         const t = this.box(ox - this.c[c], oy - this.c[c + 1], oz - this.c[c + 2], dx, dy, dz, this.a, b * 9, this.h[c], this.h[c + 1], this.h[c + 2], out.t);
+        if (fine && t > -1e8 && t < out.t && (t >= 0 || this.within(ox, oy, oz, b))) { const w = this.own[b]; if (w >= 0) { if (asked.includes(w)) continue; const e = fine(w, ox, oy, oz, dx, dy, dz, out.t); if (e !== null) { asked.push(w); if (e >= 0 && e < out.t) { out.t = e; out.nx = NRM[0]; out.ny = NRM[1]; out.nz = NRM[2]; out.id = b; out.mat = this.mat[b]; hit = true; } continue; } } }
         if (t >= 0 && t < out.t) { out.t = t; out.nx = this.nrm[0]; out.ny = this.nrm[1]; out.nz = this.nrm[2]; out.id = b; out.mat = this.mat[b]; hit = true; }
       }
       if (tx < tz) { enter = tx; tx += ix; i += si; } else { enter = tz; tz += iz; j += sj; }
     }
     for (const m of this.movers) {
       if (m.off || m.owner === skip) continue; const px = m.x - ox, py = m.y - oy, pz = m.z - oz, along = px * dx + py * dy + pz * dz; if (along < -m.r || along > out.t + m.r) continue; if (px * px + py * py + pz * pz - along * along > m.r * m.r) continue;
+      if (m.mesh && !(mask & F.move)) { const R = m.m, X = -px, Y = -py, Z = -pz, t = rayMesh(m.mesh, R[0] * X + R[1] * Y + R[2] * Z, R[3] * X + R[4] * Y + R[5] * Z, R[6] * X + R[7] * Y + R[8] * Z, R[0] * dx + R[1] * dy + R[2] * dz, R[3] * dx + R[4] * dy + R[5] * dz, R[6] * dx + R[7] * dy + R[8] * dz, out.t, false, MOVING); if (t >= 0 && t < out.t) { const [a, b, c] = NRM; out.t = t; out.nx = R[0] * a + R[3] * b + R[6] * c; out.ny = R[1] * a + R[4] * b + R[7] * c; out.nz = R[2] * a + R[5] * b + R[8] * c; out.id = -1; out.mover = m; out.mat = m.mat; hit = true; } continue; }
       for (const b of m.boxes) { const R = m.m; const wx = R[0] * b[0] + R[3] * b[1] + R[6] * b[2], wy = R[1] * b[0] + R[4] * b[1] + R[7] * b[2], wz = R[2] * b[0] + R[5] * b[1] + R[8] * b[2]; const t = this.box(-px - wx, -py - wy, -pz - wz, dx, dy, dz, R, 0, b[3], b[4], b[5], out.t); if (t >= 0 && t < out.t) { out.t = t; out.nx = this.nrm[0]; out.ny = this.nrm[1]; out.nz = this.nrm[2]; out.id = -1; out.mover = m; out.mat = m.mat; hit = true; } }
     }
     const g = this.ground; if (terrain && g) { const t = this.rayGround(ox, oy, oz, dx, dy, dz, out.t); if (t >= 0) { out.t = t; out.id = -1; out.mover = null; out.terrain = true; hit = true; const x = ox + dx * t, z = oz + dz * t, e = g.cell * .5; let nx = g.height(x - e, z) - g.height(x + e, z), nz = g.height(x, z - e) - g.height(x, z + e), ny = 2 * e; const L = Math.hypot(nx, ny, nz); out.nx = nx / L; out.ny = ny / L; out.nz = nz / L; out.mat = g.mat(x, z); } }
     if (hit) { out.x = ox + dx * out.t; out.y = oy + dy * out.t; out.z = oz + dz * out.t; } return hit;
   }
+  /** Is this point inside a box? */
+  private within(x: number, y: number, z: number, b: number) { const c = b * 3, o = b * 9, a = this.a, X = x - this.c[c], Y = y - this.c[c + 1], Z = z - this.c[c + 2]; for (let k = 0; k < 3; k++) if (Math.abs(X * a[o + k * 3] + Y * a[o + k * 3 + 1] + Z * a[o + k * 3 + 2]) > this.h[c + k]) return false; return true; }
   rayGround(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number): number {
     const g = this.ground!; let t = 0, prev = 0, d = oy - g.height(ox, oz); if (d < 0) return d > -.6 ? 0 : -1; const lim = Math.min(max, 9000);
     while (t < lim) { prev = t; t = Math.min(lim, t + clamp(d * .45, g.cell * .35, 45)); const x = ox + dx * t, z = oz + dz * t; d = oy + dy * t - g.height(x, z); if (d < 0) { let a = prev, b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (oy + dy * m < g.height(ox + dx * m, oz + dz * m)) b = m; else a = m; } return (a + b) / 2; } if (dy > 0 && oy + dy * t > 1200) return -1; } return -1;
