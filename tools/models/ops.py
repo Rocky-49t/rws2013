@@ -1,6 +1,8 @@
 """What the five side operations need: an airline for people with falcons, tanks made of air, lost mail, and money in the shape of one man."""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from buildings import *
+from vehicles import star
+from soldiers import OCP
 PNT = lambda c, w=.12, r=.45: Mat('paint', c, .05, r, w); FLT = lambda c, r=.8: Mat('flat', c, 0, r, 0); FAB = lambda c: Mat('fabric', c, 0, 1, 0); GLO = lambda c: Mat('flat', c, 0, .5, 0, emis=1); GLD = Mat('steel', '#d8a840', 1, .24, .03); CHR = Mat('steel', '#c3c8cc', 1, .25, .05); BLK = FLT('#131417', .6); RUB = Mat('polymer', '#26272a', 0, .95, .3); VEL = Mat('fabric', '#7a1230', 0, .8, 0); LEA = Mat('fabric', '#5a3420', 0, .7, .1)
 WHI = PNT('#f3f1ec', .08, .35); MAR = PNT('#6a1238', .06, .35); PANE = Mat('polymer', '#151b22', .2, .12, 0)
 def keep(m, f):
@@ -82,10 +84,12 @@ def falcart(m):
     m.prism([(-.66, 2.24), (0, 2.56), (.66, 2.24), (.66, 2.20), (0, 2.52), (-.66, 2.20)], 3.3, MAR, axis='z', b=.004, seg=1); [m.ball((x, 2.19, -1.6 + i * .2), .03, GLD, 8, d=1) for x in (-.66, .66) for i in range(17)]; m.tube([(0, .45, -1.65), (0, .40, -2.35)], .03, CHR, 8); m.col((0, .7, 0), (1.3, 1.1, 3.3)); [m.sock(f'p{i}', (0, 1.245, -1.2 + i * .6)) for i in range(5)]
 def goldtug(m):
     """A baggage tractor that somebody has been asked to make more suitable."""
-    m.box((0, .62, .15), (1.34, .62, 2.5), WHI, b=.08, seg=3); m.box((0, .98, -.75), (1.30, .16, .8), MAR, b=.05, seg=2); m.box((0, .58, -1.14), (1.1, .34, .06), GLD, b=.02, seg=1, d=1); [m.cyl((x, .66, -1.16), .10, .06, GLO('#fff2cf'), 'z', 16, d=1) for x in (-.45, .45)]; [m.cyl((x, .34, z), .34, .24, RUB, 'x', 20, b=.05) for x in (-.58, .58) for z in (-.72, .92)]; [m.cyl((x * 1.22, .34, z), .17, .02, GLD, 'x', 16, d=1) for x in (-.58, .58) for z in (-.72, .92)]
-    m.box((0, 1.05, .62), (1.0, .16, .5), VEL, b=.05, seg=2); m.box((0, 1.38, .92), (1.0, .55, .14), VEL, b=.05, seg=2); m.tube([(0, .95, -.25), (0, 1.32, .02)], .025, BLK, 8); m.tube([(.17 * math.cos(a), 1.33 + .10 * math.sin(a), .03 + .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], .016, GLD, 6, closed=True)
+    m.box((0, .62, .15), (1.34, .62, 2.5), WHI, b=.08, seg=3); m.box((0, .98, -.75), (1.30, .16, .8), MAR, b=.05, seg=2); m.box((0, .58, -1.14), (1.1, .34, .06), GLD, b=.02, seg=1, d=1); [m.cyl((x, .66, -1.16), .10, .06, GLO('#fff2cf'), 'z', 16, d=1) for x in (-.45, .45)];     m.box((0, 1.05, .62), (1.0, .16, .5), VEL, b=.05, seg=2); m.box((0, 1.38, .92), (1.0, .55, .14), VEL, b=.05, seg=2); m.tube([(0, .95, -.25), (0, 1.32, .02)], .025, BLK, 8); m.tube([(.17 * math.cos(a), 1.33 + .10 * math.sin(a), .03 + .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], .016, GLD, 6, closed=True)
     for x in (-.60, .60): m.tube([(x, .95, -.35), (x, 2.0, -.25)], .025, GLD, 8, d=1); m.tube([(x, .95, 1.2), (x, 2.0, 1.15)], .025, GLD, 8, d=1)
-    m.box((0, 2.03, .45), (1.42, .06, 1.7), MAR, b=.02, seg=2); m.lathe([(.07, 0), (.07, .05), (.05, .09), (0, .10)], GLO('#ffb03a'), (0, 2.06, .4), 'y', 14, d=1); m.col((0, .8, .1), (1.34, 1.0, 2.5))
+    m.box((0, 2.03, .45), (1.42, .06, 1.7), MAR, b=.02, seg=2); m.lathe([(.07, 0), (.07, .05), (.05, .09), (0, .10)], GLO('#ffb03a'), (0, 2.06, .4), 'y', 14, d=1); m.col((0, .8, .1), (1.34, 1.0, 2.5)); m.sock('driver', (-.05, 1.86, .60)); m.sock('hitch', (0, .42, 1.45))
+    for i, z in enumerate((-.72, .92)):
+        for s, x in (('L', -.58), ('R', .58)): m.node(f'w{s}{i}', (x, .34, z)); m.cyl((x, .34, z), .34, .24, RUB, 'x', 20, b=.05); m.cyl((x * 1.22, .34, z), .17, .02, GLD, 'x', 16, d=1); m.box((x * 1.24, .34, z), (.02, .22, .05), WHI, b=0, d=1)
+    m.use('root')
 def trunks(m):
     """Matching luggage. There are forty more."""
     m.aomin = .4; rng = np.random.default_rng(5); L = [(-.62, 0, 0, 1.1, .46, .62), (.62, 0, .05, 1.0, .52, .6), (-.55, .46, .02, .95, .36, .55), (.6, .52, 0, .8, .30, .5), (-.5, .82, .05, .6, .26, .42), (0, 0, -.85, 1.3, .5, .55), (.1, .5, -.85, .8, .4, .5), (1.25, 0, -.75, .5, .85, .45), (-1.2, 0, -.8, .45, .7, .62)]
@@ -105,5 +109,58 @@ def limo(m):
         with m.scale(.42, .42, .42): falconfly(m)
     m.ground = True
     m.col((0, .75, 0), (1.9, .8, 9.5)); m.col((0, 1.25, .2), (1.6, .6, 6))
-PACKS = {'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo']}
+def spydrone(m):
+    """The Ministry's eye in the sky: plywood, a camera, and a red star that was painted by hand."""
+    m.ground = False; T = PNT('#b9a67a', .5, .8); D = PNT('#6a6248', .5, .8); m.lathe([(0, -1.0), (.10, -.94), (.16, -.7), (.17, .1), (.07, 1.1), (0, 1.12)], T, axis='z', seg=18); m.box((0, .12, -.15), (3.4, .04, .46), T, b=.015, seg=2); [m.box((s * 1.45, .125, -.15), (.36, .042, .40), PNT('#a01c1c', .3), b=.012, seg=1, d=1) for s in (-1, 1)]; m.box((0, .12, 1.02), (1.0, .03, .26), D, b=.01, seg=1); m.prism([(.82, .1), (1.02, .52), (1.18, .52), (1.18, .1)], .03, D, axis='x', b=.006, seg=1); m.ball((0, -.16, -.55), .10, BLK, 14); m.cyl((0, -.17, -.64), .05, .05, GLO('#ff3a22'), 'z', 12, d=1); m.box((0, 0, -1.05), (.06, .75, .02), D, r=(0, 0, 35), b=.004, seg=1, d=1)
+    star(m, (.92, .15, -.15), .14, PNT('#a01c1c', .3), 'z', (-90, 0, 0)); star(m, (-.92, .15, -.15), .14, PNT('#a01c1c', .3), 'z', (-90, 0, 0))
+def glove(m):
+    """A left arm, held out: uniform sleeve and a falconer's glove that costs more than the car it came in."""
+    m.ground = False; C = OCP; G = Mat('burlap', '#7a3a22', 0, .72, .3)
+    with m.at(0, -.03, 0, 14, 0, 0):
+        m.lathe([(.058, .20), (.060, .30), (.066, .52), (.060, .66)], C, axis='z', seg=18); m.lathe([(.034, -.10), (.046, -.06), (.050, .02), (.056, .12), (.074, .24), (.070, .245), (.054, .22)], G, axis='z', seg=18); m.ball((0, 0, -.09), .052, G, 14); m.lathe([(.0745, .225), (.077, .232), (.0745, .240)], GLD, axis='z', seg=18, d=1); [m.box((x, .012, -.135), (.022, .05, .05), G, r=(20, 0, 0), b=.009, seg=2, d=1) for x in (-.036, -.012, .012, .036)]; m.ball((.05, .012, -.06), .022, G, 10, d=1); m.tube([(.02, .05, -.06), (.05, -.04, .0), (.045, -.14, .02)], .004, GLD, 5, d=1)
+# ---- Hog Season
+VIN = lambda c, r=.26: Mat('polymer', c, 0, r, .06)
+def puff(m, c, sz, mat, n=3.4, rib=0, ribn=7, axis=2, d=2, N=None):
+    """Something full of air: a box that would rather be a ball, with seams across it."""
+    if m.lod > d: return
+    nu, nv = N or [(36, 20), (22, 12), (12, 7)][m.lod]; e = 2 / n; a, b, h = [k / 2 for k in sz]; f = lambda t: math.copysign(abs(t) ** e, t); V = []; F = []
+    for j in range(nv + 1):
+        p = -math.pi / 2 + math.pi * j / nv
+        for i in range(nu):
+            t = 2 * math.pi * i / nu; q = [f(math.cos(p)) * f(math.cos(t)), f(math.sin(p)), f(math.cos(p)) * f(math.sin(t))]
+            if rib: k = 1 + rib * (abs(math.sin(q[axis] * math.pi * ribn / 2)) ** .5 - 1); q = [v if g == axis else v * k for g, v in enumerate(q)]
+            V.append((c[0] + q[0] * a, c[1] + q[1] * b, c[2] + q[2] * h))
+    for j in range(nv):
+        for i in range(nu): k = (i + 1) % nu; F.append((j * nu + i, (j + 1) * nu + i, (j + 1) * nu + k, j * nu + k))
+    m.add(V, F, mat, smooth=60)
+def inflatank(m, flat=False):
+    """T-Rucky 1: one tank, contents air. Correct in every detail that can be seen from an airplane."""
+    m.ground = not flat; A, B, D = VIN('#8b7c50'), VIN('#7d6f47'), VIN('#3c382c', .32); W = VIN('#6f6340'); S = VIN('#a59562', .2)
+    puff(m, (0, 1.02, .15), (2.75, .86, 6.5), A, 5, .06, 9)
+    for s in (-1, 1):
+        puff(m, (s * 1.36, .56, .1), (.80, 1.12, 6.55), D, 4, .10, 15); puff(m, (s * 1.50, 1.12, .1), (.62, .30, 6.3), B, 4, .10, 6, d=1)
+        for i in range(6): puff(m, (s * 1.72, .50, -2.35 + i * .95), (.22, .80, .80), W, 2.2, d=1, N=(18, 8)); m.ball((s * 1.85, .50, -2.35 + i * .95), .07, S, 8, d=1)
+    puff(m, (0, 1.78, -.1), (2.5, .82, 2.9), A, 2.8, .05, 5); puff(m, (.55, 2.24, .25), (.72, .26, .72), B, 2.4, d=1); puff(m, (-.5, 2.24, .15), (.60, .22, .60), B, 2.4, d=1)
+    for i in range(7): a = math.radians(-66 + i * 22); puff(m, (math.sin(a) * 1.22, 1.74, -.35 - math.cos(a) * 1.15), (.46, .40, .30), B, 3, d=1, N=(14, 7))
+    # the barrel is where it shows
+    pts = [(0, 1.88, -1.35), (0, 1.90, -2.4), (0, 1.84, -3.5), (0, 1.66, -4.6), (0, 1.42, -5.35)]; m.tube(pts, .135, A, 14); m.ball((0, 1.40, -5.42), .165, B, 14); [m.ball(q, .158, B, 12, d=1) for q in pts[1:4]]
+    puff(m, (0, 1.22, 3.25), (2.2, .52, .50), B, 3, .12, 5, axis=0, d=1); [puff(m, (x, 1.55, 2.0), (.55, .30, 1.1), B, 3, d=1, N=(14, 7)) for x in (-.9, 0, .9)]
+    for z in (-2.0, -.6, .8, 2.2): m.tube([(-1.32, 1.46, z), (0, 1.475, z), (1.32, 1.46, z)], .014, S, 5, d=1)
+    # a valve, a zipper, and handles for the crew
+    m.cyl((1.05, 1.42, 2.9), .05, .16, WHI, 'y', 12, d=1); m.cyl((1.05, 1.51, 2.9), .065, .03, MAR, 'y', 12, d=1); m.tube([(-.95, 1.50, -2.8), (-.95, 1.505, -1.6)], .02, S, 6, d=1); [m.tube([(s * 1.79, 1.14, z - .22), (s * 1.90, 1.10, z), (s * 1.79, 1.14, z + .22)], .022, MAR, 6, d=1) for s in (-1, 1) for z in (-2, 0, 2)]
+    m.col((0, .95, .1), (3.4, 1.7, 6.5))
+def inflatflat(m):
+    """The same tank, a little later."""
+    with m.scale(1.12, .085, 1.02): inflatank(m, True)
+    m.cols.clear(); m.col((0, .1, 0), (3.6, .2, 6.6))
+def goat(m):
+    """Neutral."""
+    from zagros import sheep
+    sheep(m); H = Mat('flat', '#5a4c3a', 0, .6, 0); K = Mat('fabric', '#2c2520', 0, 1, 0)
+    for s in (-1, 1): m.tube([(s * .035, .93, -.52), (s * .06, 1.05, -.47), (s * .10, 1.12, -.38), (s * .14, 1.13, -.28)], .017, H, 7, d=1)
+    m.tube([(0, .76, -.70), (0, .66, -.70)], .022, K, 6, d=1); m.tube([(0, .64, .46), (0, .78, .53), (0, .90, .52)], .025, K, 6, d=1)
+def footpump(m):
+    """Forty minutes per tank."""
+    P = PNT('#8a1c18', .2); m.box((0, .03, 0), (.26, .06, .20), BLK, b=.01, seg=1); m.cyl((0, .34, 0), .055, .56, P, 'y', 14); m.cyl((0, .74, 0), .012, .30, CHR, 'y', 8); m.cyl((0, .89, 0), .018, .36, BLK, 'x', 8); m.tube([(.05, .10, 0), (.4, .03, .1), (.9, .02, -.1), (1.4, .02, .2)], .014, RUB, 6, d=1); m.col((0, .45, 0), (.3, .9, .25))
+PACKS = {'hogs': ['inflatank', 'inflatflat', 'goat', 'footpump'], 'falcons': ['airliner', 'falcon', 'falconhood', 'falconfly', 'perch', 'falcart', 'goldtug', 'trunks', 'carpet', 'stanchion', 'limo', 'spydrone', 'glove']}
 ALL = {k: globals()[k] for l in PACKS.values() for k in l}

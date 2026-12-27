@@ -108,7 +108,7 @@ def terminal(m):
         [m.box((x, 5.2, z + (-.35 if not fl else .35)), (.55, 10.4, .35), STN, b=.03, seg=1, d=1) for x in bays]
     for x, fl in ((-X, False), (X, True)): wz(m, -Z + .2, Z - .2, x, 0, H2 + .8, .4, PLA, INT, [(-1.2, 0, 1.2, 2.6), (-6, 5.2, -3, 8), (3, 5.2, 6, 8)], fl, cell=2.2)
     m.slab(-X, -.1, -Z, X, .03, Z, TIL, cell=3); m.slab(-X - .8, H2, -Z - .9, X + .8, H2 + .35, Z + .9, {'-y': INT, '*': CNW}, cell=3); parapet(m, -X - .8, -Z - .9, X + .8, Z + .9, H2 + .35, .7, .3, PLA)
-    for sx in both(m): m.slab(17.5, H1, -Z + .2, X - .2, H1 + .3, Z - .2, {'+y': TIL, '*': INT}, [(1.0, 14.6, 8.2, 16.4)], cell=2.5); stairs(m, 24.6, .03, 4.7, H1 + .3, 7.6, 1.5, CON, 90, solid=True) if False else None; m.box((17.6, H1 + .8, -.2), (.08, 1.0, 21.2), GLS, b=0, d=1); m.box((17.6, H1 + 1.32, -.2), (.12, .06, 21.2), STL, b=.01, d=1); m.col((17.6, H1 + .8, -4), (.15, 1.0, 13.4)); m.col((17.6, H1 + .8, 8.2), (.15, 1.0, 4.8))
+    for sx in both(m): m.slab(17.5, H1, -Z + .2, X - .2, H1 + .3, Z - .2, {'+y': TIL, '*': INT}, cell=2.5); [(m.box((17.6, H1 + .8, (z0 + z1) / 2), (.08, 1.0, z1 - z0), GLS, b=0, d=1), m.box((17.6, H1 + 1.32, (z0 + z1) / 2), (.12, .06, z1 - z0), STL, b=.01, d=1)) for z0, z1 in ((-10.8, 3.75), (5.65, 10.4))]; m.col((17.6, H1 + .8, -3.52), (.15, 1.0, 14.5)); m.col((17.6, H1 + .8, 8.02), (.15, 1.0, 4.7))
     for sx in both(m): stairs(m, 10.2, .03, 4.7, H1 + .3, 7.4, 1.6, CON, -90)
     m.slab(-17.7, H1, 3.2, -10, H1 + .3, 6.2, {'+y': TIL, '*': INT}) if False else None
     for x in (-22, -14, -5, 5, 14, 22):
