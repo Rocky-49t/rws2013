@@ -1,6 +1,7 @@
 import type { MapDef } from '../world/maptypes';
 import { airbase } from './airbase';
 import { border } from './border';
+import { capital } from './capital';
 import { detroit } from './detroit';
 import { jeddah } from './jeddah';
 import { ashfall, pipeline } from './pipeline';
@@ -10,4 +11,4 @@ import { riyadh, riyadhDay, riyadhDusk } from './riyadh';
 import { suez, suezEvening } from './suez';
 import { tuwaiq } from './tuwaiq';
 import { zagros, zagrosDay } from './zagros';
-export const MAPS: Record<string, MapDef> = { airbase, ashfall, border, detroit, jeddah, pipeline, quarter, raqhrad, riyadh, riyadh2: riyadhDusk, riyadh3: riyadhDay, suez, suez2: suezEvening, tuwaiq, zagros, zagros2: zagrosDay };
+export const MAPS: Record<string, MapDef> = { airbase, ashfall, border, capital, detroit, jeddah, pipeline, quarter, raqhrad, riyadh, riyadh2: riyadhDusk, riyadh3: riyadhDay, suez, suez2: suezEvening, tuwaiq, zagros, zagros2: zagrosDay };

@@ -6,6 +6,7 @@ import { Crowd, type Actor } from './people';
 import type { Stage } from './stage';
 import { Sp } from './fx';
 import { U } from '../engine/uniforms';
+import { F } from '../world/solids';
 import { NukeView } from './nuke';
 import { Batch, Item } from '../engine/batch';
 import { euler, m3, toQuat } from './rig';
@@ -30,11 +31,11 @@ export class SceneView {
   /** Weather, dust, ash, light: everything that belongs to the air rather than to a thing. */
   weather(dt: number) {
     const s = this.sc, fx = this.st.fx, g = this.st.gfx, c = U.uCam.value; if (s.nuke && !this.nuke) this.nuke = new NukeView(g, s.nuke); else if (!s.nuke && this.nuke) { this.nuke.dispose(); this.nuke = null; } this.nuke?.update(); this.storm += (s.storm - this.storm) * Math.min(1, dt * s.stormK); U.uStorm.value.x = this.storm * this.storm * .085; this.rad += (s.rad - this.rad) * Math.min(1, dt * 2); g.fx.rad = this.rad; g.fx.flash = Math.min(1, s.flash * this.st.flashK); if (s.quake > 0) fx.shake = Math.max(fx.shake, s.quake); const [wx, wz] = s.wind; fx.parts.wind[0] = wx; fx.parts.wind[2] = wz; if (!s.air) return;
-    const { kind, k } = s.air, P = fx.parts, w = Math.hypot(wx, wz) || 1; this.airT += dt * k * (kind === 'sand' ? 34 : kind === 'rain' ? 210 : 46) * [.4, .7, 1, 1.4][Q.level]; let n = 0; while (this.airT > 1 && n++ < 40) {
+    const { kind, k } = s.air, P = fx.parts, sky = this.st.world.world.solids, w = Math.hypot(wx, wz) || 1; this.airT += dt * k * (kind === 'sand' ? 34 : kind === 'rain' ? 210 : 46) * [.4, .7, 1, 1.4][Q.level]; let n = 0; while (this.airT > 1 && n++ < 40) {
       this.airT--; const a = rnd(6.28), r = 1.5 + Math.sqrt(Math.random()) * 15, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
       if (kind === 'ash' || kind === 'snow') { const G = kind === 'ash' ? rnd(.10, .34) : .8; P.add(Sp.paper, x - wx * 1.5, c.y + rnd(-1, 5), z - wz * 1.5, { v: [wx * .8 + rnd(-.4, .4), rnd(-1.1, -.4), wz * .8 + rnd(-.4, .4)], s0: rnd(.010, .026), s1: .012, life: rnd(3, 5), col: [G, G * .97, G * .92], a: .9, rv: rnd(-4, 4), wind: .5, drag: .3, fin: .15 }); if (Math.random() < .05) P.add(Sp.smoke0 + (Math.random() * 4 | 0), x - wx * 2, c.y + rnd(-1.4, 1), z - wz * 2, { v: [wx * 1.4, .1, wz * 1.4], s0: 2, s1: 5, life: 4.5, col: [.42, .38, .33], a: .10, wind: 1, fin: .3 }); }
       else if (kind === 'sand') { if (Math.random() < .3) P.add(Sp.smoke0 + (Math.random() * 4 | 0), x - wx * 1.4, c.y + rnd(-1.7, .8), z - wz * 1.4, { v: [wx * rnd(1.4, 2), rnd(-.1, .3), wz * rnd(1.4, 2)], s0: 1.4, s1: rnd(3, 5), life: rnd(1.6, 2.6), col: [.60, .47, .32], a: .15, wind: 1.6, fin: .3 }); else P.add(Sp.chip, x - wx * .5, c.y + rnd(-1.5, 1.6), z - wz * .5, { v: [wx * rnd(1.8, 2.6), rnd(-.5, .5), wz * rnd(1.8, 2.6)], s0: .008, s1: .008, life: .9, col: [.6, .48, .33], a: .8, stretch: 3 }); }
-      else P.add(Sp.streak, x, c.y + rnd(0, 6), z, { v: [wx * .6, -11 / Math.max(.6, 1), wz * .6], s0: .012, s1: .012, life: .55, col: [.5, .54, .6], a: .35, stretch: 22, fin: .05 }); void w; }
+      else if (sky.clear(x, c.y - .5, z, x, c.y + 24, z, F.sight)) P.add(Sp.streak, x, c.y + rnd(0, 6), z, { v: [wx * .6, -11 / Math.max(.6, 1), wz * .6], s0: .012, s1: .012, life: .55, col: [.5, .54, .6], a: .35, stretch: 22, fin: .05 }); void w; }
   }
   dispose() { this.beams?.dispose(); this.beams = null; this.nuke?.dispose(); this.nuke = null; U.uStorm.value.set(0, 0, 0, U.uStorm.value.w); this.st.gfx.fx.rad = this.st.gfx.fx.flash = 0; this.dead = true; for (const e of this.f.values()) e.s?.dispose(); this.f.clear(); }
 }

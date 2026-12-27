@@ -15,7 +15,7 @@ uniform sampler2DShadow uShadow; uniform mat4 uShadowMat[4]; uniform vec4 uShado
 uniform sampler2D uTerrShade; uniform vec4 uTerrMap;
 uniform vec4 uPLPos[NPL]; uniform vec3 uPLCol[NPL]; uniform int uPLN;
 uniform vec3 uFogCol, uFogSun; uniform vec4 uFog;
-uniform vec4 uStorm; uniform vec3 uSnow;
+uniform vec4 uStorm; uniform vec3 uSnow, uWet;
 uniform sampler2D uLampTex, uLampDir; uniform vec4 uLampMap, uNight; uniform vec4 uSpotPos, uSpotDir; uniform vec3 uSpotCol;
 
 vec3 shAmbient(vec3 n){ return max(vec3(0), uSH[0]*.282095 + .488603*(uSH[1]*n.y + uSH[2]*n.z + uSH[3]*n.x) + 1.092548*(uSH[4]*n.x*n.y + uSH[5]*n.y*n.z + uSH[7]*n.x*n.z) + uSH[6]*.315392*(3.*n.z*n.z-1.) + uSH[8]*.546274*(n.x*n.x-n.y*n.y)); }
@@ -57,6 +57,17 @@ struct Surf { vec3 alb; vec3 n; float rough; float metal; float ao; vec3 emis; f
 float D_GGX(float nh, float a){ float a2 = a*a; float d = nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 float V_Smith(float nv, float nl, float a){ return .5/(mix(2.*nl*nv, nl+nv, a)+1e-4); }
 vec3 envBRDF(vec3 f0, float r, float nv){ vec4 k = r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float a = min(k.x*k.x, exp2(-9.28*nv))*k.x+k.y; vec2 ab = vec2(-1.04,1.04)*a+k.zw; return f0*ab.x+ab.y; }
+
+/* rain: porous things darken, everything smooths out, and level ground keeps puddles. h is the height of the grain, open how much sky the place sees */
+vec2 drop(vec2 p, float t){ vec2 c = floor(p), f = fract(p) - .5; float k = hash12(c), q = fract(t + k*7.); vec2 o = (vec2(fract(k*31.), fract(k*57.)) - .5)*.5; f -= o; float d = length(f), w = sin((d - q*.45)*60.)*smoothstep(.07, .0, abs(d - q*.45))*(1.-q); return f/(d + 1e-3)*w; }
+void wetten(inout Surf s, vec3 wp, vec3 gn, float h, float open, float dist, float pud){
+  if (uWet.x <= 0.) return; float up = smoothstep(.2, .95, gn.y), por = sat((s.rough - .3)*1.8)*(1.-s.metal), w = uWet.x*(.40 + .60*up)*open; s.alb *= mix(1., .50, por*w); s.rough = mix(s.rough, s.rough*.52 + .06, w*(.5 + .5*up)); s.ao *= 1. - .30*w*up;
+  if (pud > 0. && gn.y > .97) { float n = vnoise(wp.xz*.13)*.62 + vnoise(wp.xz*.51 + 3.)*.38, p = smoothstep(.0, .11 + dist*.0012, n + (.5 - h)*.22 - 1. + uWet.y)*smoothstep(.97, .992, gn.y)*open*pud*(1. - .55*smoothstep(40., 260., dist)); vec2 r = vec2(0.);
+    #if Q > 0
+    if (uWet.z > 0. && dist < 26. && p > .1) { r = (drop(wp.xz*2.1, uTime*1.3) + drop(wp.xz*3.3 + 5., uTime*1.7))*uWet.z*.10*(1.-dist/26.); }
+    #endif
+    s.n = normalize(mix(s.n, vec3(r.x, 1., r.y), p)); s.rough = mix(s.rough, .055, p); s.alb *= 1. - .45*p; }
+}
 
 vec3 shade(Surf s, vec3 wp, vec3 gn, float dist, float sunVis){
   vec3 V = normalize(uCam - wp); vec3 n = s.n; float nv = max(dot(n, V), .02);

@@ -112,7 +112,13 @@ void main(){
   if (vT.a < .99) { float b = 1.-vT.a; float k = sat(b*(.75+vnoise(vO.xz*3.+vO.y)*.6)); s.alb = mix(s.alb, vec3(.018,.016,.015)+vec3(.10,.045,.02)*smoothstep(.55,.9,vnoise(vO.xy*5.+vO.z*3.)), k); s.rough = mix(s.rough,.92,k); s.metal *= 1.-k*.7; }
   #ifndef VIEW
   { float up = sat(gn.y); float d = uDust.a * (smoothstep(.35,.95,up)*.75 + .18) * (.55 + .9*vnoise(vW.xz*.7+vW.y*.5)) * (vL.x == 7 ? .4 : 1.); d = sat(d*(.7+lum)); s.alb = mix(s.alb, uDust.rgb, d*.75); s.rough = mix(s.rough, .95, d); s.metal *= 1.-d;
-    if (uSnow.z > 0. && (vL.y & 6) == 0) { float sn = snowAt(vW, up, vnoise(vW.xz*1.9)*.6 + vnoise(vW.xz*.37)*.4)*uSnowK; sn = smoothstep(.2, .7, sn); s.alb = mix(s.alb, vec3(.76,.80,.86), sn); s.rough = mix(s.rough, .82, sn); s.metal *= 1.-sn; } }
+    if (uSnow.z > 0. && (vL.y & 6) == 0) { float sn = snowAt(vW, up, vnoise(vW.xz*1.9)*.6 + vnoise(vW.xz*.37)*.4)*uSnowK; sn = smoothstep(.2, .7, sn); s.alb = mix(s.alb, vec3(.76,.80,.86), sn); s.rough = mix(s.rough, .82, sn); s.metal *= 1.-sn; }
+    #ifdef ROAD
+    wetten(s, vW, gn, lum, 1., dist, 1.);
+    #else
+    wetten(s, vW, gn, lum, smoothstep(.30, .75, vC.a)*.85, dist, vL.x == 12 ? 1. : 0.);
+    #endif
+  }
   #endif
   int fl = vL.y & 6; if (fl == 2) s.emis = base*base*vD.y*6.; else if (fl == 4) s.trans = .8;
   else if (fl == 6 && uNight.x > 0.) { /* windows: somebody is home, or not */ float h = fract(vD.z*7.31 + vH*3.7), h2 = fract(h*13.7); if (h < uNight.x) s.emis = (h2 < .12 ? vec3(.42,.62,1.) : h2 < .3 ? vec3(1.,.92,.78) : vec3(1.,.66,.34)) * uNight.y * (.45 + .75*fract(h*31.)) * (.55 + .6*vnoise(vO.xy*1.6 + vO.zy*1.3 + h*40.)); }

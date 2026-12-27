@@ -18,7 +18,7 @@ export const U = {
   /** The player's flashlight or headlights. */ uSpotPos: { value: new THREE.Vector4() }, uSpotDir: { value: new THREE.Vector4(0, 0, -1, .8) }, uSpotCol: { value: new THREE.Vector3() },
   uFogCol: { value: new THREE.Vector3(.6, .6, .6) }, uFogSun: { value: new THREE.Vector3(1, .9, .7) }, uFog: { value: new THREE.Vector4(.0004, .01, 0, 1) }, uStorm: { value: new THREE.Vector4() },
   uAlb: { value: null as THREE.Texture | null }, uNrm: { value: null as THREE.Texture | null },
-  uSnow: { value: new THREE.Vector3(0, 1, 0) }, uDust: { value: new THREE.Vector4(.42, .33, .23, .4) }, uViewProj: { value: new THREE.Matrix4() },
+  uSnow: { value: new THREE.Vector3(0, 1, 0) }, /** Rain on the ground: how wet, how many puddles, and drops falling into them. */ uWet: { value: new THREE.Vector3() }, uDust: { value: new THREE.Vector4(.42, .33, .23, .4) }, uViewProj: { value: new THREE.Matrix4() },
   uWind: { value: new THREE.Vector3(1, 0, .3) },
 };
 export const DEBUG = { on: false };
