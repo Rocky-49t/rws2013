@@ -1,6 +1,7 @@
 import type { MissionDef } from '../game/mission';
 import { c1 } from './c1';
 import { c10 } from './c10';
+import { c11 } from './c11';
 import { c2 } from './c2';
 import { c3 } from './c3';
 import { c4 } from './c4';
@@ -11,4 +12,4 @@ import { c8 } from './c8';
 import { c9 } from './c9';
 import { ci } from './ci';
 import { r1 } from './r1';
-export const MISSIONS: Record<string, MissionDef> = { c1, c2, c3, ci, c4, c5, c6, c7, c8, c9, c10, r1 };
+export const MISSIONS: Record<string, MissionDef> = { c1, c2, c3, ci, c4, c5, c6, c7, c8, c9, c10, c11, r1 };
