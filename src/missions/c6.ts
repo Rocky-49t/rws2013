@@ -13,7 +13,7 @@ type V = { charges?: number[]; valves?: number[]; rack?: boolean; samir?: boolea
 const [MIN, UNS, MUS] = JD.ships, D = 2.2, T = JD.top, OFF = JD.office;
 /** A place on board, given in the ship's own directions: bow toward -Z. */
 const at = (s: { x: number; z: number; yaw: number }, x: number, y: number, z: number): P3 => { const a = s.yaw * RAD, c = Math.cos(a), q = Math.sin(a); return [s.x + x * c + z * q, y, s.z - x * q + z * c]; };
-const KEEL = [at(MIN, 0, -2.05, -7), at(MIN, 0, -2.05, 7)], WHEELS = [at(UNS, -2.5, D + 1.1, -10.4), at(UNS, 2.4, D + 1.1, -3.6)], RACK = at(MUS, 1.35, D + 1.0, 5.5), PEER: P3 = [LIGHT()[0], 19.2, LIGHT()[1]], MIC = off(-7, -2.2, 1.2), CELL = off(5, 3.1, .9), EXIT: P3 = [-46, .4, 6];
+const KEEL = [at(MIN, 0, -2.05, -7), at(MIN, 0, -2.05, 7)], WHEELS = [at(UNS, -2.5, D + 1.1, -10.4), at(UNS, 2.4, D + 1.1, -3.6)], RACK = at(MUS, 1.35, D + 1.0, 5.5), PEER: P3 = [LIGHT()[0], 19.2, LIGHT()[1]], MIC = off(-7, -2.2, 2.7), CELL = off(5, 3.1, 2.45), EXIT: P3 = [-46, .4, 6];
 function LIGHT() { return [-156, -70] as const; }
 /** Inside the harbor office, which faces the water. */
 function off(x: number, z: number, y: number): P3 { return [OFF.x + z, y, OFF.z - x]; }

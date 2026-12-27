@@ -13,7 +13,7 @@ import { MISSIONS } from '../src/missions';
     while (m.state !== 'won') {
       if (Date.now() - t0 > wall) { console.log(`Out of time in ${def.id}, stage ${m.stage}, ${m.time.toFixed(0)} s, ${b.note}`); process.exit(3); } if (m.time > 2400) { console.log(`${def.id} got stuck in stage ${m.stage}: ${b.note}`); process.exit(1); }
       b.step(dt); if (m.p.s.god && m.p.v) { m.p.v.god = true; m.p.v.hp = m.p.v.def.hp; } m.step(dt); sim.step(dt); m.p.ctl.clear(); sim.events.length = 0; const st = m.state as string;
-      if (st === 'dead' || st === 'fail' || st === 'travel') { if (st !== 'travel') tries++; const c = m.last; m.dispose(); sim = await simOn(mapAt(def, c?.stage ?? 0), def.packs); ({ m, b } = make(c)); }
+      if (st === 'dead' || st === 'fail' || st === 'travel') { if (st !== 'travel') tries++; else sum += m.time; const c = m.last; m.dispose(); sim = await simOn(mapAt(def, c?.stage ?? 0), def.packs); ({ m, b } = make(c)); }
     }
     choices = { ...choices, [def.id]: { ...(m.vars.out as object ?? {}), fell: { ...m.fell } } }; sum += m.time; if (file) writeFileSync(file, JSON.stringify(choices)); console.log(`${def.title.padEnd(22)} ${(m.time / 60).toFixed(1).padStart(5)} min  lost ${tries}  ${JSON.stringify(choices[def.id])}`); m.dispose();
   }

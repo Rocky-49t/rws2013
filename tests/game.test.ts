@@ -3,6 +3,13 @@ import { existsSync, readFileSync } from 'node:fs'; import { beforeAll, describe
 import { simOn } from './env'; import { mapAt, Mission, SILENT } from '../src/game/mission'; import { TQ } from '../src/maps/tuwaiq';
 import { MISSIONS } from '../src/missions'; import { CAST } from '../src/missions/cast'; import { barks, mission, missions } from '../tools/voice/lines'; import { DIFFS, GUNS, VEHS } from '../src/sim/defs';
 const index = (f: string) => { const b = readFileSync(f), n = b.readUInt32LE(0); return { idx: JSON.parse(b.subarray(4, 4 + n).toString()).idx as Record<string, [number, number, number?][]>, body: b.length - 4 - n }; };
+describe('people the story needs', () => {
+  it('survive a burst from anybody', async () => { const s = await simOn(mapAt(MISSIONS.c6, 1), MISSIONS.c6.packs), m = new Mission(MISSIONS.c6, s, SILENT, 1); m.start(null, 1); for (let i = 0; i < 90 && !m.crew.samir; i++) { m.step(1 / 30); s.step(1 / 30); } const N = m.crew.samir; expect(N.god).toBe(true); for (const by of [m.p.s, null]) for (let i = 0; i < 12; i++) s.wound(N, 60, { kind: 'bullet', by, x: N.x, y: N.y + 1, z: N.z, dx: 1, dy: 0, dz: 0, team: by ? 'us' : 'rir' } as never); expect(N.alive).toBe(true); m.dispose(); });
+});
+describe('supplies', () => {
+  const maps = new Map<string, string[]>(); for (const d of Object.values(MISSIONS)) d.stages.forEach((_, i) => { const id = mapAt(d, i); maps.set(id, [...new Set([...maps.get(id) ?? [], ...d.packs])]); });
+  for (const [id, packs] of maps) it(`every ammunition crate on ${id} can be reached`, async () => { const s = await simOn(id, packs), W = s.world.solids, bad = s.world.objs.filter(o => o.p.m === 'ammo').filter(({ p }) => s.water > -1e5 && p.y < s.water - .4 || p.y < s.height(p.x, p.z) - .6 || ![[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([a, b]) => Math.abs(W.floor(p.x + a, p.z + b, p.y + 1.2, 3) - p.y) < .7)); expect(bad.map(({ p }) => [p.x, p.y, p.z])).toEqual([]); });
+});
 describe('voices', () => {
   for (const id of [...missions(), 'barks']) it(`every line of ${id} was recorded`, () => { const { idx, body } = index(`public/assets/audio/voice/${id}.pak`), l = id === 'barks' ? barks() : mission(id); expect(l.length).toBeGreaterThan(10); expect(l.filter(q => !idx[q.key]).map(q => q.text)).toEqual([]); for (const e of Object.values(idx).flat()) { expect(e[0] + e[1]).toBeLessThanOrEqual(body); expect(e[2]).toBeGreaterThan(.15); expect(e[2]).toBeLessThan(30); } });
 });
