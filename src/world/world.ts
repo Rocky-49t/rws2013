@@ -39,6 +39,7 @@ export class World {
   /** Height of whatever a vehicle at height `y` would stand on. */
   ground(x: number, z: number, y = 1e9) { let g = this.hm.height(x, z); for (const d of this.decks) { const X = x - d.x, Z = z - d.z, u = X * d.c - Z * d.s, v = X * d.s + Z * d.c; if (Math.abs(u) < d.w && Math.abs(v) < d.l && y > d.y - 2.4 && d.y > g && d.o.alive && !d.o.fell) g = d.y; } return g; }
   deckAt(x: number, z: number, pad = 0) { return this.decks.find(d => { const X = x - d.x, Z = z - d.z; return Math.abs(X * d.c - Z * d.s) < d.w + pad && Math.abs(X * d.s + Z * d.c) < d.l + pad && d.o.alive && !d.o.fell; }); }
+  /** How many windows are still lit, 1 is all of them. */ power = 1;
   /** Cuts the power around a point. */
   blackout(x: number, z: number, r: number) { for (const l of this.lamps?.lamps ?? []) if (Math.hypot(l.x - x, l.z - z) < r) this.lamps!.off(l); }
   add(p: Placed): Obj { const o: Obj = { id: this.objs.length, p, def: propOf(p.m), hp: 0, solids: [], alive: true, burnt: false, fell: false, burnT: 0, cx: 0, cy: 0, cz: 0, r: 1 }; o.hp = p.hp ?? o.def.hp; this.objs.push(o); this.place(o); const k = this.key(o.cx, o.cz); (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(o); if (o.def.deck) { const a = 2 * Math.atan2(p.q[1], p.q[3]); this.decks.push({ x: p.x, z: p.z, c: Math.cos(a), s: Math.sin(a), w: o.def.deck[0], l: o.def.deck[1], y: p.y + (o.def.deck[2] ?? 0), o }); } return o; }

@@ -61,15 +61,15 @@ def boots(m, mat, tris, sole=Mat('polymer', '#2a2622', 0, 1.2, 0)):
         n = jv('foot' + sd); x = n[0]
         f = lambda P: smax(smin(smin(cap(P, n + (0, .15, .005), n + (0, .0, .008), .057, .052), cap(P, (x, .062, .045), (x, .046, -.105), .05, .046), .03), ell(P, (x, .045, -.125), (.052, .043, .062)), .025) + .0015 * np.sin(P[:, 1] * 150) * (P[:, 1] > .09), .012 - P[:, 1], .008)
         V, F, N = mesh(f, (x - .09, -.01, -.22), (x + .09, .32, .12), .0085, tris // 2); m.add(V, F, mat, smooth=180, vn=N); m.box((x, .012, -.03), (.095, .022, .27), sole, b=.008, d=1)
-def hands(m, mat, tris, sleeve=None):
-    m.grp('hands', ARMS)
+def hands(m, mat, tris, sleeve=None, bare=False):
+    m.grp('hands', ARMS); c = .62 if bare else 1.0; tk = .86 if bare else 1.0
     for sd in 'LR':
         w = jv('hand' + sd); d = np.array(J['_h' + sd]); s = 1 if sd == 'R' else -1; fwd = np.array([0, 0, -1.]) - d * -d[2]; fwd /= np.linalg.norm(fwd); nrm = np.cross(d, fwd) * s
         # relaxed half-closed fist, reads well on a grip
         def f(P):
-            r = smin(cap(P, w - d * .03, w + d * .012, .033, .031), rbox((P - (w + d * .05)) @ np.stack([d, fwd, nrm], 1), (0, 0, 0), (.046, .042, .0175), .014), .02)
+            r = smin(cap(P, w - d * .03, w + d * .012, .033 * tk, .031 * tk), rbox((P - (w + d * .05)) @ np.stack([d, fwd, nrm], 1), (0, 0, 0), (.046, .042 * tk, .0175 * tk), .014 * tk), .02)
             for i in range(4):
-                o = fwd * (.032 - .0205 * i); k1 = w + d * (.088 - .004 * abs(i - 1.2)) + o; k2 = k1 + d * .022 - nrm * .026; k3 = k2 - d * .024 - nrm * .012; r = smin(r, np.minimum(cap(P, w + d * .06 + o, k1, .0105), np.minimum(cap(P, k1, k2, .0102, .0095), cap(P, k2, k3, .0095, .0085))), .006)
+                o = fwd * (.032 - .0205 * i) * tk; k1 = w + d * (.088 - .004 * abs(i - 1.2)) + o; k2 = k1 + (d * .034 - nrm * .014 if bare else d * .022 - nrm * .026); k3 = k2 + (d * .020 - nrm * .018 if bare else -d * .024 - nrm * .012); r = smin(r, np.minimum(cap(P, w + d * .06 + o, k1, .0105), np.minimum(cap(P, k1, k2, .0102, .0095), cap(P, k2, k3, .0095, .0085))), .006)
             t0 = w + d * .02 + fwd * .035; t1 = t0 + d * .03 + fwd * .022 - nrm * .012; t2 = t1 + d * .026 - nrm * .018; return smin(r, np.minimum(cap(P, t0, t1, .0125), cap(P, t1, t2, .0115, .010)), .01)
         V, F, N = mesh(f, w + np.array([-.13, -.17, -.13]), w + np.array([.13, .06, .13]), .0048, tris // 2); m.add(V, F, mat, smooth=180, vn=N)
 def head(m, tris, skin='#b98a66', beard=0, stash=False, brows='#2a1f18', hair=None, age=0, lod_eye=True):
@@ -142,7 +142,7 @@ def finish(m, extra=()):
         if len(Q) == 0: continue
         for b in bs:
             a, e = np.array(J[b]), np.array(END[b]); d = cap(Q, a, e, 0)
-            if b.startswith('arm'): d = np.maximum(d, .004) + np.clip((a[0] * .93 - Q[:, 0]) * np.sign(-a[0]) * -1, 0, 1) * 1.1
+            if b.startswith('arm'): d = np.maximum(d, .004) + np.clip((a[0] * .93 - Q[:, 0]) * np.sign(-a[0]) * -1, 0, 1) * 1.1; u = (e - a) / np.linalg.norm(e - a); t = (Q - a) @ u; d = d + np.clip(.055 - t, 0, .12) * .42  # the cap of the shoulder stays with the chest, so hanging arms leave no spikes
             if b in ('chest', 'spine', 'hips'): d = np.maximum(0, d - .085)
             if b.startswith(('thigh', 'shin')): d = np.maximum(0, d - .01)
             W[s, BONES.index(b)] = 1 / (d + .012) ** (5.5 if len(bs) > 1 else 1)
@@ -234,7 +234,7 @@ def rucky(m):
     f = lambda P: np.minimum.reduce([cap(P, a, b, .040, .040) for a, b in zip(ring, ring[1:])]) + .007 * n3(P * 60) + .004 * n3(P * 130); V, F, N = mesh(f, (-.24, 1.28, -.22), (.24, 1.62, .19), .008, T3(m, 2200, 600, 120)); m.grp('collar', ['chest']); sp = n3(V * 26) > .55; m.add(V, F, Mat('fabric', '#efe8d8', 0, 1.1, 0), smooth=180, vn=N, vc=np.where(sp[:, None], hexc('#1c1816'), hexc('#efe8d8')))
     m.bake(); finish(m)
 def civ(m):
-    begin(m); uniform(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), T3(m, 3000, 900, 260), 1.05, dish=True); boots(m, Mat('fabric', '#4a382a', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), '#a87550', hair='#1d1713', stash=True)
+    begin(m); uniform(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), T3(m, 3000, 900, 260), 1.05, dish=True); boots(m, Mat('fabric', '#4a382a', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), '#a87550', hair='#1d1713', stash=True)
     # head cloth
     def f(P): d = ell(P, (0, 1.70, .012), (.098, .098, .112)); d = smin(d, smax(cap(P, (0, 1.64, .05), (0, 1.42, .07), .10, .15), -(P[:, 2] - .0), .02), .03); i = ell(P, (0, 1.69, .01), (.088, .092, .10)); return smax(d + .004 * n3(P * np.array([24, 9, 24])), -i, .004)
     V, F, N = mesh(f, (-.2, 1.30, -.14), (.2, 1.82, .24), .0105, T3(m, 900, 300, 90)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('burlap', '#f3efe6', 0, 1, 0, uv=.35), smooth=180, vn=N); m.lathe([(.098, -.008), (.104, 0), (.098, .008)], Mat('fabric', '#191614', 0, 1, 0), (0, 1.742, .010), seg=22, r=(-8, 0, 0), d=1)
@@ -248,7 +248,7 @@ def split(m, V, F, N, f, mats):
 WHT = Mat('paint', '#e8e4da', 0, .6, .2)
 SKIN = lambda c='#c49370': Mat('skin', c, 0, 1, .1)
 def western(m, shirt, legs, skin, hair, sleeve=True, long=False, beard=0, girl=False):
-    begin(m); uniform_split(m, shirt, legs, SKIN(skin), T3(m, 3200, 950, 260), sleeve); boots(m, Mat('fabric', '#3a3430', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, SKIN(skin), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), skin, hair=hair, beard=beard)
+    begin(m); uniform_split(m, shirt, legs, SKIN(skin), T3(m, 3200, 950, 260), sleeve); boots(m, Mat('fabric', '#3a3430', 0, .8, .2), T3(m, 400, 140, 50)); hands(m, SKIN(skin), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), skin, hair=hair, beard=beard)
     if long:
         def f(P): d = ell(P, (0, 1.70, .02), (.098, .10, .112)); d = smin(d, cap(P, (0, 1.68, .075), (0, 1.40, .085), .072, .062), .03); i = smin(ell(P, (0, 1.665, -.035), (.079, .115, .10)), cap(P, (0, 1.62, -.02), (0, 1.40, .0), .065, .085), .02); return smax(d + .003 * n3(P * np.array([40, 6, 40])), -i, .006)
         V, F, N = mesh(f, (-.2, 1.28, -.14), (.2, 1.84, .2), .0105, T3(m, 700, 240, 70)); m.grp('hairl', ['head', 'neck'], 1); m.add(V, F, Mat('fabric', hair, 0, .8, 0, uv=2), smooth=180, vn=N)
@@ -261,7 +261,7 @@ def uniform_split(m, shirt, legs, skin, tris, sleeve):
 def man_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#39455a', 0, 1, .2), '#8a5a3e', '#17120f', False)
 def woman_w(m): western(m, Mat('fabric', '#ffffff', 0, 1, 0, tint=1), Mat('fabric', '#4a5a7a', 0, 1, .2), '#c79a78', '#3a241a', False, True)
 def woman(m):
-    A = Mat('fabric', '#ffffff', 0, 1, 0, tint=1); begin(m); uniform(m, A, T3(m, 3000, 900, 260), 1.12, dish=True); boots(m, Mat('fabric', '#2a2422', 0, .8, .2), T3(m, 300, 120, 40)); hands(m, SKIN('#b98560'), T3(m, 1200, 220, 50)); head(m, T3(m, 2200, 560, 120), '#b98560', hair='#1d1713')
+    A = Mat('fabric', '#ffffff', 0, 1, 0, tint=1); begin(m); uniform(m, A, T3(m, 3000, 900, 260), 1.12, dish=True); boots(m, Mat('fabric', '#2a2422', 0, .8, .2), T3(m, 300, 120, 40)); hands(m, SKIN('#b98560'), T3(m, 1200, 220, 50), bare=True); head(m, T3(m, 2200, 560, 120), '#b98560', hair='#1d1713')
     def f(P): d = ell(P, (0, 1.695, .016), (.100, .106, .116)); d = smin(d, cap(P, (0, 1.62, .02), (0, 1.46, .02), .098, .145), .04); d = smin(d, smax(ell(P, (0, 1.40, .004), (.198, .16, .142)), 1.25 - P[:, 1], .02), .05); i = smin(ell(P, (0, 1.665, -.05), (.066, .094, .10)), ell(P, (0, 1.68, .01), (.086, .09, .10)), .01); return smax(d + .005 * n3(P * np.array([22, 9, 22])), -i, .005)
     V, F, N = mesh(f, (-.26, 1.22, -.2), (.26, 1.84, .24), .0115, T3(m, 1200, 400, 110)); m.grp('cloth', ['head', 'chest', 'neck'], 1); m.add(V, F, Mat('fabric', '#d9d2c6', 0, 1, 0, uv=.6), smooth=180, vn=N); m.bake(); finish(m)
 def fireman(m):

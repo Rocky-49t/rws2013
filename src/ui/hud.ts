@@ -35,7 +35,7 @@ export class Hud {
   }
   private ping: { x: number; y: number; z: number; t: number } | null = null; private pulse(x: number, y: number, z: number) { this.ping = { x, y, z, t: 1.8 }; }
   notice(t: string, k = '') { const e = el('div.n' + (k ? '.' + k : ''), null, t); this.$.notes.prepend(e); this.note.push({ e, t: 4.2 }); if (this.note.length > 6) this.note.shift()!.e.remove(); }
-  say(l: Line) { const s = save.settings; if (s.subs === 'off') return; const p = CAST[l.who]; txt(this.$.subn, p?.name ?? l.who); css(this.$.subn, 'color', p?.color ?? '#fff'); cls(this.$.sub, 'radio', !!p?.radio); txt(this.$.subt, l.text); this.subT = l.dur + .3; }
+  say(l: Line) { const s = save.settings; if (s.subs === 'off') return; const p = CAST[l.who]; txt(this.$.subn, p?.name ?? l.who); css(this.$.subn, 'color', p?.color ?? '#fff'); cls(this.$.sub, 'radio', !!p?.radio); cls(this.$.sub, 'xx', !!p?.rir); txt(this.$.subt, l.text); this.subT = l.dur + .3; }
   hush() { this.subT = 0; }
   barkSay(who: string, text: string, foe: boolean) { if (save.settings.subs !== 'all') return; const e = el('div' + (foe ? '.foe' : ''), null, who ? el('b', null, who + ' ') : null, text); this.$.barks.append(e); setTimeout(() => e.remove(), 2200); while (this.$.barks.children.length > 3) this.$.barks.firstChild!.remove(); this.bark = 2; }
   goal(g: Goal, k: string) { this.goalsT = 9; if (k === 'done') { this.show(this.min ? 'As predicted' : g.opt ? 'Optional objective complete' : 'Objective complete', g.text, 'done'); } else if (k === 'failed') this.show(this.min ? 'Never happened' : 'Objective lost', g.text, 'lost'); else if (k === 'new') this.show(g.opt ? 'Optional objective' : this.min ? 'Your privilege' : 'New objective', g.text, g.opt ? 'opt' : 'new'); }

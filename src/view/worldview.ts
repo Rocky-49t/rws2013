@@ -24,7 +24,7 @@ export class WorldView {
   private lamps: LampView | null = null;
   terrain: Terrain; roads: Roads; signs!: Signs; batches = new Map<string, Batch>(); private items = new Map<Obj, { i: Item; b: Batch }>();
   private constructor(private gfx: Gfx, public world: World) { this.terrain = new Terrain(gfx, world.hm, world.def.ground, U.uSunDir.value.toArray()); this.roads = new Roads(gfx, world.hm, world.def.roads); for (const o of world.objs) this.show(o); const N = world.def.night; if (world.lamps) this.lamps = new LampView(world.lamps, N?.k ?? 1); U.uNight.value.set(N?.windows ?? 0, N?.glow ?? 0, 0, 0); }
-  step(dt: number) { this.lamps?.step(dt); }
+  private power = 1; step(dt: number) { this.lamps?.step(dt); const N = this.world.def.night; if (N) { this.power += Math.max(-dt * .8, Math.min(dt * .8, this.world.power - this.power)); U.uNight.value.x = (N.windows ?? 0) * this.power; } }
   static async create(gfx: Gfx, w: World) { const tex = await loadSigns(); const v = new WorldView(gfx, w); v.signs = new Signs(gfx, w.signs, tex); return v; }
   batch(m: string) { let b = this.batches.get(m); if (!b) { b = new Batch(this.gfx, model(m)); const R = b.def.radius; b.far = (FAR[m] ?? 1) * (R > 14 ? .45 : 1); b.detail = Math.max(.24, Math.min(1, 5 / R)); if (SMALL.has(m)) b.shadowMin = .3; this.batches.set(m, b); } return b; }
   show(o: Obj) { this.drop(o); if (!o.alive) return; const p = o.p, b = this.batch(p.m), i = new Item(); i.at(p.x, p.y, p.z); i.s = p.s; [i.qx, i.qy, i.qz, i.qw] = p.q; if (p.tint) [i.r, i.g, i.b] = p.tint; i.a = o.burnt ? .12 : 1; b.add(i); this.items.set(o, { i, b }); }

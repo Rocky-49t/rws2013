@@ -6,16 +6,17 @@ import { clamp } from '../core/math';
 import { F, newHit, type Solids } from './solids';
 export interface Lamp { x: number; y: number; z: number; /** Colour and strength. */ c: [number, number, number]; r: number; /** The object it hangs on, which takes the light along when it breaks. */ own?: number; on?: boolean }
 export class LampMap {
-  readonly n: number; readonly x0: number; readonly z0: number; readonly cell: number; /** Light at one metre above the ground, and where most of it comes from: offset x, height, offset z, squared distance. */ col: Float32Array; dir: Float32Array; dirty = true; private cover: { k: Uint32Array; v: Float32Array }[] = [];
+  readonly n: number; readonly x0: number; readonly z0: number; readonly cell: number; /** Light at one metre above the ground, with that height in the fourth place. Then where it comes from: the mean of all directions, weighted by strength and NOT made one long again, so that two lamps on opposite sides blend without a seam; the mean distance is fourth. */ col: Float32Array; dir: Float32Array; dirty = true; private cover: { k: Uint32Array; v: Float32Array }[] = [];
   constructor(public lamps: Lamp[], x: number, z: number, public size: number, solids: Solids, height: (x: number, z: number) => number, n = 768) {
-    this.n = n; this.cell = size / n; this.x0 = x - size / 2; this.z0 = z - size / 2; this.col = new Float32Array(n * n * 4); this.dir = new Float32Array(n * n * 4); const h = newHit(), fine = solids.fine; solids.fine = null; const C = this.cell; const by = new Float32Array(n * n);
+    this.n = n; this.cell = size / n; this.x0 = x - size / 2; this.z0 = z - size / 2; this.col = new Float32Array(n * n * 4); this.dir = new Float32Array(n * n * 4); const h = newHit(), fine = solids.fine; solids.fine = null; const C = this.cell; const by = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) this.col[(j * n + i) * 4 + 3] = height(this.x0 + (i + .5) * C, this.z0 + (j + .5) * C) + 1;
     for (const l of lamps) {
       l.on = true; const ks: number[] = [], vs: number[] = []; const i0 = Math.max(0, Math.floor((l.x - l.r - this.x0) / C)), i1 = Math.min(n - 1, Math.ceil((l.x + l.r - this.x0) / C)), j0 = Math.max(0, Math.floor((l.z - l.r - this.z0) / C)), j1 = Math.min(n - 1, Math.ceil((l.z + l.r - this.z0) / C));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const X = this.x0 + (i + .5) * C, Z = this.z0 + (j + .5) * C, dx = l.x - X, dz = l.z - Z, d2 = dx * dx + dz * dz; if (d2 > l.r * l.r) continue; const Y = height(X, Z) + 1, dy = l.y - Y, D2 = d2 + dy * dy, D = Math.sqrt(D2) || 1; if (D > .9 && solids.ray(X, Y, Z, dx / D, dy / D, dz / D, D - .5, F.sight, h, null, false)) continue;
-        const w = clamp(1 - (d2 / (l.r * l.r)) ** 2, 0, 1), a = w * w / (D2 + 1), k = j * n + i; ks.push(k); vs.push(a); const s = a * (l.c[0] + l.c[1] + l.c[2]); for (let c = 0; c < 3; c++) this.col[k * 4 + c] += l.c[c] * a; if (s > by[k]) { by[k] = s; this.dir[k * 4] = dx; this.dir[k * 4 + 1] = l.y; this.dir[k * 4 + 2] = dz; this.dir[k * 4 + 3] = D2; }
+        const w = clamp(1 - (d2 / (l.r * l.r)) ** 2, 0, 1), a = w * w / (D2 + 1), k = j * n + i; ks.push(k); vs.push(a); const s = a * (l.c[0] + l.c[1] + l.c[2]); for (let c = 0; c < 3; c++) this.col[k * 4 + c] += l.c[c] * a; by[k] += s; this.dir[k * 4] += s * dx / D; this.dir[k * 4 + 1] += s * dy / D; this.dir[k * 4 + 2] += s * dz / D; this.dir[k * 4 + 3] += s * D;
       } this.cover.push({ k: Uint32Array.from(ks), v: Float32Array.from(vs) });
     }
+    for (let k = 0; k < n * n; k++) if (by[k]) for (let c = 0; c < 4; c++) this.dir[k * 4 + c] /= by[k];
     // Texels in shadow borrow the direction of their neighbours, so that walls beside them are not lit from nowhere.
     for (let it = 0; it < 2; it++) for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (by[k]) continue; for (const q of [k - 1, k + 1, k - n, k + n]) if (by[q]) { for (let c = 0; c < 4; c++) this.dir[k * 4 + c] = this.dir[q * 4 + c]; by[k] = 1e-6; break; } }
     solids.fine = fine;

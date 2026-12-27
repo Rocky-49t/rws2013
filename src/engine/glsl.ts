@@ -78,9 +78,9 @@ vec3 shade(Surf s, vec3 wp, vec3 gn, float dist, float sunVis){
     vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.08)) * .25; col += uPLCol[i]*att*l*(dif + f0*min(sp, 8.));
   }
   if (uLampMap.w > 0.) { vec2 lu = (wp.xz - uLampMap.xy) * uLampMap.z;
-    if (lu.x > 0. && lu.y > 0. && lu.x < 1. && lu.y < 1.) { vec3 lc = texture2D(uLampTex, lu).rgb;
-      if (lc.r + lc.g + lc.b > .002) { vec4 ld = texture2D(uLampDir, lu); vec3 L = vec3(ld.x, ld.y - wp.y, ld.z); float d2 = dot(L, L); L *= inversesqrt(d2 + .01); float at = min((ld.w + 1.) / (d2 + 1.), 5.); float l = sat(dot(n, L)*.82+.18);
-        vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.1)) * .25; col += lc * at * uLampMap.w * (l * (dif + f0*min(sp, 6.)) + dif * s.ao * .10); } } }
+    if (lu.x > 0. && lu.y > 0. && lu.x < 1. && lu.y < 1.) { vec4 lc = texture2D(uLampTex, lu);
+      if (lc.r + lc.g + lc.b > .002) { vec4 ld = texture2D(uLampDir, lu); float D = ld.w, dy = ld.y * D + lc.a - wp.y, h2 = max(D * D * (1. - ld.y * ld.y), 0.), d2 = h2 + dy * dy; vec3 L = vec3(ld.x * D, dy, ld.z * D) * inversesqrt(d2 + .01); float at = min((D * D + 1.) / (d2 + 1.), 5.); float l = sat(dot(n, L)*.82+.18);
+        vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.1)) * .25; col += lc.rgb * at * uLampMap.w * (l * (dif + f0*min(sp, 6.)) + dif * s.ao * .10); } } }
   if (uSpotPos.w > 0.) { vec3 L = uSpotPos.xyz - wp; float d2 = dot(L, L); if (d2 < uSpotPos.w * uSpotPos.w) { float inv = inversesqrt(d2 + .001); L *= inv; float c = dot(-L, uSpotDir.xyz); float cone = smoothstep(uSpotDir.w, mix(uSpotDir.w, 1., .55), c); float w = sat(1. - d2/(uSpotPos.w*uSpotPos.w));
     if (cone > 0.) { vec3 H = normalize(V+L); float sp = D_GGX(sat(dot(n,H)), max(a,.08)) * .25; col += uSpotCol * cone * w * w / (d2 * .35 + 2.) * sat(dot(n, L)*.9+.1) * (dif + f0*min(sp, 8.)); } } }
   return col + s.emis;

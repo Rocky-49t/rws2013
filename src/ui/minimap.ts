@@ -5,7 +5,7 @@ import type { Mission } from '../game/mission';
 import { model } from '../engine/models';
 import { hostile } from '../sim/defs';
 import type { World } from '../world/world';
-const BIG = /hangar|terminal|tower|office|house|block|palace|villa|hall|wall|hq|barrack|shelter|arch|podium|statue|fort|gate|ware|apart|shop|mosque|ruin|build|tent|shed|fueltank/;
+const BIG = /hangar|terminal|tower|office|house|block|palace|villa|hall|wall|hq|barrack|shelter|arch|podium|statue|fort|gate|ware|apart|shop|mosque|ruin|build|tent|shed|fueltank|apt_|flat|hospital|landmark|pump|pill|^bridge|crane|bunker|villa|ship|pier|cave|hut/;
 export class MapView {
   img: HTMLCanvasElement; k: number;
   constructor(public world: World, private min = false) {

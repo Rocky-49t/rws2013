@@ -15,7 +15,7 @@ describe('tables', () => {
 for (const def of Object.values(MISSIONS)) describe(def.title, () => {
   beforeAll(() => { Math.random = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(99); });
   it.each(def.stages.map((s, i) => [i, s.name] as const))('stage %i, %s, starts and runs', async i => {
-    const sim = await simOn(mapAt(def, i)), said: string[] = [], ui = { ...SILENT, dur: (_: string, t: string) => .4 + t.length / 40, say: (l: { who: string; text: string }) => { if (l) said.push(l.who); } } as unknown as typeof SILENT, m = new Mission(def, sim, ui, 1); m.start(null, i);
+    const sim = await simOn(mapAt(def, i), def.packs), said: string[] = [], ui = { ...SILENT, dur: (_: string, t: string) => .4 + t.length / 40, say: (l: { who: string; text: string }) => { if (l) said.push(l.who); } } as unknown as typeof SILENT, m = new Mission(def, sim, ui, 1); m.start(null, i);
     for (let n = 0; n < 90 * 30 && (n < 1000 || !m.goals.length); n++) { m.p.s.hp = m.p.s.max; m.step(1 / 30); sim.step(1 / 30); sim.events.length = 0; if (m.p.v) m.p.v.hp = m.p.v.def.hp; if (m.state !== 'run') break; }
     expect(['run', 'travel']).toContain(m.state); expect(Number.isFinite(m.p.s.x + m.p.s.y + m.p.s.z)).toBe(true); expect(m.p.s.y).toBeGreaterThan(sim.height(m.p.s.x, m.p.s.z) - 1.2); expect(m.goals.length).toBeGreaterThan(0); for (const w of said) expect(CAST[w], w).toBeTruthy(); m.dispose();
   }, 60000);

@@ -171,7 +171,78 @@ def stingers():
     s = Song(114, 40); s.line('trumpet', 0, CHOR[-7:], 116, .94, -10); s.line('choir', 0, CHOR[-7:], 118, .98, 2); s.line('strings', 0, CHOR[-7:], 100, .96, 2); s.chord('trumpet', 4, ['G4', 'B4', 'D5', 'G5'], 6, 120); s.chord('bone', 0, ['D3', 'A3', 'C4'], 4, 108); s.chord('bone', 4, ['G2', 'D3', 'G3', 'B3'], 6, 116); s.note('tuba', 4, 'G2', 6, 110); s.note('bells', 4, 'G4', 8, 118); s.note('drums', 4, 49, 4, 120); go('win_rir', s, dict(trumpet=(.9, .9), choir=(1.2, 1.2), strings=(.7, .9), bone=(.8, .8), tuba=(.9, .5), bells=(.7, 1), drums=(.7, .8)), [(i * .25, 'snare', .3 + i * .03) for i in range(16)] + [(4, 'boom', 1.3), (6, 'boom', .7), (7, 'boom', .7), (8, 'boom', 1.2)], 7.5, .15)
     s = Song(60, 24); s.chord('slow', 0, ['D3', 'A3', 'F4'], 3, 70); s.chord('slow', 3, ['C#3', 'A3', 'E4'], 5, 60); s.note('bass', 0, 'D2', 3, 84); s.note('bass', 3, 'A1', 5, 80); s.line('eng', 0, [('A4', 1.5), ('G4', .5), ('F4', 1), ('E4', 4)], 66); go('fail', s, dict(slow=(1, 1.1), bass=(.9, .5), eng=(1, 1.5)), [(0, 'boom', .9), (3, 'boom', .5)], 8.5, .1)
     return out
-P = dict(menu=menu, us=coalition, ar=armor, anthem=anthem, war=ririwar, sting=stingers)
+def layers(nm, bpm, prog, mel, lead, calm, tense, fight, seed=0, low='D', fk=1.0):
+    """Three layers of the same sixteen bars: quiet, uneasy, and all of it. Every campaign theme since Round 2 is built this way."""
+    s = Song(bpm, 64); T = Song(bpm, 64); F = Song(bpm, 64); oc = lambda r: 2 if r in ('F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B') else 3
+    for b, (r, q) in enumerate(prog):
+        a = b * 4; o = oc(r); c = triad(r, q, 0, o); calm(s, a, b, r, q, o, c); tense(T, a, b, r, q, o, c); fight(F, a, b, r, q, o, c)
+    for ins, at, v, tr in lead[0]: s.line(ins, at, mel, v, .98, tr)
+    for ins, at, v, tr in lead[1]: F.line(ins, at, mel, v, .96, tr)
+    return s, T, F
+def night():
+    """A city with the lights going out. The oud part is Faisal's."""
+    prog = [('D', 'M'), ('Eb', 'M'), ('D', 'M'), ('C', 'm'), ('G', 'm'), ('Eb', 'M'), ('C', 'm'), ('D', 'M')] * 2
+    mel = [('D4', 1), ('Eb4', .5), ('F#4', .5), ('G4', 1.5), ('F#4', .5), ('Eb4', 2), ('F#4', 1), ('D4', 1), ('A4', 1.5), ('Bb4', .5), ('A4', 1), ('G4', 1), ('F#4', .5), ('G4', .25), ('F#4', .25), ('Eb4', 1), ('D4', 2), ('G4', 1), ('A4', .5), ('Bb4', .5), ('C5', 1.5), ('Bb4', .5), ('A4', 1), ('Bb4', .5), ('A4', .5), ('G4', 2), ('Eb4', 1), ('G4', .5), ('F#4', .5), ('Eb4', 1), ('C4', 1), ('D4', 4)]
+    def calm(s, a, b, r, q, o, c):
+        s.chord('slow', a, c + [p(r + str(o + 1))], 4.1, 46); s.note('bass', a, r + '1' if r != 'C' else 'C2', 4, 58)
+        for i, e in enumerate((0, 7, 12, 7, 15 if q == 'm' else 16, 12)): s.note('nylon', a + i * .5 + (1 if b % 2 else 0), p(r + '3') + e, .9, 42 + 8 * (i == 0))
+    def tense(s, a, b, r, q, o, c):
+        for i in range(16): s.note('pizz', a + i * .25, p(r + str(o)) + (0, 12, 0, 7, 0, 0, 12, 1 if r == 'D' else 7)[i % 8], .18, 76 if i % 8 in (0, 3, 6) else 48); s.note('bass', a + i * .25, p(r + '1' if r != 'C' else 'C2'), .16, 78 if i % 8 in (0, 3, 6) else 0) if i % 8 in (0, 3, 6) else None
+        s.chord('trem', a, [c[0] + 12, c[2] + 12], 4, 44 + (b % 8) * 4)
+    def fight(s, a, b, r, q, o, c):
+        for i in range(16): s.note('strings', a + i * .25, c[(0, 1, 2, 1)[i % 4]] + 12 + (12 if i % 8 > 5 else 0), .2, 96 if i % 8 in (0, 3, 6) else 66); s.note('cello', a + i * .25, p(r + '2'), .18, 96 if i % 8 in (0, 3, 6) else 62)
+        for x, d in ((0, 1.2), (1.5, .5), (2.5, 1.2)): s.chord('bone', a + x, [c[0], c[2]], d, 98); s.chord('horn', a + x, c, d, 92)
+        s.note('tuba', a, r + '1' if r != 'C' else 'C2', 3.6, 100)
+    s, T, F = layers('night', 96, prog, mel, ([('nylon', 0, 74, 0), ('eng', 32, 56, 0)], [('shanai', 0, 84, 0), ('horn', 32, 104, 0), ('strings', 32, 88, 12)]), calm, tense, fight)
+    td = [(b * 4 + o, k, g) for b in range(16) for o, k, g in ((0, 'boom', .6), (.75, 'thud', .3), (1.5, 'thud', .45), (3, 'thud', .3))] + [(i * .5 + .25, 'tick', .14) for i in range(128)]
+    fd = [(b * 4 + o, k, g) for b in range(16) for o, k, g in ((0, 'boom', 1.1), (.75, 'boom', .6), (1, 'snare', .45), (1.5, 'boom', .8), (2.25, 'thud', .6), (2.5, 'boom', .7), (3, 'snare', .6), (3.25, 'thud', .5), (3.5, 'thud', .6))]
+    return {'night_calm': master(render(s, dict(slow=(.9, 1.2), bass=(.8, .4), nylon=(1.2, 1.1), eng=(.8, 1.5)), .42, None, 0, 2.8), .08), 'night_tense': master(render(T, dict(pizz=(1.1, .6), bass=(.9, .3), trem=(.6, 1.1)), .28, td, .5), .085), 'night_fight': master(render(F, dict(strings=(.8, .7), cello=(1, .5), bone=(.8, .8), horn=(.9, .9), tuba=(.9, .5), shanai=(.42, 1.3)), .28, fd, .42), .135)}
+def stealth():
+    """For Wren, who would prefer that nobody heard any of it."""
+    prog = [('C#', 'm'), ('C#', 'm'), ('A', 'M'), ('A', 'M'), ('F#', 'm'), ('F#', 'm'), ('G#', 's'), ('G#', 'M')] * 2; N.setdefault('G', 7)
+    mel = [(None, 2), ('G#4', 1), ('E4', 1), ('C#4', 3), (None, 1), ('E4', 1), ('F#4', 1), ('E4', 1), ('C#4', 1), ('A3', 4), ('C#4', 1.5), ('E4', .5), ('F#4', 2), ('A4', 1), ('G#4', 1), ('F#4', 2), ('G#4', 3), ('C#5', 1), ('C5', 4)]
+    def calm(s, a, b, r, q, o, c): s.chord('slow', a, c, 4.1, 42); s.note('bass', a, r + '1', 4, 60); [s.note('piano', a + x, p(r + str(o + 1)) + e, 2.4, 40 + 6 * (x == 0)) for x, e in ((0, 0), (1.5, 7), (3, 12))]
+    def tense(s, a, b, r, q, o, c):
+        for i in range(16):
+            if i % 16 in (0, 2, 3, 6, 8, 11, 14): s.note('bass', a + i * .25, p(r + '1') + (12 if i in (6, 14) else 0), .2, 84); s.note('cello', a + i * .25, p(r + '2') + (12 if i in (6, 14) else 0), .16, 74)
+            if i % 4 == 2: s.note('glock', a + i * .25, c[(i // 4) % 3] + 24, .3, 34)
+        s.chord('trem', a, [c[0] + 12, c[1] + 12], 4, 40 + (b % 8) * 4)
+    def fight(s, a, b, r, q, o, c):
+        for i in range(16): s.note('strings', a + i * .25, c[(0, 2, 1, 2, 0, 1, 2, 1)[i % 8]] + 12, .19, 92 if i % 16 in (0, 3, 6, 10, 12) else 62)
+        for i in (0, .75, 1.5, 2.5, 3): s.chord('gtr', a + i, [p(r + '1') + 12, p(r + '1') + 19], .3, 86); s.chord('bone', a + i, [c[0], c[2]], .3, 98)
+        s.chord('horn', a, c, 3.7, 92); s.note('tuba', a, r + '1', 3.6, 98)
+    s, T, F = layers('stl', 112, prog, mel, ([('eng', 32, 54, 0)], [('horn', 0, 104, 0), ('trumpet', 32, 92, 12), ('horn', 32, 104, 0), ('strings', 32, 86, 12)]), calm, tense, fight)
+    td = [(b * 4 + o, k, g) for b in range(16) for o, k, g in ((0, 'thud', .55), (1.5, 'thud', .3), (2.75, 'thud', .35))] + [(i * .25, 'tick', .22 if i % 4 == 0 else .10) for i in range(256)]
+    fd = [(b * 4 + o, k, g) for b in range(16) for o, k, g in ((0, 'boom', 1.1), (.75, 'thud', .6), (1, 'snare', .55), (1.5, 'boom', .7), (2.5, 'boom', .8), (3, 'snare', .65), (3.5, 'thud', .6), (3.75, 'snare', .3))]
+    return {'stl_calm': master(render(s, dict(slow=(.8, 1.2), bass=(.9, .4), piano=(.8, 1.4), eng=(.8, 1.6)), .44, None, 0, 3.0), .075), 'stl_tense': master(render(T, dict(bass=(1, .3), cello=(.8, .5), glock=(.5, 1.4), trem=(.5, 1.2)), .28, td, .5), .085), 'stl_fight': master(render(F, dict(strings=(.8, .7), gtr=(.3, .4), bone=(.8, .8), horn=(.9, .9), tuba=(.9, .5), trumpet=(.6, 1)), .28, fd, .42), .135)}
+def final():
+    """The end of the war. The first notes of the coalition theme, slowed down until they mean something else."""
+    prog = [('D', 'm'), ('Bb', 'M'), ('F', 'M'), ('C', 'M'), ('G', 'm'), ('D', 'm'), ('A', 's'), ('A', 'M')] * 2
+    mel = [('D4', 3), ('E4', .5), ('F4', .5), ('A4', 3), ('G4', 1), ('F4', 2), ('A4', 1), ('C5', 1), ('C5', 2), ('Bb4', 1), ('G4', 1), ('Bb4', 3), ('A4', 1), ('F4', 2), ('E4', 1), ('F4', 1), ('E4', 3), ('D4', 1), ('C#4', 4)]
+    def calm(s, a, b, r, q, o, c): s.chord('slow', a, c + [c[0] + 12], 4.1, 54); s.note('cello', a, r + '2', 4, 60); s.note('bass', a, r + '1' if r != 'C' else 'C2', 4, 64); s.chord('oohs', a, [x + 12 for x in c], 4, 40)
+    def tense(s, a, b, r, q, o, c):
+        for i in range(16): s.note('cello', a + i * .25, p(r + '2') + (0 if i % 8 != 7 else 7), .18, 88 if i % 4 == 0 else 54)
+        s.chord('trem', a, [x + 12 for x in c], 4, 48 + (b % 8) * 4); s.note('timp', a, r + '2', .8, 74)
+    def fight(s, a, b, r, q, o, c):
+        for i in range(16): s.note('strings', a + i * .25, c[(0, 1, 2, 1)[i % 4]] + 12 + (12 if b > 7 else 0), .2, 94 if i % 4 == 0 else 66); s.note('cello', a + i * .25, p(r + '2'), .18, 90 if i % 4 == 0 else 60)
+        s.chord('choir', a, [x + 12 for x in c], 3.9, 108); s.chord('horn', a, c, 1.8, 104); s.chord('horn', a + 2, c, 1.8, 98); s.chord('bone', a, [x - 12 for x in c], 3.6, 100); s.note('tuba', a, r + '1' if r != 'C' else 'C2', 3.8, 104); s.note('timp', a, r + '2', .8, 104)
+    s, T, F = layers('fin', 88, prog, mel, ([('eng', 0, 60, 0), ('horn', 32, 58, 0)], [('horn', 0, 112, 0), ('trumpet', 32, 104, 12), ('choir', 32, 118, 12), ('strings', 32, 96, 24)]), calm, tense, fight)
+    td = [(b * 4 + o, k, g) for b in range(16) for o, k, g in ((0, 'boom', .8), (1.5, 'thud', .4), (2, 'thud', .3), (3, 'thud', .4), (3.5, 'thud', .25))]; fd = [(b * 4 + o, k, g) for b in range(16) for o, k, g in ((0, 'boom', 1.2), (.75, 'thud', .6), (1, 'snare', .5), (1.5, 'boom', .7), (2, 'boom', .9), (2.75, 'thud', .6), (3, 'snare', .7), (3.5, 'boom', .5), (3.75, 'thud', .6))]
+    return {'fin_calm': master(render(s, dict(slow=(1, 1.2), bass=(.8, .4), cello=(.8, .9), oohs=(.7, 1.4), eng=(.9, 1.5), horn=(.8, 1.4)), .44, None, 0, 3.0), .085), 'fin_tense': master(render(T, dict(cello=(1.1, .5), trem=(.7, 1.1), timp=(.9, .9)), .3, td, .55), .09), 'fin_fight': master(render(F, dict(strings=(.8, .7), cello=(.9, .5), choir=(1.1, 1.2), horn=(1, .9), bone=(.8, .8), tuba=(.9, .5), trumpet=(.7, 1), timp=(.8, .9)), .3, fd, .42, 2.4), .145)}
+def quiet():
+    """After the flash, a street in Detroit, and nine years later."""
+    out = {}; s = Song(50, 32)
+    for i, (l, u) in enumerate([('D2', 'A2'), ('D2', 'Bb2'), ('C2', 'G2'), ('D2', 'A2')]): s.chord('slow', i * 8, [l, u], 8.4, 58); s.note('bass', i * 8, p(l) - 12, 8.2, 62); s.chord('oohs', i * 8 + 2, [p(u) + 12, p(u) + 13 if i == 1 else p(u) + 17], 6, 34)
+    s.line('cello', 0, [(None, 4), ('A3', 3), ('Bb3', 1), ('A3', 4), (None, 2), ('F3', 2), ('E3', 3), ('G3', 1), ('F3', 2), ('E3', 2), ('D3', 8)], 64, .98); out['ash'] = master(render(s, dict(slow=(1, 1.3), bass=(.9, .5), oohs=(.7, 1.6), cello=(1.0, 1.7)), .5, None, 0, 3.6, 3000), .075)
+    s = Song(72, 64); ch = [('G', 'M'), ('D', 'M'), ('E', 'm'), ('C', 'M'), ('G', 'M'), ('D', 'M'), ('C', 'M'), ('C', 'M')] * 2; mel = [('B4', 1.5), ('A4', .5), ('G4', 1), ('D4', 1), ('F#4', 2), ('A4', 2), ('G4', 1.5), ('F#4', .5), ('E4', 1), ('B3', 1), ('C4', 1), ('E4', 1), ('G4', 2), ('B4', 1.5), ('C5', .5), ('D5', 1), ('B4', 1), ('A4', 2), ('F#4', 1), ('D4', 1), ('E4', 2), ('G4', 2), ('E4', 4)]
+    for b, (r, q) in enumerate(ch):
+        a = b * 4; c = triad(r, q, 0, 2 if r in ('G',) else 3); s.note('piano', a, r + '2', 3.6, 46); [s.note('piano', a + .5 + i * .5, c[(1, 2, 0, 2, 1, 2, 0)[i]] + (12 if (1, 2, 0, 2, 1, 2, 0)[i] == 0 else 0), 1.2, 34 + (i == 1) * 6, .02) for i in range(7)]
+        if b > 7: s.chord('slow', a, c, 4.1, 34)
+    s.line('piano', 0, mel, 60, 1.0); s.line('piano', 32, mel, 64, 1.0, 12); s.line('cello', 32, mel, 50, .98, -12); out['detroit'] = master(render(s, dict(piano=(1.5, 1.2), slow=(.6, 1.2), cello=(.7, 1.4)), .4, None, 0, 2.8), .075)
+    s = Song(66, 64); ch = [('D', 'm'), ('Bb', 'M'), ('F', 'M'), ('C', 'M'), ('G', 'm'), ('Bb', 'M'), ('F', 'M'), ('C', 'M')] * 2; mel2 = [('F4', 2), ('E4', 1), ('D4', 1), ('F4', 3), ('G4', 1), ('A4', 2), ('C5', 2), ('G4', 4), ('Bb4', 2), ('A4', 1), ('G4', 1), ('F4', 2), ('D4', 2), ('C4', 1), ('F4', 1), ('A4', 2), ('G4', 4)]
+    for b, (r, q) in enumerate(ch): a = b * 4; c = triad(r, q, 0, 2 if r in ('F', 'G', 'Bb') else 3); s.chord('slow', a, c + [c[0] + 12], 4.1, 44 + (b > 7) * 10); s.note('bass', a, r + '1' if r != 'C' else 'C2', 4, 54); [s.note('harp', a + i * .5, c[i % 3] + 12 * (1 + (i // 3) % 2), 1, 36) for i in range(8)]; (s.chord('horn', a, c, 3.9, 46) if b > 7 else None)
+    s.line('piano', 0, mel2, 62, 1); s.line('strings', 32, mel2, 62, .98, 12); s.line('eng', 32, mel2, 56, .98); out['after'] = master(render(s, dict(slow=(.9, 1.2), bass=(.8, .4), harp=(.9, 1.1), piano=(1.3, 1.2), horn=(.7, 1.3), strings=(.7, 1.1), eng=(.8, 1.4)), .42, None, 0, 2.8), .085); return out
+P = dict(night=night, stealth=stealth, final=final, quiet=quiet, menu=menu, us=coalition, ar=armor, anthem=anthem, war=ririwar, sting=stingers)
 def run(k):
     dsp.R = np.random.default_rng(5); o = P[k](); return {a: (encode(x, 88, True), x.shape[1] / SR, float(np.abs(x).max())) for a, x in o.items()}
 if __name__ == '__main__':

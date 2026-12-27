@@ -75,7 +75,7 @@ def breath(): sec = 1.7; q = t(sec); e = np.exp(-((q - .4) / .22) ** 2) + .9 * n
 def engine(rpm, cyl, rough, lpf, sec=3.2, whine=0.0, clat=.3):
     q = t(sec); k = round(rpm / 60 * sec) / sec; ph = 2 * np.pi * k * q; x = np.zeros(len(q)); fire = k * cyl / 2
     for h in range(1, 26): f = round(fire * h / 2 * sec) / sec; x += np.sin(2 * np.pi * f * q + R.random() * 6.28) / h ** (1.0 if h % 2 == 0 else 1.35)
-    p = (1 + rough * np.sin(ph / 2 + 1) + rough * .6 * np.sin(ph + 2)); pulse = np.abs(np.sin(np.pi * fire * q)) ** 9; nz = bp(noise(sec + .35), 150, 2400); nz = loop(nz, .35)[:len(q)]; x = lp(np.tile(x * p, 2), lpf)[len(q):] + nz * pulse * clat * 2.4 + lp(np.tile(nz, 2), 220)[len(q):] * 1.2
+    p = (1 + rough * np.sin(ph / 2 + 1) + rough * .6 * np.sin(ph + 2)); pulse = np.abs(np.sin(np.pi * fire * q)) ** 9; nz = bp(noise(sec + .35), 150, 2400); nz = np.resize(loop(nz, .35), len(q)); x = lp(np.tile(x * p, 2), lpf)[len(q):] + nz * pulse * clat * 2.4 + lp(np.tile(nz, 2), 220)[len(q):] * 1.2
     if whine: x += sum(np.sin(2 * np.pi * round(w * sec) / sec * q) * a for w, a in [(whine, .20), (whine * 1.51, .11), (whine * 2.03, .07)]) * (1 + .1 * nz)
     return norm(sat(x, 1.2), .7)
 def turbine(f, sec=3.2): q = t(sec); L = lambda x: loop(x, .35)[:len(q)]; w = sum(np.sin(2 * np.pi * round(f * a * sec) / sec * q + .4 * np.sin(2 * np.pi * round(3 * sec) / sec * q)) * b for a, b in [(1, .3), (1.33, .16), (2.0, .16), (2.71, .1), (4.02, .05)]); return norm(w * .55 + L(bp(noise(sec + .35), 300, 5200)) * .55 + L(lp(noise(sec + .35), 170)) * 3.4, .7)
@@ -131,6 +131,50 @@ def marching(sec=4):
     return norm(room(x, len(x) / SR, .6, 4000, .35)[n(sec):n(sec) * 2], .75)
 def alarm(sec=4): q = t(sec); f = 420 + 380 * (.5 - .5 * np.cos(2 * np.pi * q / 4)); x = sat(np.sin(2 * np.pi * np.cumsum(f) / SR), 3); return norm(room(lp(x, 2600), sec, .9, 2400, .5), .5)
 
+# ---------------------------------------------------------------- Round 2: nights, water, the strike, and one afternoon in Detroit
+def nuke():
+    sec = 13; q = t(sec); x = mix(sec, (lp(friedlander(.5, 60), 2400), 0, 3), (lp(noise(12) * dec(12, 2.6, .02), 90, 3), 0, 26), (bp(noise(9) * dec(9, 1.3, .03), 70, 900), .01, 5), (sweep(8, 60, 13, 1.4) * dec(8, 2.6), 0, 6), (hp(noise(.5) * dec(.5, .05), 600), 0, 1.6)); x = sat(x, 3.2); cr = np.zeros(n(sec))
+    for _ in range(90): cr += mix(sec, (bp(noise(.1) * dec(.1, .02), 300, 3000), R.exponential(1.8) + .1, R.uniform(.02, .22)))
+    return fade(norm(x + cr * np.exp(-q / 5) + lp(noise(sec), 60, 3) * np.exp(-q / 7) * 5, .98), 0, 3)
+def storm(sec=12): x = noise(sec + 2); a = lp(x, 180, 2) * 3; b = bp(x, 300, 1500) * lfo(sec + 2, 1.1, .35, 1) * 1.5; c = bp(noise(sec + 2), 1500, 6000) * lfo(sec + 2, 2.4, .1, 1) * .5; return norm(loop(a + b + c, 2), .75)
+def geiger(rate, sec=6):
+    x = np.zeros(n(sec) * 2); at = 0
+    while at < sec: k = n(at); c = click([3300, 5200], .0012, .9, .012); [x.__setitem__(slice(k + o, k + o + len(c)), x[k + o:k + o + len(c)] + c * .8) for o in (0, n(sec)) if k + o + len(c) < len(x)]; at += R.exponential(1 / rate)
+    return norm(x[n(sec):], .5)
+def crickets(sec=9):
+    x = np.zeros(n(sec + 1))
+    for f, r, g, d in ((4300, 1.9, .5, .03), (4850, 1.4, .3, .04), (3900, 2.6, .22, .025)):
+        at = R.uniform(0, .5)
+        while at < sec + .7:
+            for i in range(4): x += mix(sec + 1, (np.sin(2 * np.pi * f * t(d)) * np.sin(np.linspace(0, np.pi, n(d))), at + i * d * 1.5, g * R.uniform(.7, 1)))
+            at += 1 / r * R.uniform(.85, 1.2)
+    return norm(loop(x + lp(noise(sec + 1), 300) * .05, 1), .3)
+def sea(sec=14):
+    x = noise(sec + 2); y = lp(x, 260) * 2.2 * lfo(sec + 2, .5, .4, 1) + bp(x, 400, 3000) * lfo(sec + 2, .7, .02, .5) ** 1.5
+    for _ in range(int(sec * 3)): d = R.uniform(.08, .3); y += mix(sec + 2, (bp(noise(d) * np.sin(np.linspace(0, np.pi, n(d))), 500, 2600), R.uniform(0, sec + 1.4), R.uniform(.1, .6)))
+    return norm(loop(y, 2), .55)
+def under(sec=8): x = lp(noise(sec + 1), 220, 3) * 3; b = np.zeros(n(sec + 1)); [b.__iadd__(mix(sec + 1, (sweep(.12, 300, R.uniform(600, 1100), -.12 if False else .08) * dec(.12, .03, .01), R.uniform(0, sec), R.uniform(.05, .25)))) for _ in range(26)]; return norm(loop(x + b, 1), .6)
+def splash(big=1.0): sec = .9 + big * .6; return fade(norm(mix(sec, (lp(noise(.3) * dec(.3, .05 * big, .004), 700), 0, 2.4 * big), (bp(noise(sec) * dec(sec, .16 * big + .08, .03), 600, 5200), .02, 1), *[(sweep(.09, 500, R.uniform(900, 1700), .05) * dec(.09, .02, .008), R.uniform(.1, sec - .2), R.uniform(.05, .22)) for _ in range(14)]), .8), 0, .3)
+def boat(sec=2.4): x = engine(2300, 6, .18, 1500, sec, clat=.35); w = loop(bp(noise(sec + .4), 300, 3200) * lfo(sec + .4, 5, .5, 1), .4); return norm(x[:len(w)] + w[:len(x)] * .5, .75)
+def ship(sec=4): return norm(lp(engine(260, 8, .22, 420, sec, clat=.2), 500)[:n(sec)] + lp(noise(sec), 90)[:n(sec)] * .4, .6)
+def siren(sec=8):
+    q = t(sec); f = 330 + 170 * (.5 - .5 * np.cos(2 * np.pi * q / sec)) ** .6; ph = 2 * np.pi * np.cumsum(f) / SR; x = np.sign(np.sin(ph)) * .4 + np.sin(ph) + .4 * np.sin(ph * 1.2); return norm(room(lp(x, 1500), sec, 1.6, 1500, .8), .55)
+def horn(): sec = 1.9; q = t(sec); e = np.clip(q / .05, 0, 1) * np.clip((sec - q) / .25, 0, 1); return fade(norm(room(lp(sum(np.sign(np.sin(2 * np.pi * f * q)) for f in (220, 277, 330)) * e, 1900), sec, .5, 2200, .4), .8), .01, .2)
+def phone(): return fade(norm(mix(2.4, *[(ring(.05, [1450, 1980, 2900], [.05, .04, .02], [1, .8, .3]) * 1, .0 + i * .045, 1) for i in range(20)]), .45), 0, .3)
+def birds(sec=11):
+    x = np.zeros(n(sec + 1))
+    for _ in range(26):
+        at = R.uniform(0, sec); f = R.uniform(2300, 5200); k = R.integers(1, 6); g = R.uniform(.05, .4)
+        for i in range(k): d = R.uniform(.05, .13); u = t(d) / d; x += mix(sec + 1, (np.sin(2 * np.pi * np.cumsum(f * (1 + R.uniform(-.25, .25) * np.sin(u * 3))) / SR) * np.sin(u * np.pi) ** 2, at + i * R.uniform(.1, .17), g))
+    return norm(loop(x + bp(noise(sec + 1), 200, 900) * .012, 1), .4)
+def city(sec=12): x = lp(noise(sec + 2), 300, 2) * lfo(sec + 2, .4, .6, 1); c = np.zeros(n(sec + 2)); [c.__iadd__(mix(sec + 2, (whoosh(2.6, 200, 1200, .5, .6), R.uniform(0, sec - 1), R.uniform(.15, .5)))) for _ in range(5)]; return norm(loop(x * 1.4 + c, 2), .4)
+def dog(): return fade(norm(room(mix(1.5, *[(bp(voice_like(.16, 300 * R.uniform(.9, 1.1), [(700, 1), (1500, .8), (2600, .3)]) + noise(.16) * .3, 400, 3200) * np.sin(np.linspace(0, np.pi, n(.16))) ** .5, a, g) for a, g in ((0, 1), (.33, .8), (.95, 1))]), 1.5, .6, 2200, .8), .5), 0, .3)
+def powerdown(): sec = 3.4; q = t(sec); f = 118 * np.exp(-np.clip(q - .15, 0, 9) * .9) + 6; h = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-q / 1.1); return fade(norm(mix(sec, (lp(h, 700), 0, 1), (hitarm(False), .02, .8), (bp(noise(.4) * dec(.4, .06), 1500, 7000), 0, 1), (lp(noise(1.4) * dec(1.4, .3), 160), .02, 2.4)), .85), 0, .6)
+def hum(sec=6): q = t(sec); R2 = lambda f: round(f * sec) / sec; x = sum(np.sin(2 * np.pi * R2(f) * q + p) * a * (1 + .2 * np.sin(2 * np.pi * R2(m) * q)) for f, a, m, p in ((60, 1, .33, 0), (120, .7, .5, 1), (181, .4, .17, 2), (307, .16, 1, .4), (613, .07, .67, 3), (1226, .03, 1.5, 1))); return norm(x + loop(lp(noise(sec + .5), 400), .5)[:len(x)] * .06, .5)
+def drone(sec=2.0): return norm(sum(turbine(f, sec)[:n(sec)] for f in (190, 197, 204)) + sum(np.sin(2 * np.pi * round(f * sec) / sec * t(sec)) * .4 for f in (380, 394, 760)), .5)
+def knock(): return fade(norm(mix(1.1, *[(mix(.2, (ring(.18, [170, 320, 610], [.05, .03, .02], [1, .7, .4]), 0, 1), (lp(noise(.05) * dec(.05, .008), 900), 0, 2)), a, g) for a, g in ((0, .9), (.2, 1), (.42, 1))]), .75), 0, .2)
+def falcon(): sec = 1.5; q = t(sec); f = 2700 * (1 + .10 * np.sin(q * 5)) * (1 - .12 * q); x = np.sin(2 * np.pi * np.cumsum(f) / SR) + .5 * np.sin(4 * np.pi * np.cumsum(f) / SR); g = (np.sin(2 * np.pi * 5.2 * q) > -.4) * 1.0; return fade(norm(room(lp(x * lp(g, 60) + bp(noise(sec), 2000, 6000) * .12, 7000), sec, .9, 5000, .5), .4), .02, .3)
+def collapse(): x = mix(5.5, (explosion(1.4, 4.4, 1.8), 0, 1), *[(imp_hard() if i % 3 else imp_metal(2.6), .3 + R.exponential(.8), R.uniform(.2, .8)) for i in range(46)], (lp(noise(4) * dec(4, .9, .3), 200), .4, 5)); return fade(norm(sat(x, 1.4), .95), 0, 1)
 # ---------------------------------------------------------------- interface
 def blip(f, sec=.09, tau=.02, g=.4, h=.3): return fade(norm(ring(sec, [f, f * 2, f * 3.01], [tau, tau * .6, tau * .4], [1, h, h * .5]), g), .001, .02)
 def seq(l, sec, tau=.09, g=.4, h=.35): return fade(norm(room(mix(sec, *[(ring(.6, [f, f * 2, f * 3], [tau, tau * .6, tau * .35], [1, h, h * .4]) * np.clip(t(.6) / .002, 0, 1), at, v) for at, f, v in l]), sec, .5, 6000, .22), g), 0, .2)
@@ -157,6 +201,8 @@ add('heart', heart, 1, 32); add('ringing', ringing, 1, 32); add('breath', breath
 for nme, f in dict(diesel_lo=lambda: engine(700, 12, .30, 700), diesel_hi=lambda: engine(1750, 12, .16, 1500, clat=.45), turbine_lo=lambda: turbine(520), turbine_hi=lambda: turbine(980), car_lo=lambda: engine(850, 8, .2, 900, clat=.35), car_hi=lambda: engine(2600, 8, .1, 2200, clat=.45), truck_lo=lambda: engine(720, 6, .32, 800, clat=.5), truck_hi=lambda: engine(1900, 6, .2, 1700, whine=1500, clat=.5), tracks=tracks, turret=turret, heli=heli, jet=jet, wind=wind, windhi=lambda: wind(14, 220, 1100, .85), battle=battle, fire=fireloop, static=static, crowd=lambda: crowd(), crowd_wild=lambda: crowd(12, 260, 1.8), applause=applause, marching=marching, alarm=alarm).items(): add('l_' + nme, f, 1, 40)
 add('u_hover', lambda: blip(1500, .05, .008, .16, .1), 1, 32); add('u_click', lambda: mix(.12, (blip(900, .1, .02, .35), 0, 1), (click([2400, 3800], .004, .6, .05), 0, .5)), 1, 32); add('u_back', lambda: blip(560, .12, .03, .35), 1, 32); add('u_obj', lambda: seq([(0, 587, .7), (.13, 880, 1)], 1.3), 1); add('u_done', lambda: seq([(0, 587, .7), (.11, 740, .8), (.22, 880, 1), (.22, 1174, .5)], 1.7, .16), 1); add('u_check', lambda: seq([(0, 440, .8), (.12, 659, .8)], 1.2, .14, .28), 1); add('u_fail', lambda: seq([(0, 330, 1), (.2, 311, .9), (.42, 233, 1)], 2, .3, .45, .6), 1); add('u_note', lambda: blip(1174, .16, .05, .3), 1, 32); add('u_bad', lambda: seq([(0, 220, 1), (.12, 208, 1)], .6, .06, .4, .8), 1, 32); add('hit', lambda: fade(norm(mix(.07, (hp(noise(.03) * dec(.03, .002), 2600), 0, 1), (ring(.06, [2700, 4100], [.007, .004]), 0, .5)), .4), 0, .02), 1, 32); add('head', lambda: fade(norm(ring(.16, [3100, 4650, 6200], [.03, .022, .012], [1, .7, .4]), .42), .0005, .03), 1, 32); add('kill', lambda: fade(norm(mix(.2, (ring(.16, [1250, 1880], [.03, .02]), 0, 1), (hp(noise(.03) * dec(.03, .003), 2200), 0, .8), (sweep(.15, 170, 80, .03) * dec(.15, .04), 0, 1)), .5), 0, .04), 1, 32); add('vhit', lambda: fade(norm(ring(.3, [740, 1490, 2230], [.07, .05, .03]), .4), .001, .06), 1, 32); add('vnopen', lambda: fade(norm(ring(.22, [330, 495], [.05, .03]), .35), .001, .05), 1, 32)
 add('mark', lambda: seq([(0, 1318, 1), (.06, 1760, .7)], .4, .04, .3), 1, 32); add('radio_on', lambda: radio(True), 2, 32); add('radio_off', lambda: radio(False), 2, 32); add('type', lambda: click([2500, 3700], .003, .7, .05) * .4, 2, 32)
+add('nuke', nuke, 1, 80); add('beep', lambda: mix(.22, (blip(2093, .1, .03, .5, .2), 0, 1), (blip(2093, .1, .03, .5, .2), .11, .8)), 1, 32); add('splash', lambda: splash(1.0), 3); add('splash_s', lambda: splash(.35), 3, 40); add('horn', horn, 1); add('phone', phone, 1, 40); add('dog', dog, 2, 40); add('power', powerdown, 1); add('knock', knock, 1, 40); add('falcon', falcon, 2, 40); add('collapse', collapse, 1, 64); add('tap', lambda: mix(.5, (click([1900, 3300], .006), .02, .7), (click([1200, 2600], .01), .22, .7), (blip(1320, .12, .05, .3), .34, 1)), 1, 32)
+for nme, f in dict(storm=storm, geiger=lambda: geiger(5), geiger_hi=lambda: geiger(26), crickets=crickets, sea=sea, under=under, boat_lo=lambda: norm(lp(boat(), 900), .7), boat_hi=boat, ship=ship, siren=siren, birds=birds, city=city, hum=hum, drone=drone).items(): add('l_' + nme, f, 1, 40)
 G4, C5, E5, G5, C6 = 392, 523, 659, 784, 1047
 add('m_small', lambda: fanfare([(0, C5, .16), (.13, E5, .16), (.26, G5, .5)], 1.4), 1); add('m_big', lambda: fanfare([(0, G4, .16), (.16, C5, .16), (.32, E5, .16), (.48, G5, .34), (.84, E5, .14), (1.0, G5, 1.1), (1.0, C5, 1.1), (1.0, C6, 1.1)], 3.2), 1); add('m_bell', lambda: fade(norm(ring(2.6, [392, 588, 784, 1097, 1568, 2210], [.9, .6, .6, .35, .25, .15], [1, .5, .8, .4, .3, .2]), .5), .001, .5), 1)
 

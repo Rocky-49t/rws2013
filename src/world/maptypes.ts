@@ -20,7 +20,7 @@ export interface Shaper {
 }
 export interface MapDef {
   id: string; name: string; size: number; n: number; m: number; seed: number; /** Another map's baked terrain and navigation, when only the look or the light differs. */ base?: string;
-  /** Lamps burn, windows glow. The light map covers a square around x, z. */ night?: { x: number; z: number; size: number; k?: number; windows?: number; glow?: number };
+  /** Lamps burn, windows glow. The light map covers a square around x, z. */ /** Cell size of the walkable mesh. Small cells find their way through narrow doors and stairwells. */ cell?: number; night?: { x: number; z: number; size: number; k?: number; windows?: number; glow?: number };
   /** Real elevation data to start from. */
   dem?: { lat: number; lon: number; km: number; scale?: number; smooth?: number; yaw?: number }; packs: string[]; look: Look; ground: GroundLook; roads: Road[]; shape(s: Shaper): void; place(p: Placer): void; zones: Zone[]; scatter?: { m: string; per: number; min?: number; s?: P2; slope?: number; ch?: number; avoid?: number }[];
   /** Splat weights from slope, noise and hollows. */

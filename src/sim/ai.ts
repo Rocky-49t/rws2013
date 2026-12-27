@@ -94,7 +94,7 @@ export class Ai {
   }
   /** Squadmates who lost their way turn up again behind the player, out of sight. */
   private regroup(s: Soldier): boolean {
-    const p = this.s.player; if (!p || p.v || s.squad !== this.s.mates || dist2(s.x, s.z, p.s.x, p.s.z) < 70 || s.seen < 4) return false; const c = p.cam; if (Math.abs(wrap(yawOf(s.x - c.x, s.z - c.z) - c.yaw)) < 1 && this.s.world.solids.clear(c.x, c.y, c.z, s.x, s.y + 1.5, s.z, F.sight)) return false;
+    const p = this.s.player; if (!p || p.v || s.squad !== this.s.mates && s.team !== 'civ' || dist2(s.x, s.z, p.s.x, p.s.z) < 70 || s.seen < 4) return false; const c = p.cam; if (Math.abs(wrap(yawOf(s.x - c.x, s.z - c.z) - c.yaw)) < 1 && this.s.world.solids.clear(c.x, c.y, c.z, s.x, s.y + 1.5, s.z, F.sight)) return false;
     for (const [d, a] of [[16, 0], [20, .6], [20, -.6], [12, .3]] as const) { const x = c.x + Math.sin(c.yaw + a) * d, z = c.z + Math.cos(c.yaw + a) * d, q = this.s.nav.snap(x, p.s.y, z, 3); if (!q || this.s.world.solids.clear(c.x, c.y, c.z, q[0], q[1] + 1.2, q[2], F.sight) && Math.abs(wrap(yawOf(q[0] - c.x, q[2] - c.z) - c.yaw)) < 1.2) continue; this.leave(s); s.path = null; s.x = q[0]; s.y = q[1]; s.z = q[2]; return true; } return false;
   }
   private near(s: Soldier, x: number, z: number, v: number, f: (v: [number, number]) => void) { const d = dist2(s.x, s.z, x, z); if (d > .12 && d < 3) f([(x - s.x) / d * Math.min(v, d * 5), (z - s.z) / d * Math.min(v, d * 5)]); }

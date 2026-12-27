@@ -28,7 +28,7 @@ def mix(sec, *parts):
 def sat(x, k): return np.tanh(x * k) / np.tanh(k)
 def norm(x, p=.9): m = np.abs(x).max(); return x * (p / m) if m > 0 else x
 def fade(x, a=.0, b=.02):
-    x = x.copy(); i, j = n(a), n(b)
+    x = x.copy(); i, j = min(n(a), len(x)), min(n(b), len(x))
     if i: x[:i] *= np.linspace(0, 1, i)
     if j: x[-j:] *= np.linspace(1, 0, j) ** 1.5
     return x
