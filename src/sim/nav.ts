@@ -68,6 +68,8 @@ export class Nav {
   }
   /** Nearest walkable point, or null outside every zone. */
   snap(x: number, y: number, z: number, r = 4): [number, number, number] | null { const q = this.zoneAt(x, z); if (!q) return null; const p = q.q.findClosestPoint({ x, y, z }, { halfExtents: { x: r, y: 3, z: r } }); return p.success && p.polyRef ? [p.point.x, p.point.y, p.point.z] : null; }
+  /** Something that stood in the way of vehicles is gone. */
+  clear(x: number, z: number, r: number) { for (let a = -r; a <= r; a += this.c * .5) for (let b = -r; b <= r; b += this.c * .5) this.g[this.ci(z + b) * this.n + this.ci(x + a)] = 1; this.ways.clear(); }
   drivable(x: number, z: number) { return this.g[this.ci(z) * this.n + this.ci(x)] > 0; }
   /** Way for a vehicle, as x,z pairs. */
   drive(ax: number, az: number, bx: number, bz: number): number[] {

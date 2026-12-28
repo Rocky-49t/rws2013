@@ -21,7 +21,7 @@ export interface Shaper {
 }
 export interface MapDef {
   /** A sea, a harbor or a canal: everything lower than this is under water. */ water?: WaterLook;
-  id: string; name: string; size: number; n: number; m: number; seed: number; /** Another map's baked terrain and navigation, when only the look or the light differs. */ base?: string;
+  id: string; name: string; /** Where the compass says you look when you look along -Z, in degrees. */ north?: number; size: number; n: number; m: number; seed: number; /** Another map's baked terrain and navigation, when only the look or the light differs. */ base?: string;
   /** Lamps burn, windows glow. The light map covers a square around x, z. */ /** Cell size of the walkable mesh. Small cells find their way through narrow doors and stairwells. */ cell?: number; night?: { x: number; z: number; size: number; k?: number; windows?: number; glow?: number; /** Height of the floor indoors, when a building stands on a terrace. */ floor?: number };
   /** Real elevation data to start from. */
   dem?: { lat: number; lon: number; km: number; scale?: number; /** Real metres per map metre. */ zoom?: number; /** Passes of blur against stair steps in the source. */ smooth?: number }; packs: string[]; look: Look; ground: GroundLook; roads: Road[]; shape(s: Shaper): void; /** The last word on the height of the land, after the roads were cut into it. */ trim?(x: number, z: number, h: number): number; place(p: Placer): void; zones: Zone[]; scatter?: { m: string; per: number; min?: number; s?: P2; slope?: number; ch?: number; avoid?: number }[];

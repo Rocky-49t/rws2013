@@ -4,7 +4,7 @@ import type { MapDef } from '../world/maptypes';
 export const BD = { start: 900, trench: 560, berm: 392, outposts: [[-112, 300], [118, 292]] as const, fort: { x: 0, z: 110, w: 84, d: 72 }, village: { x: 0, z: -190 }, end: -470 };
 const wash: [number, number, number][] = [[1, .95, .84], [.93, .84, .70], [1, .90, .74], [.88, .80, .70]];
 export const border: MapDef = {
-  id: 'border', name: 'Sadisdi border', size: 2600, n: 1025, m: 1024, seed: 19, packs: ['fort', 'airbase', 'desert', 'props', 'nature', 'parade'],
+  id: 'border', north: 180, name: 'Sadisdi border', size: 2600, n: 1025, m: 1024, seed: 19, packs: ['fort', 'airbase', 'desert', 'props', 'nature', 'parade'],
   look: { sky: 'glory', exposure: 0.5, fog: .00070, fogFall: .010, contrast: 1.07, saturation: 1.06, gain: [1.06, 1.0, .92], dust: [.50, .40, .28, .36], shaft: .05, haze: .5, vignette: .3 },
   ground: { layers: ['sand', 'gravelsand', 'rocky', 'dirt', 'scrub', 'cliff'], tints: ['#d3ae7c', '#bfa078', '#a98a66', '#94795a', '#b8a074', '#a88a68'] },
   roads: [{ pts: [[0, 1250], [0, 700], [0, 400], [0, 170]], w: 9, kind: 'asphalt', marks: 'dash', blend: 20 }, { pts: [[0, 60], [0, -80], [8, -200], [0, -330], [0, -700], [40, -1250]], w: 10, kind: 'asphalt', marks: 'dash', blend: 20 }, { pts: [[0, 180], [-58, 160], [-62, 90], [-52, 50], [0, 40]], w: 7, kind: 'dirt', blend: 8 }, { pts: [[-500, 470], [-200, 455], [0, 462], [240, 452], [520, 470]], w: 8, kind: 'dirt', blend: 10 }, { pts: [[-90, -170], [-30, -178], [8, -180], [70, -172], [110, -186]], w: 6, kind: 'dirt', blend: 8 }, { pts: [[-60, -262], [4, -260], [90, -250]], w: 6, kind: 'dirt', blend: 8 }],
@@ -39,4 +39,13 @@ export const border: MapDef = {
   },
   zones: [{ name: 'line', x: 0, z: 330, w: 340, d: 180 }, { name: 'fort', x: 0, z: 140, w: 220, d: 220 }, { name: 'village', x: 0, z: -190, w: 280, d: 380 }],
   scatter: [{ m: 'scrub', per: 1500, min: .40, s: [.7, 1.5] }, { m: 'rock_s', per: 5200, min: .45, s: [.4, 1.2] }, { m: 'rock_m', per: 32000, min: .5, s: [.6, 1.5] }, { m: 'bush', per: 20000, min: .5, s: [.6, 1.1] }],
+};
+/** The same place at the end of June. In May the Ministry built an arch here for the way home, and nobody has come home yet. The way here is east of the pipeline; the sun rises over -X. */
+export const HOME = { arch: { x: 0, z: 912 }, sign: { x: -18, z: 800 }, trucks: [[-30, 872], [-22, 874], [-14, 876], [16, 876], [24, 874], [32, 872]] as const, /** Where everybody stands to watch. */ rail: 826, zero: { x: 2250, z: -2900 }, cam: { x: 7.5, z: 806 } };
+export const borderdawn: MapDef = {
+  ...border, id: 'borderdawn', name: 'Kilometer fifteen', base: 'border', packs: [...border.packs, 'retreat'], look: { sky: 'dawn', turn: 105, exposure: .52, sunK: 1.5, ambK: .82, fog: .00034, fogFall: .008, fogTint: [1.02, .92, .98], contrast: 1.18, saturation: 1.12, gain: [1.06, .98, 1.0], dust: [.46, .36, .28, .30], shaft: .06, haze: .1, vignette: .34 },
+  place(p) {
+    border.place!(p); const h = (x: number, z: number) => p.height(x, z), A = HOME.arch, g = h(A.x, A.z); p.put('plyarch', A.x, A.z, 0, { tag: 'arch' }); p.sign('r3_home', A.x, g + 6.18, A.z - .285, 180, 11.4, 1.7); p.sign('r3_home2', A.x, g + 6.18, A.z - .19, 0, 11.4, 1.7);
+    for (const [m, x, z, y] of [['confsack', -7.2, 909, 20], ['confsack', -7.9, 909.8, 80], ['confsack', -6.8, 910.2, 140], ['confsack', 7.2, 909.4, 0], ['confsack', 8.0, 910, 50], ['gramophone', -9.2, 908.4, 160], ['tent', -30, 900, 0], ['tent', -44, 898, 0], ['tent', 30, 902, 0], ['tent', 44, 900, 0], ['table', 13, 896, 0], ['bench', 13, 897.4, 0], ['bench', 13, 894.6, 0], ['crate_l', -13, 902, 14], ['crate', -14.8, 902.6, 50], ['crate_l', 18, 904, -12], ['barrel', 20.4, 903, 0], ['barrel', 21.2, 903.6, 0], ['ammo', -16, 896, 0], ['speaker', -10.4, 836, 0], ['speaker', 10.4, 836, 0], ['jersey', -6.8, 824, 0], ['jersey', 6.8, 824, 0], ['litter', -26, 893, 90], ['litter', -26, 895, 90], ['litter', -26, 897, 90], ['bench', -7, 868, 90], ['bench', 7.4, 866, 90]] as [string, number, number, number][]) p.put(m, x, z, y); p.put('bigsign', 11, 862, 0, { s: .5 }); p.sign('r3_km', 11, h(11, 862) + 2.45, 861.88, 180, 2.0, 2.3);
+  },
 };

@@ -27,7 +27,7 @@ export class Beam { on = true; gone = false; k = 1; constructor(public x: number
 /** A burning oil well, or a pool that caught fire. `h` is the height of the flame in metres; `smoke` scales the plume, 0 is none. */
 export class Blaze { on = true; k = 1; seed = Math.random(); smoke = 1; glow = 1; /** Starts small and grows. */ t0 = false; constructor(public x: number, public y: number, public z: number, public h = 46) { } }
 /** One nuclear weapon. Time runs from the first light; the wave leaves the ground zero at `speed`. */
-export class Nuke { t = 0; paused = false; constructor(public x: number, public y: number, public z: number, public speed = 270) { } /** Distance the wave has covered. */ get front() { return this.t * this.speed; } }
+export class Nuke { t = 0; paused = false; /** Size, for one that is much further away than the map is wide. */ s = 1; /** How bright. */ k = 1; /** Too far away for its wall of dust to be drawn. */ far = false; constructor(public x: number, public y: number, public z: number, public speed = 270) { } /** Distance the wave has covered. */ get front() { return this.t * this.speed; } }
 export class Scene {
   /** The light of another hour: what the map's look changes to. The sky stays the same. */ look: Partial<Look> | null = null;
   /** Dust in the air, 0 to 1, and how fast it follows. */ storm = 0; stormK = .4; /** What drifts past the camera. */ air: { kind: 'ash' | 'sand' | 'snow' | 'rain' | 'oil'; k: number } | null = null; /** Specks on the picture, near radiation. */ rad = 0; nuke: Nuke | null = null; /** White light on the eye; fades by itself. */ flash = 0; /** Shaking that lasts. */ quake = 0; /** Direction and strength of the wind. */ wind: [number, number] = [1.2, .5];
