@@ -7,11 +7,18 @@ import type { MapDef, Placed, Placer, PutOpts } from '../world/maptypes';
  */
 export const RY = {
   wadi: 360, bridge: [330, 350, 370, 390], buses: { x: 26, z: 284 }, guard: { x: 0, z: 452 }, cross: [230, 120, 10, -100, -210, -320], side: [-190, -95, 95, 190],
+  /** The ring road, up on its embankment, and the two places where it has already fallen down. */ ring: { z: -470, h: 6.6, gaps: [-206, 238] as [number, number], start: [2.5, -738] as [number, number] },
   qahtani: { x: 58, z: 32, floor: 2 }, harbi: { x: -36, z: 28 }, pharmacy: { x: -22, z: -46 }, dinner: { x: 142, z: -192 }, home: { x: -170.5, z: -18 }, depot: { x: -142, z: 176 }, radio: { x: -62, z: 214 }, hospital: { x: 54, z: -46 }, school: { x: 142, z: 66 }, tower: { x: 62, z: -272 },
 };
 type T3 = [number, number, number];
 const wall: T3[] = [[1, .97, .90], [.96, .88, .76], [1, .92, .80], [.90, .86, .80], [.98, .94, .86], [.86, .80, .72]], paint: T3[] = [[1, 1, 1], [.92, .92, .9], [.62, .64, .66], [.22, .24, .28], [.45, .08, .06], [.10, .22, .42], [.72, .62, .44], [.30, .36, .30]];
 type Kind = 'night' | 'dusk' | 'day';
+const ease = (k: number) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+/** North of the houses: the embankment of the ring road, and two low swells of sand to hide a tank behind. */
+function ring(x: number, z: number) {
+  const R = RY.ring, d = Math.abs(z - R.z), top = ease(1 - (d - 8.5) / 15), under = ease((Math.abs(x) - 13) / 7), hole = Math.max(...R.gaps.map(g => ease(1 - (Math.abs(x - g) - 13) / 11))); const road = ease((Math.abs(x) - 14) / 26), swell = (c: number, a: number, w: number, h: number) => h * Math.exp(-(((z - c - a * Math.sin(x / 61 + c)) / w) ** 2)) * (.55 + .45 * Math.sin(x / 43 + c * .7));
+  return R.h * top * under * (1 - .78 * hole) + road * (swell(-566, 16, 9, 2.7) + swell(-640, 20, 11, 3.0));
+}
 /** What a room contains, for one flat of an apartment house. The right-hand flat mirrors the left. */
 export function flat(p: Placer, o: Placed, f: number, side: -1 | 1, k = 0, lit = true) {
   const y = f * 3.2 + (f ? .1 : .04), I = (m: string, x: number, z: number, yaw = 0, dy = 0, q: PutOpts = {}) => p.inside(o, m, side * x, z, side > 0 ? -yaw : yaw, y + dy, q); const split = f % 2 ? side < 0 : side > 0, L = lit ? {} : { tag: 'dark' };
@@ -20,6 +27,19 @@ export function flat(p: Placer, o: Placed, f: number, side: -1 | 1, k = 0, lit =
 }
 export const furnishVilla = (p: Placer, o: Placed, lit = true) => { const I = (m: string, x: number, z: number, yaw = 0, y = .04, q: PutOpts = {}) => p.inside(o, m, x, z, yaw, y, q), L = lit ? {} : { tag: 'dark' }; I('rug', -2.6, -2); I('sofa', -3.4, .3, 180); I('sofa', -5.2, -2.4, 90); I('tv', -2.8, -4.3, 180); I('table', -2.4, -1.7, 0); I('table', 3.0, -2.2, 90); I('chair', 4.0, -2.2, 90); I('chair', 2.0, -2.2, -90); I('ceil', 0, -2, 0, 3.05, L); I('fridge', -5.4, 4.2, 0); I('counter', -2.6, 4.2, 180); I('shelf', 0, 4.4, 180); I('bed', -4.6, -3.2, 0, 3.3); I('locker', -.3, -4.4, 180, 3.3); I('bed', 4.6, -3.2, 0, 3.3); I('rug', 3, -1.6, 0, 3.3); I('ceil', -2.6, -1, 0, 6.35, L); I('desk', 1.6, -4.3, 0, 3.3); };
 
+/** The ground in front of the ring road: what people left behind on the way out, and what was put up to stop whoever comes in. */
+function north(p: Placer) {
+  const R = p.rng, h = (x: number, z: number) => p.height(x, z), Z = RY.ring.z, I = (m: string, x: number, z: number, y = 0, o: PutOpts = {}) => p.put(m, x, z, y, o); for (const x of [-10, 10]) I('bridge', x, Z, 90, { y: RY.ring.h + .02, tag: 'ring' });
+  p.sign('sign_welcome', 0, RY.ring.h - .2, Z - 7.15, 0, 9.6, 3.2); p.sign('sign_north', 9.8, h(9.8, -520) + 3.4, -520, 180, 4.8, 1.6);
+  for (const s of [-1, 1]) for (const [x, y] of [[26, 0], [34, 4], [62, -3], [70, 0], [98, 0], [106, 5], [140, 0], [148, -4]] as const) I(x % 4 ? 'hesco4' : 'jersey', s * x + (s > 0 ? 3 : 0), Z - 6.2, y); for (const [x, z, y] of [[-30, Z - 1, 90], [44, Z + 1, 80], [-84, Z + 2, 90], [118, Z, 100], [-126, Z + 1, 90], [160, Z - 1, 70]] as const) I('sandring', x, z, y); for (const [x, z] of [[-50, Z + 3], [52, Z + 4], [-116, Z + 4], [128, Z + 4]] as const) { I('ammo', x, z, 40); I('crate', x + 1.6, z + .6, 12); }
+  for (const x of [-168, -96, -24, 24, 96, 168]) I('lamp', x, Z + 5.6, 0, { tag: 'dark' }); for (const [x, z, y] of [[-6, Z + 12, 10], [6.4, Z - 13, -14], [-12, Z - 24, 90], [12, Z - 24, 90], [-7, -528, 24], [7, -540, -30]] as const) I('jersey', x, z, y); for (const [x, z] of [[-22, -516], [-34, -512], [30, -514], [44, -518], [-60, -520], [78, -512], [-110, -516], [122, -520]] as const) I('hedgehog', x, z, R.range(0, 90));
+  // the slabs that used to be road
+  for (const g of RY.ring.gaps) for (const [dx, dz, y, q] of [[-15, -3, 20, 'rubble_l'], [14, 4, 70, 'rubble_l'], [-9, 9, 140, 'rubble'], [10, -8, 40, 'rubble'], [-19, 5, 0, 'jersey'], [19, -4, 80, 'jersey']] as const) I(q, g + dx, Z + dz, y);
+  // everybody who had a car took it as far as the fuel went
+  let k = 0; for (let z = -540; z > -735; z -= 10.5) for (const s of [-1, 1]) { if (R.chance(.34)) continue; const x = s * R.range(7.4, 9.6); I(R.chance(.16) ? R.pick(['wreck_a', 'wreck_b']) : R.pick(['car_a', 'car_b', 'van', 'car_a']), x, z + s * 3, R.range(-14, 14) + (s > 0 ? 180 : 180), { tint: paint[(k += 3) % 8] }); if (R.chance(.3)) I(R.pick(['bags', 'crate', 'bags', 'chair']), x + s * R.range(2.4, 3.6), z, R.range(0, 360)); } I('bus', -15, -604, 24, { tint: [.8, .75, .6] });
+  I('gasstation', -74, -600, 0); p.sign('sign_gas', -74, h(-74, -600) + 5.5, -609.8, 0, 6, .9); I('fueltank', -112, -606, 0, { s: .7 }); I('bigsign', 34, -628, 0); p.sign('bill_oil', 34, h(34, -628) + 5.2, -628.17, 0, 9.4, 3.2); I('shed', -100, -584, 90); I('house_a', 118, -610, 180, { tint: wall[1] }); I('house_a', 158, -592, 90, { tint: wall[4] }); I('house_a', 136, -574, 0, { tint: wall[2] }); I('house_a', -210, -620, 0, { tint: wall[0] }); I('house_a', -176, -596, 90, { tint: wall[3] }); I('ruin_a', -236, -584, 40); for (const [a, b, c, d] of [[100, -560, 172, -560], [172, -560, 172, -626], [-250, -566, -194, -566]] as const) p.line('yardwall', [a, b], [c, d], 4);
+  for (let i = 0; i < 34; i++) { const x = 96 + (i % 8) * 13 + R.range(-3, 3), z = -640 - (i >> 3) * 13 + R.range(-3, 3); I('palm', x, z, R.range(0, 360), { s: R.range(.8, 1.15) }); } for (const x of [-440, -300, -160, 60, 200, 340, 480]) I('pylon', x, -700, 0); for (const [x, z] of [[-300, -520], [330, -540], [280, -610], [-330, -640], [-410, -560], [420, -600]] as const) I(R.pick(['ruin_a', 'ruin_b', 'house_a']), x, z, R.int(0, 3) * 90, { tint: wall[R.int(0, 5)] });
+}
 function make(id: string, name: string, kind: Kind, look: Look, night: MapDef['night']): MapDef {
   const war = kind !== 'night', ruined = kind === 'day';
   return {
@@ -29,9 +49,10 @@ function make(id: string, name: string, kind: Kind, look: Look, night: MapDef['n
       { pts: [[0, -768], [0, -200], [0, 322]], w: 20, kind: 'asphalt', marks: 'lanes', blend: 4 }, { pts: [[0, 398], [0, 560], [0, 768]], w: 14, kind: 'asphalt', marks: 'dash', blend: 10 },
       ...RY.cross.map(z => ({ pts: [[-340, z], [0, z], [340, z]] as [number, number][], w: 11, kind: 'asphalt' as const, marks: 'dash' as const, blend: 4 })), ...RY.side.map(x => ({ pts: [[x, -324], [x, 0], [x, 300]] as [number, number][], w: 9, kind: 'asphalt' as const, marks: 'none' as const, blend: 4 })),
       { pts: [[-560, 302], [0, 302], [560, 302]], w: 10, kind: 'asphalt', marks: 'dash', blend: 5 }, { pts: [[-300, 452], [0, 452], [300, 452]], w: 10, kind: 'asphalt', marks: 'none', blend: 6 },
+      ...(kind === 'dusk' ? ([[-768, -226], [-184, -19], [19, 216], [260, 768]] as [number, number][]).map(([a, b]) => ({ pts: [[a, RY.ring.z], [b, RY.ring.z]] as [number, number][], w: 13, kind: 'asphalt' as const, marks: 'lanes' as const, loose: true })) : []),
     ],
     shape(s) {
-      s.each((x, z) => { const e = Math.max(0, (Math.abs(x) - 90) / 300), c = RY.wadi + 26 * Math.sin((Math.abs(x) - 90) / 150) * Math.min(1, e), d = Math.abs(z - c), w = d < 18 ? 1 : d < 32 ? 1 - (d - 18) / 14 : 0; const far = Math.max(0, Math.max(Math.abs(x) - 420, -z - 420, z - 540) / 340); return -7.2 * w * w * (3 - 2 * w) + (z > 300 && d < 60 ? 0 : far * far * 9); });
+      s.each((x, z) => { const e = Math.max(0, (Math.abs(x) - 90) / 300), c = RY.wadi + 26 * Math.sin((Math.abs(x) - 90) / 150) * Math.min(1, e), d = Math.abs(z - c), w = d < 18 ? 1 : d < 32 ? 1 - (d - 18) / 14 : 0; const far = Math.max(0, Math.max(Math.abs(x) - 420, -z - 420, z - 540) / 340); return -7.2 * w * w * (3 - 2 * w) + (z > 300 && d < 60 ? 0 : far * far * 9) + (kind === 'dusk' && z < -430 ? ring(x, z) : 0); });
       if (war) for (const [x, z, r] of [[14, 160, 3], [-6, 60, 3.6], [4, -60, 3], [-40, 120, 2.6], [60, 118, 3], [-95, -20, 2.8], [96, 60, 3.2], [2, -150, 4], [-140, 10, 2.8], [150, -100, 3], [20, 264, 3.4], [-30, 240, 2.6]] as [number, number, number][]) { s.crater(x, z, r, r * .22); s.paint(0, x, z, r * 2.4, .9); }
     },
     splat: (x, z, slope, n1) => { const out = Math.max(0, Math.min(1, (Math.max(Math.abs(x) - 215, -z - 335, 0)) / 40)), w = Math.abs(z - RY.wadi) < 30 && Math.abs(x) < 700 ? 1 : 0, s = z > 398 ? Math.min(1, (z - 398) / 30) : 0; return [n1 > .62 ? .5 : 0, Math.max(out * .9, s * .8), w * .8, slope > .3 ? 1 : 0]; },
@@ -96,8 +117,9 @@ function make(id: string, name: string, kind: Kind, look: Look, night: MapDef['n
         for (const [x, z, y] of [[-14, -30, 0], [16, 60, 90], [-40, 236, 40], [70, 240, 10], [-100, 4, 80], [100, -104, 0], [36, -100, 30], [-60, 6, 10], [124, 124, 0]] as [number, number, number][]) p.put(ruined || R.chance(.5) ? 'rubble_l' : 'rubble', x, z, y);
         if (ruined) { const b = p.put('board', 145.4, -113.2, 180); p.sign('tuff_crate', 145.4, b.y + .5, -113.2 + .285, 180, .78, .52); for (const [m, x, z, y] of [['bush', 137.4, -114.6, 20], ['bush', 136.2, -113.2, 80], ['bush', 147.2, -114.7, 140], ['bush', 148.5, -113.9, 200], ['bush', 131.4, -107.2, 260], ['bush', 137.2, -103.6, 310], ['palm_s', 133.2, -113.4, 30], ['palm_s', 150.4, -105.2, 200], ['scrub', 146.6, -103.4, 0], ['scrub', 140.6, -115, 90]] as [string, number, number, number][]) p.put(m, x, z, y); for (const [m, x, z, y] of [['guardtower', 30, -104, 180], ['container', -12, -40, 90], ['container', 12, 86, 0], ['camonet', -30, -106, 0]] as [string, number, number, number][]) p.put(m, x, z, y); for (const [b, x, z, y] of [['bill_rucky1', -11.8, 200, -90], ['bill_67000', 11.8, 28, 90], ['bill_smile', -11.8, -16, -90], ['bill_rucky2', 11.8, -128, 90]] as [string, number, number, number][]) p.sign(b, x + (x < 0 ? -1.7 : 1.7), 6.2, z, y, 3.6, 4.8); }
       }
+      if (kind === 'dusk') north(p);
     },
-    zones: [{ name: 'west', x: -100, z: 60, w: 200, d: 520 }, { name: 'east', x: 100, z: 60, w: 200, d: 520 }, { name: 'north', x: 0, z: -262, w: 400, d: 124 }, { name: 'south', x: 0, z: 400, w: 200, d: 170 }],
+    zones: [{ name: 'west', x: -100, z: 60, w: 200, d: 520 }, { name: 'east', x: 100, z: 60, w: 200, d: 520 }, { name: 'north', x: 0, z: -262, w: 400, d: 124 }, { name: 'south', x: 0, z: 400, w: 200, d: 170 }, ...(kind === 'dusk' ? [{ name: 'ring', x: 0, z: -474, w: 340, d: 84 }] : [])],
     scatter: [{ m: 'scrub', per: 2600, min: .5, s: [.7, 1.3], avoid: 1 }],
   };
 }
@@ -106,3 +128,6 @@ export const riyadh = make('riyadh', 'Riyadh, Wadi District', 'night', { sky: 'n
 export const riyadhDusk = make('riyadh2', 'Riyadh, Wadi District', 'dusk', { sky: 'dusk', turn: 200, exposure: .38, sunK: 1.1, ambK: .44, fog: .00065, fogFall: .010, fogTint: [1.16, .80, .60], contrast: 1.24, saturation: 1.06, gain: [1.10, .96, .88], dust: [.62, .44, .32, .34], shaft: .5, haze: .14, vignette: .32 }, undefined);
 /** The morning of September 21: eleven weeks of somebody else's administration, and the way back in. */
 export const riyadhDay = make('riyadh3', 'Riyadh, Wadi District', 'day', { sky: 'morning', turn: 300, adapt: .8, adaptMax: 6, exposure: .35, sunK: 1.45, ambK: .50, fog: .00020, fogFall: .009, fogTint: [.90, .86, .80], contrast: 1.26, saturation: 1.06, gain: [1.07, 1.0, .92], dust: [.70, .60, .46, .42], shaft: .5, haze: .06, vignette: .26 }, undefined);
+/** The same day at noon, when the ring road still belongs to somebody else, and the same night, when nothing has power but one building. */
+export const riyadhNoon: MapDef = { ...riyadhDusk, id: 'riyadhnoon', base: 'riyadh2', look: { sky: 'morning', turn: 250, adapt: .8, adaptMax: 6, exposure: .36, sunK: 1.5, ambK: .52, fog: .00052, fogFall: .009, fogTint: [1.02, .90, .74], contrast: 1.22, saturation: 1.0, gain: [1.08, 1.0, .88], dust: [.74, .62, .44, .60], shaft: .2, haze: .4, vignette: .26 } };
+export const riyadhDark: MapDef = { ...riyadhDusk, id: 'riyadhdark', base: 'riyadh2', look: { sky: 'night', turn: 30, exposure: .30, sunK: .46, ambK: .36, fog: .0010, fogFall: .012, fogTint: [.62, .60, .74], contrast: 1.12, saturation: .96, gain: [1.0, .97, 1.04], dust: [.40, .32, .24, .16], shaft: 0, haze: .10, vignette: .32 }, night: { x: 0, z: -40, size: 640, k: 5.2, windows: 0, glow: 1.6 } };
