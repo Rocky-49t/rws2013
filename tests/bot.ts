@@ -27,7 +27,7 @@ export class Bot {
     // rockets for armour
     if (!veh && t?.isV) { const at = p.slots.findIndex(g => g && ['at4', 'fist'].includes(g.def.id) && g.mag + g.spare > 0); if (at >= 0 && p.cur !== at && p.next < 0) c.slot = at + 1; else if (at < 0 && p.cur !== 0 && p.next < 0 && p.slots[0]) c.slot = 1; } else if (!veh && p.slots[0] && p.slots[0].mag + p.slots[0].spare === 0 && p.slots[1] && p.slots[1].mag + p.slots[1].spare > 0) { if (p.cur !== 1 && p.next < 0) c.slot = 2; } else if (!veh && p.cur !== 0 && p.next < 0 && (!t?.isV)) c.slot = 1; if (!veh && p.gun.mag === 0 && p.gun.rl <= 0) c.reload = true;
     if (veh && veh.def.type === 'tank' && t && veh.mounts.length > 1) { const w = t.isV && ['tank'].includes((t as any).def.type) ? 0 : 1; if (veh.sel !== w && veh.mounts[veh.sel].rl <= 0) c.slot = w + 1; }
-    if (veh?.def.tracked && (veh.hp < veh.def.hp * .5 && p.kits > 0 || veh.tracks <= .2) && veh.dmgT > 3 && (!this.see || (this.see as any).def?.id === 'object')) { c.dress = true; return; }
+    if (veh?.def.tracked && (veh.hp < veh.def.hp * .5 && p.kits > 0 || veh.tracks <= .2) && (veh.dmgT > 3 && (!this.see || (this.see as any).def?.id === 'object') || veh.dmgT > 9 && veh.tracks <= .2)) { c.dress = true; return; }
     if (p.repair > 0) return;
     if (p.climb) return;
     if (!veh && p.swim) { // in the water: breathe, dive, find a ladder
