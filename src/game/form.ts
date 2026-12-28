@@ -1,0 +1,11 @@
+/** Paper that wants something from you: what is printed on it, and what has been written so far. Drawn by ui/form.ts. */
+export interface Word { w: string; /** What it may say instead. */ o: string[]; got: number }
+interface Page { /** Printed at the top. */ head: string; no: string; done: boolean; /** On the button. */ go: string; note?: string }
+export interface Words extends Page { k: 'words'; text: (string | Word)[] }
+export interface Dial extends Page { k: 'dial'; label: string; n: number; /** The answer has to be larger than this. */ min: number; max: number; /** Said when it is not large enough, and when it is too large. */ low: string; full: string; digits: number; /** Written under the wheels: earlier answers. */ was?: number[] }
+export interface Place extends Page { k: 'place'; /** The thing in question, from the sign sheets. */ img: string; l: { t: string; d: string; i: 'clip' | 'drawer' | 'fire' | 'stamp' | 'phone' }[]; got: number }
+/** Copying something out by hand. Any key writes the next letter. */
+export interface Copy extends Page { k: 'copy'; l: string[]; i: number; c: number; /** Enough of them to be allowed to stop. */ need: number }
+export type Form = Words | Dial | Place | Copy;
+/** What the tests write. */
+export function fillIn(f: Form) { if (f.k === 'words') { for (const w of f.text) if (typeof w !== 'string' && w.got < 0) w.got = 0; } else if (f.k === 'dial') f.n = Math.min(f.max, Math.max(f.min + 1, f.min * 4)); else if (f.k === 'place') { if (f.got < 0) f.got = Math.min(1, f.l.length - 1); } else { f.i = Math.max(f.i, f.need); f.c = 0; } f.done = true; }

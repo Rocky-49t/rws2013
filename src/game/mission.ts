@@ -23,7 +23,7 @@ export interface CamShot { from: P3 | (() => P3); to?: P3 | (() => P3); look: P3
 export interface Challenge { id: string; text: string; test(m: Mission): boolean }
 export interface Brief { kind: 'us' | 'rir'; lines: [who: string, text: string][]; arrows: { side: 'us' | 'rir'; pts: [lat: number, lon: number][]; at: number }[]; points: { name: string; lat: number; lon: number; at: number; k?: 'base' | 'target' | 'city' }[]; view: { lat: number; lon: number; span: number } }
 export interface MissionDef {
-  id: string; side: 'us' | 'rir'; /** A side operation: listed on its own, and nothing waits for it. */ op?: boolean; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; /** Some missions leave their first map behind. */ map2?: { from: number; /** The last stage there. */ to?: number; map: string }; packs: string[]; minutes: string; blurb: string; /** 'none': no weapons, no markers, no score. */ hud: 'std' | 'ministry' | 'none'; /** What the Ministry's news ticker adds during this mission. */ ticker?: string[]; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
+  id: string; side: 'us' | 'rir'; /** A side operation: listed on its own, and nothing waits for it. */ op?: boolean; no: string; title: string; chapter: string; who: string; role: string; place: string; date: string; map: string; /** Some missions leave their first map behind. */ map2?: { from: number; /** The last stage there. */ to?: number; map: string }; packs: string[]; minutes: string; blurb: string; /** 'none': no weapons, no markers, no score. */ hud: 'std' | 'ministry' | 'none'; /** With 'none': shows where to go all the same. */ guide?: boolean; /** What the Ministry's news ticker adds during this mission. */ ticker?: string[]; music: string; ambient: { loops: [string, number][] }; brief: Brief; challenges: Challenge[]; tips: string[]; art: string;
   /** Nobody here speaks Ririqian, so the subtitles do not either. */ foreign?: boolean; team: Team; stages: { id: string; name: string; /** Somebody else, or somewhere else: the world is set up again, instead of carrying on from where the player stands. */ fresh?: boolean; run(m: Mission): Script }[]; /** Builds the world as it should look at the start of a stage. */ begin(m: Mission, stage: number): void;
   /** Rifles offered before the mission, best fit first. Empty when the kit is fixed. */ kit: string[];
   /** Below 1 for missions that should go easy on people: fewer and less accurate enemies. */ ease?: number;
@@ -31,6 +31,7 @@ export interface MissionDef {
 }
 export const mapAt = (d: MissionDef, stage: number) => d.map2 && stage >= d.map2.from && stage <= (d.map2.to ?? 99) ? d.map2.map : d.map;
 /** What the mission needs from the interface. Tests pass a silent one. */
+import type { Form } from './form';
 export interface Ui { say(l: Line): void; hush(): void; goal(g: Goal, k: 'new' | 'done' | 'failed' | 'update'): void; note(text: string, k?: string): void; title(a: string, b: string, c: string): void; /** A line or two in the middle of a dark screen, for endings. Also shows during cutscenes. */ card(a: string, b?: string, d?: number): void; /** Something to read, held up to the light: a picture from the sign sheets, or null to put it away. */ paper(img: string | null, side?: 'left' | 'right'): void; big(text: string, sub?: string, k?: string): void; checkpoint(): void; music(k: string): void; dur(who: string, text: string): number; sound(n: string, x?: number, y?: number, z?: number, v?: number): void; hint(text: string, d?: number): void; over(m: Mission): void; /** The next stage happens somewhere else. */ travel(c: Checkpoint): void }
 export const SILENT: Ui = { say() { }, hush() { }, goal() { }, note() { }, title() { }, card() { }, paper() { }, big() { }, checkpoint() { }, music() { }, dur: (_, t) => .5 + t.length / 15, sound() { }, hint() { }, over() { }, travel() { } };
 class Task { wait: Wait | null = null; dead = false; constructor(public g: Script, public cut = false) { } }
@@ -76,6 +77,8 @@ export class Mission {
   /** Something to say, picked with the number keys. The tests take `best`. */ choice: { title: string; l: string[]; best: number; got: number } | null = null;
   /** Waits for an answer and returns its place in the list. */
   *ask(title: string, l: string[], best = 0): Generator<Wait, number, unknown> { yield () => !this.line; const c = this.choice = { title, l, best, got: -1 }; yield () => c.got >= 0; this.choice = null; this.ui.sound('tap'); return c.got; }
+  /** A sheet of paper on the desk, waiting to be filled in: see ui/form.ts. */ form: Form | null = null;
+  *fill<T extends Form>(f: T): Generator<Wait, T, unknown> { yield () => !this.line; this.form = f; yield () => f.done; yield .75; this.form = null; yield .4; return f; }
   private boardT = 0;
   /** Squadmates climb into the player's car or truck, and out again. */
   private boarding(dt: number) {

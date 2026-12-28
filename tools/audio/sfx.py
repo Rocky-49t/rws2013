@@ -254,6 +254,21 @@ def creak(): sec = R.uniform(1.6, 2.3); q = t(sec); f = 95 * R.uniform(.8, 1.3) 
 def snap(): sec = 1.6; q = t(sec); tw = np.sin(2 * np.pi * np.cumsum(620 * np.exp(-q * 1.2) * (1 + .05 * np.sin(2 * np.pi * 31 * q))) / SR) * dec(sec, .25, .002); return fade(norm(sat(mix(sec, (hp(friedlander(.01, 1.4), 500), 0, 3), (hp(noise(.05) * dec(.05, .006), 900), 0, 2), (tw, .004, .8), (whoosh(.5, 900, 5200, .3, 1), .03, .7), (imp_metal(1.6), .42, .6)), 1.5), .95), 0, .3)
 def ding(): return fade(norm(ring(1.9, [2093, 4186, 5610, 6980], [.55, .30, .16, .08], [1, .45, .25, .12]) + mix(1.9, (click([5200, 7100], .01), 0, .4)), .5), 0, .3)
 add('bong', lambda: bong(), 4, 48); add('dong', lambda: bong(2.1, 1.1, .26, .7), 5, 40); add('thunk', thunk, 3, 40); add('creak', creak, 3, 40); add('snap', snap, 1, 48); add('ding', ding, 1, 32)
+# the Ministry of Victory: sixty-six letters, a red stamp, and a pipe that brings the news in
+def key(): return fade(norm(mix(.16, (hp(noise(.012) * dec(.012, .0014), 1700), .004, 1.5), (ring(.12, [R.uniform(1500, 1900), R.uniform(2900, 3500), 5200], [.010, .007, .004], [1, .6, .3]), .004, .8), (lp(noise(.05) * dec(.05, .010), 900), .006, 2.4), (click([R.uniform(700, 900), 2100], .006, .2), .05, .25)), .55), 0, .03)
+def carriage(): z = np.zeros(n(.5)); [z.__iadd__(mix(.5, (click([2300, 3900], .004, .6), i * .011, .22 + .1 * (i % 3 == 0)))) for i in range(30)]; return fade(mix(1.25, (norm(ring(1.0, [2637, 5274, 7100], [.32, .16, .08], [1, .4, .2]), .5), 0, .55), (z, .26, 1), (bp(noise(.36) * np.sin(np.linspace(0, np.pi, n(.36))), 900, 4200), .26, .16), (imp_metal(.7), .62, .7)), 0, .12)
+def stamp(): return fade(norm(sat(mix(.6, (lp(noise(.12) * dec(.12, .018), 360, 3), 0, 8), (sweep(.2, 150, 62, .02) * dec(.2, .045), 0, 2.2), (ring(.3, [196, 341, 590], [.05, .04, .02], [1, .6, .4]), 0, .6), (hp(noise(.02) * dec(.02, .002), 1300), 0, .5), (cloth(.2), .16, .25)), 1.5), .9), 0, .1)
+def scratch(): sec = R.uniform(.26, .36); q = t(sec); e = np.sin(np.pi * np.clip(q / sec, 0, 1)) ** .6; return fade(norm(bp(noise(sec), 2100, 7600) * e * lfo(sec, 55, .35, 1) + bp(noise(sec), 500, 1300) * e * .3, .4), .004, .04)
+def paper_(): sec = R.uniform(.34, .5); x = bp(noise(sec), 1500, 8200) * lfo(sec, 38, .0, 1) ** 1.6 * np.sin(np.linspace(0, np.pi, n(sec))) ** .7; return fade(norm(mix(sec, (x, 0, 1), *[(hp(noise(.012) * dec(.012, .0015), 2500), R.uniform(.03, sec - .05), R.uniform(.3, 1.0)) for _ in range(9)]), .4), .01, .08)
+def drawer(): sec = .62; q = t(sec); e = np.exp(-((q - .20) / .13) ** 2); return fade(norm(mix(sec, (bp(noise(sec), 180, 1100) * e * lfo(sec, 40, .5, 1), 0, 1.2), (ring(.2, [240, 460, 910], [.035, .025, .012], [1, .7, .4]), .40, 1.0), (lp(noise(.06) * dec(.06, .012), 500), .40, 3.0)), .7), .01, .08)
+def tube(): sec = 1.9; q = t(sec); e = np.clip(q / 1.05, 0, 1) ** 2.2 * (q < 1.12); f = 260 + 520 * np.clip(q / 1.1, 0, 1) ** 2; w = np.sin(2 * np.pi * np.cumsum(f) / SR) * .22 + bp(noise(sec), 350, 2600); r = np.zeros(n(sec)); [r.__iadd__(mix(sec, (imp_metal(.5), a, .10 + .2 * a))) for a in (.34, .6, .8, .95)]; return fade(norm(mix(sec, (w * e, 0, .8), (r, 0, .7), (thunk(), 1.10, 1.5), (bp(noise(.5) * dec(.5, .12, .01), 700, 4200), 1.14, .4)), .85), .01, .15)
+def typing(sec=11):
+    x = np.zeros(n(sec)); w = int(sec * 58)
+    for a in R.uniform(0, sec - .2, w): d = R.uniform(.12, 1) ** 2; x += mix(sec, (lp(key(), 1400 + 5200 * d), a, .10 + .5 * d))
+    for a in R.uniform(0, sec - 1.4, 7): x += mix(sec, (lp(carriage(), 3800), a, R.uniform(.06, .22)))
+    return x
+def hall(): sec = 11; x = typing(sec + 1); return norm(loop(room(x, sec + 1, 1.1, 3000, .30), 1), .5)
+add('key', key, 6, 32); add('carriage', carriage, 1, 40); add('stamp', stamp, 2, 40); add('scratch', scratch, 4, 32); add('paper', paper_, 3, 32); add('drawer', drawer, 2, 40); add('tube', tube, 1, 48); add('l_typing', hall, 1, 56)
 G4, C5, E5, G5, C6 = 392, 523, 659, 784, 1047
 add('m_small', lambda: fanfare([(0, C5, .16), (.13, E5, .16), (.26, G5, .5)], 1.4), 1); add('m_big', lambda: fanfare([(0, G4, .16), (.16, C5, .16), (.32, E5, .16), (.48, G5, .34), (.84, E5, .14), (1.0, G5, 1.1), (1.0, C5, 1.1), (1.0, C6, 1.1)], 3.2), 1); add('m_bell', lambda: fade(norm(ring(2.6, [392, 588, 784, 1097, 1568, 2210], [.9, .6, .6, .35, .25, .15], [1, .5, .8, .4, .3, .2]), .5), .001, .5), 1)
 

@@ -1,4 +1,4 @@
-import '@fontsource/barlow-condensed/latin-500.css'; import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-700.css'; import '@fontsource/saira-condensed/latin-600.css'; import '@fontsource/saira-condensed/latin-700.css'; import '@fontsource/share-tech-mono/latin-400.css'; import '@fontsource/cinzel/latin-700.css'; import '@fontsource/reem-kufi/arabic-600.css';
+import '@fontsource/barlow-condensed/latin-500.css'; import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-700.css'; import '@fontsource/saira-condensed/latin-600.css'; import '@fontsource/saira-condensed/latin-700.css'; import '@fontsource/share-tech-mono/latin-400.css'; import '@fontsource/cinzel/latin-700.css'; import '@fontsource/reem-kufi/arabic-600.css'; import '@fontsource/reem-kufi/latin-500.css';
 import './ui/style.css';
 import { App } from './game/app';
 import { load } from './game/store';
