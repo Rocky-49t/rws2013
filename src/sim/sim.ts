@@ -25,7 +25,7 @@ export type Ev =
 export interface Use { x: number; y: number; z: number; r: number; label: string; hold?: number; on?: () => boolean; act: () => void; id?: string; tall?: number }
 export interface Drop { g: Gun; x: number; y: number; z: number; yaw: number; t: number; /** Pouches of whoever carried it: taken once by walking past. */ loot?: { frag: number; dress: number; mag: number } }
 /** Something small that moves and can be shot: a drifting mine, a drone. The mission moves it. */
-export interface Float { x: number; y: number; z: number; r: number; hp: number; /** Called when nothing is left of it. */ gone: (own: boolean) => void }
+export interface Float { x: number; y: number; z: number; r: number; hp: number; /** A fire: it sets off shells and nothing else. */ hot?: boolean; /** Called when nothing is left of it. */ gone: (own: boolean) => void }
 export interface Smoke { x: number; y: number; z: number; r: number; t: number }
 export interface BoomOpts { by?: Soldier | Vehicle | null; team: Team; pen?: number; air?: boolean; ground?: boolean; mat?: Mt; small?: boolean; fire?: boolean; skip?: Vehicle | null; from?: string }
 export interface ManOpts { gun?: string; alt?: string; name?: string; role?: string; vital?: boolean; mask?: number; tint?: [number, number, number]; skill?: number; hp?: number; yaw?: number; y?: number; model?: string; nades?: number; relax?: boolean; noFire?: boolean }
@@ -39,7 +39,7 @@ const KIT: Record<Team, { model: string; gun: string; mg: string; dmr: string; a
 export class Sim {
   time = 0; rng = new Rng(11); nav: Nav; ai: Ai; shots = new Shots(this); soldiers: Soldier[] = []; vehicles: Vehicle[] = []; squads: Squad[] = []; flyers: Flyer[] = []; smokes: Smoke[] = []; uses: Use[] = []; drops: Drop[] = []; player: Player | null = null; support: Support; mates: Squad | null = null;
   private surrN = 0; private civT = 0; private civN = 0;
-  floats: Float[] = []; hurtFloat(f: Float, d: number, own: boolean) { if (f.hp <= 0) return; f.hp -= d; if (own) this.emit({ t: 'mark', k: f.hp <= 0 ? 'vkill' : 'vhit' }); if (f.hp <= 0) { this.floats = this.floats.filter(q => q !== f); f.gone(own); } }
+  floats: Float[] = []; hurtFloat(f: Float, d: number, own: boolean) { if (f.hp <= 0 || f.hot) return; f.hp -= d; if (own) this.emit({ t: 'mark', k: f.hp <= 0 ? 'vkill' : 'vhit' }); if (f.hp <= 0) { this.floats = this.floats.filter(q => q !== f); f.gone(own); } }
   /** Vehicles that follow the player's orders. */ wing: Vehicle[] = []; wingSay?: (k: string) => void; diff = DIFFS[1]; vision = 1; /** Night: how far people see somebody in full darkness, 1 is as in daylight. */ dark = 1; tokens = 3; scale = 1; assist = 0; events: Ev[] = []; frozen = false; ff = 0; stats = { shots: 0, hits: 0, heads: 0, kills: 0, vkills: 0, deaths: 0, revives: 0, dmg: 0, time: 0, civ: 0 }; spots = new Map<Target, number>(); private ids = 1; private timers: { t: number; f: () => void }[] = []; private listeners: ((e: Ev) => void)[] = [];
   constructor(public world: World) { noTruce(); if (world.def.night) this.dark = .36; this.nav = new Nav(world); this.ai = new Ai(this); this.support = new Support(this); }
   emit(e: Ev) { this.events.push(e); for (const l of this.listeners) l(e); }
