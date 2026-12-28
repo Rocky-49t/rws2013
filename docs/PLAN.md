@@ -2,9 +2,9 @@
 
 A campaign FPS in TypeScript and Three.js, hosted on GitHub Pages. Two full campaigns, May to December 2013, one from each side of the same war.
 
-**Where it stands:** Rounds 1 and 2 are built. The Coalition campaign is complete, with its interlude, its epilogue and five side operations. Round 3 is next: the rest of the Ririqian campaign. What Round 2 settled for it is in [section 18](#18-what-round-2-fixed-for-round-3).
+**Where it stands:** Rounds 1 and 2 are built. The Coalition campaign is complete, with its interlude, its epilogue and five side operations. Round 3 has begun: chapters 1 and 2 of the Ririqian campaign are built (R1–R5, RI1 and RI2), and they wait for a playtest before chapters 3 to 5 follow. What the rest has to agree with is in [section 18](#18-what-round-2-fixed-for-round-3) and [section 19](#19-what-ririqian-chapters-1-and-2-fixed-for-the-rest).
 
-**Contents:** [1 Decisions](#1-decisions-this-plan-follows) · [2 Vision](#2-vision) · [3 Canon](#3-canon) · [4 Cast](#4-cast) · [5 Coalition campaign](#5-coalition-campaign-somebody-elses-desert) · [6 Ririqian campaign](#6-ririqian-campaign-glorious) · [7 Maps](#7-maps) · [8 Gameplay](#8-gameplay) · [9 Arsenal](#9-arsenal) · [10 Graphics](#10-graphics) · [11 Audio](#11-audio) · [12 Interface](#12-interface-and-controls) · [13 Technology](#13-technology) · [14 Rounds](#14-implementation-rounds) · [15 Testing](#15-testing) · [16 Risks](#16-risks) · [17 Settled](#17-settled-since-the-first-version) · [18 For Round 3](#18-what-round-2-fixed-for-round-3)
+**Contents:** [1 Decisions](#1-decisions-this-plan-follows) · [2 Vision](#2-vision) · [3 Canon](#3-canon) · [4 Cast](#4-cast) · [5 Coalition campaign](#5-coalition-campaign-somebody-elses-desert) · [6 Ririqian campaign](#6-ririqian-campaign-glorious) · [7 Maps](#7-maps) · [8 Gameplay](#8-gameplay) · [9 Arsenal](#9-arsenal) · [10 Graphics](#10-graphics) · [11 Audio](#11-audio) · [12 Interface](#12-interface-and-controls) · [13 Technology](#13-technology) · [14 Rounds](#14-implementation-rounds) · [15 Testing](#15-testing) · [16 Risks](#16-risks) · [17 Settled](#17-settled-since-the-first-version) · [18 For Round 3](#18-what-round-2-fixed-for-round-3) · [19 For chapters 3 to 5](#19-what-ririqian-chapters-1-and-2-fixed-for-the-rest)
 
 ---
 
@@ -559,7 +559,8 @@ You download one quality level, not all of them. The first playable mission shou
 
 ### Round 3: the Ririqian campaign and final polish
 
-- R2–R12, four interludes, five side operations, the complete Ministry HUD.
+- **First half (built):** R2–R5, the interludes Form 1 and Form 67,000, forms that the player fills in, the May and July versions of the Ministry HUD, inflatable tanks, and lamps in dark rooms.
+- **Second half, after the playtest:** R6–R12, the other two interludes, five side operations, the rest of the Ministry HUD.
 - Skirmish mode and collectibles.
 - Final balance, performance, audio mix, accessibility and bug fixing across the whole game.
 
@@ -622,6 +623,31 @@ The Coalition missions show or mention these things, so the Ririqian campaign ha
 **Numbers that officials will get wrong.** One real division had eleven tanks and fifty-six balloons, which makes sixty-seven. 811 people walked out of Camp Hurst before the strike. 9,011 people crossed the bridge in Riyadh. Forty tons of gold left Riyadh in July, and nine came back.
 
 **Statues.** The Mint cast six Ruckys. Five are hollow brass with gold paint, and one of those is the water tank of a village. The only real one is lying on a sofa. *Statue Duty* moves an older one, nine meters tall.
+
+## 19. What Ririqian chapters 1 and 2 fixed for the rest
+
+**Dates (2013).** R2 the night of May 17, RI1 May 18, R3 June 30, R4 July 1, R5 July 8, RI2 July 16.
+
+**R2, Ten Thousand Tanks.** Zarqa's list has forty-one tanks, and ten of them move. Colonel Qash, the quartermaster, sold a hundred and twelve, with the manual. The player puts him in Number Seven at the front, arrests him, or lets him buy two back by telephone. Whatever happens, he is promoted in the morning. Rima keeps the ledger.
+
+**RI1, Form 1.** Supervisor Qalam rules the department. Miss Dirra writes the posters. The report becomes victory number 201, with a number of destroyed tanks that the player chooses and the Ministry then raises. The true report ends up stapled behind it, in a drawer, or in the stove.
+
+**R3, Advancing Backwards.** Post Eleven at the pipeline doesn't answer: Corporal Ramiq Qadri and Privates Tarrin Qoss, Yurriq Qol and Qel Rasham. An American sergeant, Delgado, may be given tea and left alive. Afterwards Burraq says the word: "It was a retreat."
+
+**R4, Inventory.** Victory Base claims sixty-seven thousand silos and thirty thousand people. It has six missiles, all flown, and sixteen people: Nirra Qalaq (inventory), Colonel Burran, the painter who painted the numbers on the lids, Chief Engineer Qoll, the cook and the crews. Ruqan's two guards are Zirro and Sarruq. He tells Rucky the truth, or a number. The lids get bombed in order, and the inventory closes with one word: "Used." The painter shows up again in C9.
+
+**R5, Pearl of the Desert.**
+
+- Zarqa has four real tanks and twelve inflatable ones. Qash is a general by now, and he loses his hat on the bridge.
+- Captain Raqim goes out for cigarettes and doesn't come back. The Second Company was called away by "somebody with a budget".
+- Rurri sold the missile battery on Thursday, so the helicopters leave in peace unless the player shoots.
+- 9,011 people cross the bridge. Zarqa lets them, and Rima keeps two books: one for headquarters, and one that is right.
+- Qiq is wounded and stays in Dr. Hala's hospital. Zarqa gives the generator her diesel.
+- Qirro becomes a captain that evening, on the telephone, by an officer who doesn't know his name.
+
+**RI2, Form 67,000.** July 16. Nine chairs in the department are empty, with cards that say VOLUNTEERED. The sum in the big book is 67,000 minus 6, and it has to be 67,000. Rucky calls the wrong extension about soup. Zarqa's letter names the four from Post Eleven, and Qel Rasham was Miss Dirra's nephew. Raqi files nothing, a number, or a copy in his own handwriting, which begins a second book. Everybody in the hall cheers except Miss Dirra.
+
+**Still open threads that chapters 3 to 5 should pay off.** Raqim's cigarettes, the second book, Rima's ledger, the general without a hat, Qiq's leg, Mishari's wristwatch, and whoever has a budget.
 
 ## Credits and licenses
 

@@ -2,7 +2,7 @@
 
 A campaign shooter that runs in the browser. May 2013: Ririqia invades three countries before breakfast, and announces that it has already won. You play both sides of what happens next.
 
-**Status: Round 2 of 3.** The whole Coalition campaign is finished: twelve missions, the Detroit interlude, the epilogue and five side operations. The Ririqian campaign has its first mission, and the rest comes with Round 3. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status: Round 3 of 3 has begun.** The whole Coalition campaign is finished: twelve missions, the Detroit interlude, the epilogue and five side operations. The first two of the five Ririqian chapters are finished as well: five missions and two interludes. The rest comes next. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 **The Coalition: *Somebody Else's Desert***
 
@@ -30,6 +30,12 @@ Side operations: Coo Tar Air, Hog Season, Dead Letters, Return to Sender and The
 | Mission | You are | What it is |
 |---|---|---|
 | The Parade | Private Qirro | A victory parade that is told to keep going south |
+| Ten Thousand Tanks | Major Zarqa | Ten of them move. A night drive through burning oil wells, and a man with a suitcase |
+| Form 1: Victory | Raqi, a clerk | A battle report, with the bad words taken out |
+| Advancing Backwards | Sergeant Qirro | A retreat that may not be called one, with a truck, six mines and a blue kettle |
+| Inventory | Captain Ruqan | One medal for every missile crew, and a bombing that goes by the numbers |
+| Pearl of the Desert | Major Zarqa and Lieutenant Qirro | The storming of Riyadh, with four real tanks and twelve inflatable ones |
+| Form 67,000 | Raqi | A letter for which there is no form |
 
 ## Playing
 
