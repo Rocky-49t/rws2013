@@ -123,7 +123,7 @@ VIN = lambda c, r=.26: Mat('polymer', c, 0, r, .06)
 def puff(m, c, sz, mat, n=3.4, rib=0, ribn=7, axis=2, d=2, N=None):
     """Something full of air: a box that would rather be a ball, with seams across it."""
     if m.lod > d: return
-    nu, nv = N or [(36, 20), (22, 12), (12, 7)][m.lod]; e = 2 / n; a, b, h = [k / 2 for k in sz]; f = lambda t: math.copysign(abs(t) ** e, t); V = []; F = []
+    nu, nv = ((max(8, N[0] * 3 // 5), max(5, N[1] * 3 // 4)) if m.lod else N) if N else [(36, 20), (18, 10), (12, 7)][m.lod]; e = 2 / n; a, b, h = [k / 2 for k in sz]; f = lambda t: math.copysign(abs(t) ** e, t); V = []; F = []
     for j in range(nv + 1):
         p = -math.pi / 2 + math.pi * j / nv
         for i in range(nu):

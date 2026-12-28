@@ -38,6 +38,7 @@ def hospital(m):
     R = Mat('flat', '#d02a22', 0, .4, 0, emis=1); m.cyl((0, 13.0, -Z - .24), 1.15, .05, R, 'z', 30, d=1); m.cyl((.42, 13.0, -Z - .255), .92, .05, WHT, 'z', 30, d=1); m.sock('sign', (0, 3.36, -Z - 4.84), (0, 0, -1)); [m.box((x, 4 * H + 1.2, 3), (3, 1.9, 2.4), STL, b=.05, seg=1, d=1) for x in (-9, 9)]; m.cyl((0, 4 * H + 1.4, 3), 1.4, 2.6, STL, 'y', 20, d=1)
 def ambulance(m):
     car(m, PNT('#efece4', a=(.1, .5, .5)), 'van'); R = Mat('paint', '#c2281f', 0, .4, .1); [m.box((s * .965, 1.12, .35), (.03, .16, 3.4), R, b=0, d=1) for s in (-1, 1)]; [m.box((s * .3, 2.12, -.55), (.42, .13, .24), Mat('flat', c, 0, .3, 0, emis=1), b=.02, d=1) for s, c in ((-1, '#e03020'), (1, '#e03020'))]; [m.cyl((s * .97, 1.55, 1.0), .22, .03, R, 'x', 18, d=1) for s in (-1, 1)]
+PANE = Mat('flat', '#0c1012', 0, .35, 0)
 def flat4(m):
     """Three floors with two flats each around an open stairwell, and a roof worth holding."""
     H = 3.2; N = 3; X, Z = 8, 6; t = .3; rng = np.random.default_rng(4); top = H * N
@@ -46,7 +47,13 @@ def flat4(m):
         if f: F[1] = (-4.2, y + .1, -2.4, y + 2.3); F[3] = (2.4, y + .1, 4.2, y + 2.3)
         B = [(-6.6, y + 1, -5.2, y + 2.3), (-3.8, y + 1, -2.6, y + 2.3), (2.6, y + 1, 3.8, y + 2.3), (5.2, y + 1, 6.6, y + 2.3)]; 
         if f == 0: B[1] = (-3.9, 0, -2.6, 2.25)
-        S = [(-4.0, y + 1, -2.7, y + 2.3), (2.4, y + 1, 3.7, y + 2.3)]; shell(m, -X, -Z, X, Z, y, y + H, t, PLA, INT, F, B, S, S)
+        S = [(-4.0, y + 1, -2.7, y + 2.3), (2.4, y + 1, 3.7, y + 2.3)]
+        if m.lod == 2: # nobody can tell an open window from a dark one at this distance
+            for z, s_, hs in ((-Z, -1, F), (Z, 1, B)): [m.add([(u, v, z + s_ * .17) for u, v in ((h[0], h[1]), (h[2], h[1]), (h[2], h[3]), (h[0], h[3]))], [(0, 1, 2, 3) if s_ > 0 else (3, 2, 1, 0)], PANE) for h in hs]
+            for x, s_ in ((-X, -1), (X, 1)): [m.add([(x + s_ * .17, v, u) for u, v in ((h[0], h[1]), (h[2], h[1]), (h[2], h[3]), (h[0], h[3]))], [(3, 2, 1, 0) if s_ > 0 else (0, 1, 2, 3)], PANE) for h in S]
+            for x in ((-3.3, 3.3) if f else ()): m.box((x, y + .01, -6.65), (3.2, .18, 1.0), CON, b=0); m.box((x, y + 1.02, -7.1), (3.2, .06, .06), STL, b=0)
+            continue
+        shell(m, -X, -Z, X, Z, y, y + H, t, PLA, INT, F, B, S, S)
         for h in F: frame(m, 'x', h, -Z, sill=-.16 if h[1] - y > .5 else None)
         for h in B: frame(m, 'x', h, Z, sill=.16 if h[1] - y > .5 else None)
         for h in S: frame(m, 'z', h, -X); frame(m, 'z', h, X)
@@ -63,6 +70,7 @@ def flat4(m):
                 m.slab(x - 1.6, y - .08, -7.15, x + 1.6, y + .1, -6.15, CON); m.box((x, y + 1.02, -7.1), (3.2, .06, .06), STL, b=0, d=1); m.col((x, y + .55, -7.1), (3.2, 1.0, .08)); [m.box((x + q, y + .55, -7.1), (.03, .95, .03), STL, b=0, d=0) for q in np.linspace(-1.55, 1.55, 14)]
                 for q in (-1.57, 1.57): m.box((x + q, y + .55, -6.62), (.04, .95, .95), STL, b=0, d=1)
             ac(m, (7.4, y + .5, -6.32)); ac(m, (-7.35, y + .4, -6.32))
+    if m.lod == 2: E, G = X + .15, Z + .15; [m.slab(*q, PLA, cell=1.1, faces=(n,)) for n, q in (('-z', (-E, 0, -G, E, top, -G + .3)), ('+z', (-E, 0, G - .3, E, top, G)), ('-x', (-E, 0, -G, -E + .3, top, G)), ('+x', (E - .3, 0, -G, E, top, G)))]
     # roof
     m.slab(-8.2, top, -6.2, 8.2, top + .25, 6.2, {'-y': INT, '*': CNW}, [(6.8, 7.65, 9.6, 11.9)]); parapet(m, -8.2, -6.2, 8.2, 6.2, top + .25, .95, .2, PLA)
     shell(m, -1.75, 1.2, 1.75, 5.9, top + .25, top + 2.9, .2, PLA, INT, [(-.35, top + .25, 1.35, top + 2.35)]); m.slab(-2.0, top + 2.9, 1.0, 2.0, top + 3.1, 6.1, CNW); 
