@@ -3,14 +3,14 @@ import type { Look } from '../engine/gfx';
 import { clamp, wrap, yawOf } from '../core/math';
 import type { Anim } from '../sim/soldier';
 export class Act {
-  x = 0; y = 0; z = 0; yaw = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; mask = 1; anim: Anim = 'none'; show = true; look: (() => [number, number, number]) | null = null; speed = 0; relax = 1; aim = 0; eye = 1.64; gone = false; private path: [number, number][] = []; private then: (() => void) | null = null; /** Rides on something that moves. */ on: { x: number; y: number; z: number; yaw: number } | null = null; ox = 0; oy = 0; oz = 0; oyaw = 0; turnTo: number | null = null;
+  x = 0; y = 0; z = 0; yaw = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; mask = 1; anim: Anim = 'none'; show = true; look: (() => [number, number, number]) | null = null; speed = 0; relax = 1; aim = 0; eye = 1.64; gone = false; private path: [number, number][] = []; private then: (() => void) | null = null; /** Rides on something that moves. */ on: { x: number; y: number; z: number; yaw: number } | null = null; ox = 0; oy = 0; oz = 0; oyaw = 0; turnTo: number | null = null; /** Height of the floor, for people who walk indoors. */ floor: number | null = null;
   constructor(public model: string, public gun = '') { }
   at(x: number, y: number, z: number, yaw = this.yaw) { this.x = x; this.y = y; this.z = z; this.yaw = yaw; return this; }
   walk(pts: [number, number][], speed: number, then?: () => void) { this.path = [...pts]; this.speed = speed; this.then = then ?? null; return this; }
   ride(o: { x: number; y: number; z: number; yaw: number }, x: number, y: number, z: number, yaw = 0) { this.on = o; this.ox = x; this.oy = y; this.oz = z; this.oyaw = yaw; return this; }
   step(dt: number, h: (x: number, z: number) => number) {
     if (this.on) { const o = this.on, c = Math.cos(o.yaw), s = Math.sin(o.yaw); this.x = o.x + this.ox * c + this.oz * s; this.z = o.z - this.ox * s + this.oz * c; this.y = o.y + this.oy; this.yaw = o.yaw + this.oyaw; return; } if (this.turnTo !== null) { const e = wrap(this.turnTo - this.yaw); this.yaw = wrap(this.yaw + clamp(e, -dt * 3, dt * 3)); if (Math.abs(e) < .02) this.turnTo = null; }
-    const p = this.path[0]; if (!p) return; const dx = p[0] - this.x, dz = p[1] - this.z, d = Math.hypot(dx, dz), m = this.speed * dt; if (d <= m + .05) { this.path.shift(); if (!this.path.length) { this.speed = 0; const t = this.then; this.then = null; t?.(); } return; } this.x += dx / d * m; this.z += dz / d * m; this.y = h(this.x, this.z); this.yaw = wrap(this.yaw + clamp(wrap(yawOf(dx, dz) - this.yaw), -dt * 5, dt * 5));
+    const p = this.path[0]; if (!p) return; const dx = p[0] - this.x, dz = p[1] - this.z, d = Math.hypot(dx, dz), m = this.speed * dt; if (d <= m + .05) { this.path.shift(); if (!this.path.length) { this.speed = 0; const t = this.then; this.then = null; t?.(); } return; } this.x += dx / d * m; this.z += dz / d * m; this.y = this.floor ?? h(this.x, this.z); this.yaw = wrap(this.yaw + clamp(wrap(yawOf(dx, dz) - this.yaw), -dt * 5, dt * 5));
   }
 }
 export interface CrowdSpot { x: number; y: number; z: number; yaw: number; pose: number; tint?: [number, number, number]; mask?: number; s?: number }

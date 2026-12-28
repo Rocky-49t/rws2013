@@ -2,14 +2,14 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from buildings import *
 from palace import GRY, GRF, CNW, CON, STL, DRK, CAB, CBR, GOL, OLV, BAK, WHT, RED, FAB, PNT, TIL, wheelh
-BLK = Mat('flat', '#141516', 0, .6, 0); OAK = Mat('planks', '#7a5230', 0, .7, .1); PLY = Mat('planks', '#b08a58', 0, .85, .05); YEL = PNT('#c9a227', a=(0, .9, .6)); LID = PNT('#5f6b52', a=(.05, .85, .55)); LIDF = PNT('#68735b', a=(0, .9, .35)); SOOT = Mat('concrete', '#3a3632', 0, 1, .5); ASH = Mat('concrete', '#1d1b1a', 0, 1, .2); BED = Mat('concrete', '#a39a8a', 0, 1, .3); CRM = PNT('#e7dcc0', a=(0, .8, .1))
+BLK = Mat('flat', '#141516', 0, .6, 0); OAK = Mat('planks', '#7a5230', 0, .7, .1); PLY = Mat('planks', '#b08a58', 0, .85, .05); YEL = PNT('#c9a227', a=(0, .9, .6)); LID = PNT('#5f6b52', a=(.05, .85, .55)); LIDF = PNT('#68735b', a=(0, .9, .35)); SOOT = Mat('concrete', '#2a2623', 0, 1, .6); ASH = Mat('concrete', '#121110', 0, 1, .25); BED = Mat('concrete', '#a39a8a', 0, 1, .3); CRM = PNT('#e7dcc0', a=(0, .8, .1))
 H = 3.3
 # ---- up there
 def silolid(m):
     """One of sixty-seven thousand. The concrete is an inch thick and the steel is plywood."""
     if m.lod == 2: m.cyl((0, .17, 0), 3.1, .34, BED, 'y', 9, b=0); m.cyl((0, .36, 0), 2.62, .06, LIDF, 'y', 9, b=0); m.col((0, .19, 0), (4.8, .38, 4.8)); return
     n = 30 if m.lod == 0 else 16
-    m.lathe([(2.66, .0), (3.34, .0), (3.16, .34), (2.70, .36), (2.66, .30)], BED, seg=n, smooth=30); m.lathe([(0, .40), (1.9, .40), (2.60, .37), (2.66, .28)], LIDF, seg=n, smooth=30)
+    m.lathe([(2.66, .0), (3.34, .0), (3.16, .34), (2.70, .36), (2.66, .30)], BED, seg=n, smooth=30); m.lathe([(2.68, .28), (2.60, .37), (1.9, .40), (0, .405)], LIDF, seg=n, smooth=30)
     if m.lod == 0:
         for i in range(16): a = i * 22.5; t = math.radians(a); m.box((math.cos(t) * 2.93, .355, math.sin(t) * 2.93), (.34, .012, .52), YEL if i % 2 == 0 else BLK, r=(0, -a, 0), b=0, d=1)
     [m.box((s * .95, .47, 2.78), (.5, .26, .62), LID, b=.02, seg=1, d=1) for s in (-1, 1)]; m.cyl((0, .55, 2.95), .07, 2.7, STL, 'x', 10, d=1); m.tube([(-.4, .40, -2.1), (-.4, .52, -2.1), (.4, .52, -2.1), (.4, .40, -2.1)], .022, STL, 6, d=0)
@@ -39,7 +39,7 @@ def headhouse(m):
     """The way down: a concrete box with doors for something much bigger than people."""
     G = Mat('concrete', '#8f8a7e', 0, 1, .35)
     if m.lod == 2: m.box((0, 2.3, 0), (11, 4.6, 9), G, b=0); return
-    wx(m, -5.5, 5.5, -4.3, 0, 4.4, .5, G, G, [(1.9, 0, 9.1, 3.7)]) if False else wx(m, -5.5, 5.5, -4.3, 0, 4.4, .5, G, G, [(-3.4, 0, 3.4, 3.6)]); wx(m, -5.5, 5.5, 4.3, 0, 4.4, .5, G, G, (), True); wz(m, -4.1, 4.1, -5.3, 0, 4.4, .5, G, G); wz(m, -4.1, 4.1, 5.3, 0, 4.4, .5, G, G, (), True); m.slab(-6, 4.3, -5, 6, 4.8, 5, {'*': G}); m.slab(-5.2, -.1, -4.6, 5.2, .03, 4.2, GRF, faces=('+y',))
+    wx(m, -5.5, 5.5, -4.3, 0, 4.4, .5, G, G, [(-3.4, 0, 3.4, 3.6)]); wx(m, -5.5, 5.5, 4.3, 0, 4.4, .5, G, G, (), True); wz(m, -4.1, 4.1, -5.3, 0, 4.4, .5, G, G); wz(m, -4.1, 4.1, 5.3, 0, 4.4, .5, G, G, (), True); m.slab(-6, 4.3, -5, 6, 4.8, 5, {'*': G}); m.slab(-5.2, -.1, -4.6, 5.2, .03, 4.2, GRF, faces=('+y',))
     [m.box((s * 3.6, 1.8, -4.35), (.3, 3.7, .7), YEL, b=.02, seg=1) for s in (-1, 1)]; m.box((0, 3.75, -4.35), (7.5, .3, .7), YEL, b=.02, seg=1); [m.box((s * 4.4, 1.7, -4.66), (1.9, 3.3, .12), OLV, b=.02, seg=1) for s in (-1, 1)]; [m.box((s * 4.4, y, -4.74), (1.7, .10, .05), OLV, b=0, d=1) for s in (-1, 1) for y in (.5, 1.7, 2.9)]
     # the platform with its rails
     m.box((0, .06, .3), (6.4, .10, 7.0), Mat('steel', '#6d6f6c', .6, .6, .5), b=.01, seg=1); [m.tube([(s * 3.1, .1, -2.8), (s * 3.1, 1.05, -2.8), (s * 3.1, 1.05, 3.6), (s * 3.1, .1, 3.6)], .03, YEL, 8, d=1) for s in (-1, 1)]; [m.cyl((s * 4.4, 2.3, 3.6), .10, 4.4, RED, 'y', 10, d=1) for s in (-1, 1)]; [m.cyl((x, 5.6, z), .22, 1.8, CNW, 'y', 12) for x, z in ((-3.6, 2.2), (3.9, 1.0))]; m.cyl((3.9, 6.6, 1.0), .34, .12, STL, 'y', 14, d=1); m.cyl((-3.6, 6.6, 2.2), .34, .12, STL, 'y', 14, d=1)
@@ -64,7 +64,7 @@ def medalstar(m):
 def medalheap(m):
     """Sixty-seven thousand of them, less sixteen."""
     rng = np.random.default_rng(3); m.ground = False
-    m.lathe([(0, .52), (.35, .47), (.9, .30), (1.5, .13), (2.1, .03), (2.4, 0)], Mat('steel', '#c99a35', .9, .5, .2), seg=18 if m.lod < 2 else 9, sc=None) if False else m.lathe([(0, .52), (.35, .47), (.9, .30), (1.5, .13), (2.1, .03), (2.4, 0)], Mat('steel', '#c99a35', .9, .5, .2), seg=18 if m.lod < 2 else 9)
+    m.lathe([(2.4, 0), (2.1, .03), (1.5, .13), (.9, .30), (.35, .47), (0, .52)], Mat('steel', '#c99a35', .9, .5, .2), seg=18 if m.lod < 2 else 9)
     for i in range((210, 60, 0)[m.lod]): a, r = rng.uniform(0, 6.28), 2.6 * math.sqrt(rng.uniform(0, 1)); y = max(.01, np.interp(r, [0, .35, .9, 1.5, 2.1, 2.6], [.52, .47, .30, .13, .03, .0])); m.cyl((math.cos(a) * r, y + .015, math.sin(a) * r), .055, .010, GOL, 'y', 6, r=(rng.uniform(-50, 50), 0, rng.uniform(-50, 50)), b=0); (i % 5 == 0) and m.box((math.cos(a) * r, y + .02, math.sin(a) * r), (.04, .005, .11), RED, r=(rng.uniform(-30, 30), rng.uniform(0, 360), 0), b=0, d=1)
 def cruise(m):
     """An answer. Nose along -Z."""
