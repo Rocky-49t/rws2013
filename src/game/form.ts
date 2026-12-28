@@ -8,4 +8,4 @@ export interface Place extends Page { k: 'place'; /** The thing in question, fro
 export interface Copy extends Page { k: 'copy'; l: string[]; i: number; c: number; /** Enough of them to be allowed to stop. */ need: number }
 export type Form = Words | Dial | Place | Copy;
 /** What the tests write. */
-export function fillIn(f: Form) { if (f.k === 'words') { for (const w of f.text) if (typeof w !== 'string' && w.got < 0) w.got = 0; } else if (f.k === 'dial') f.n = Math.min(f.max, Math.max(f.min + 1, f.min * 4)); else if (f.k === 'place') { if (f.got < 0) f.got = Math.min(1, f.l.length - 1); } else { f.i = Math.max(f.i, f.need); f.c = 0; } f.done = true; }
+export function fillIn(f: Form, pick?: number) { if (f.k === 'words') { for (const w of f.text) if (typeof w !== 'string' && w.got < 0) w.got = pick ?? 0; } else if (f.k === 'dial') f.n = Math.min(f.max, Math.max(f.min + 1, f.min * 4)); else if (f.k === 'place') { if (f.got < 0) f.got = Math.min(pick ?? 1, f.l.length - 1); } else { f.i = Math.max(f.i, f.need); f.c = 0; } f.done = true; }
