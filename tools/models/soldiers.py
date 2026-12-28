@@ -368,5 +368,40 @@ def clerk(m):
     for sd in 'LR':
         m.grp('band' + sd, ['arm' + sd]); a, e = jv('arm' + sd), jv('fore' + sd); c = a + (e - a) * .72; d = (e - a) / np.linalg.norm(e - a); m.tube([tuple(c - d * .009), tuple(c + d * .009)], .061, BK, 16, d=1)
     m.grp('pencils', ['chest']); [m.cyl((x, 1.350, -.134), .0036, .080, Mat('flat', '#e0a52c', 0, .6, 0), 'y', 6, r=(-7, 0, 0), d=1) for x in (.074, .086)]; m.bake(); finish(m)
-ALL = {'assayer': assayer, 'clerk': clerk, 'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff}
-PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'clerks': ['banks', 'mailman'], 'assay': ['assayer', 'clerk']}
+def padded(m, part=1):
+    """A tanker's leather helmet: thick ribs from front to back, and ear cups with a throat microphone."""
+    c = np.array([0, 1.672, .008]); L = Mat('fabric', '#2a211b', 0, .62, .5); K = Mat('polymer', '#17130f', 0, .8, .2); m.grp('padded', ['head'], part)
+    def f(P):
+        ax = np.abs(P[:, 0]); y = P[:, 1] - c[1]; rib = .0085 * np.abs(np.sin(P[:, 0] * 92 + math.pi / 2)) ** .7 * np.clip(y * 14, 0, 1); o = ell(P, c, (.103, .110, .121)) - rib; i = ell(P, c, (.095, .102, .113)); cut = y - (.034 - .125 * np.clip((P[:, 2] + .045) / .05, 0, 1)); flap = smax(np.minimum(cap(P * [1, 1, 1], (.092, 1.70, .010), (.086, 1.595, .000), .030), cap(P, (-.092, 1.70, .010), (-.086, 1.595, .000), .030)), -i, .003); return smin(smax(smax(o, -i, .003), -cut, .004), flap, .008)
+    V, F, N = mesh(f, (-.15, 1.54, -.17), (.15, 1.82, .18), .0064, T3(m, 1500, 420, 120)); m.add(V, F, L, smooth=180, vn=N)
+    for sx in both(m): m.cyl((.112, 1.652, .010), .030, .018, K, 'x', 16, d=1, b=.004)
+    m.box((0, 1.728, -.108), (.12, .022, .016), L, r=(-20, 0, 0), b=.007, seg=2, d=1); m.tube([(.115, 1.630, .0), (.098, 1.560, -.030), (.060, 1.505, -.075), (.010, 1.497, -.085)], .0036, K, 6, d=1); m.grp('padstrap', ['head'], part)
+    for sx in both(m): m.tube([(.088, 1.605, -.012), (.070, 1.570, -.040), (.03, 1.540, -.062), (0, 1.535, -.066)], .006, L, 5, d=0)
+def coverall(m, col, belt='#2a1d14'):
+    """Overalls with a zipper, a wide belt and pockets full of things that belong to the tank."""
+    G = Mat('steel', '#b9b2a4', .9, .7, .2); P = Mat('fabric', col, 0, 1, .2, tint=1); m.grp('zip', ['chest', 'spine', 'hips']); m.tube([(0, 1.44, -.112), (0, 1.36, -.128), (0, 1.22, -.131), (0, 1.08, -.128), (0, .99, -.129)], .0045, G, 5, d=0)
+    for sx in both(m): m.box((.085, 1.345, -.1245), (.085, .075, .010), P, r=(-8, -15, 0), b=.004, d=1); m.box((.085, 1.378, -.1265), (.09, .018, .010), P, r=(-8, -15, 0), b=.003, d=0)
+    m.grp('belt', ['hips', 'spine']); m.lathe([(.160, .925), (.167, .93), (.167, .978), (.160, .983)], Mat('fabric', belt, 0, .6, .5), seg=22, d=1); m.box((0, .953, -.139), (.06, .048, .012), Mat('steel', '#c9a44a', .9, .7, .2), b=.004, d=1)
+    with on(m, 96, .915, .008, .172, .13): m.box((0, -.01, -.03), (.060, .155, .048), Mat('fabric', belt, 0, .6, .5), b=.012, seg=2); m.box((0, .075, -.034), (.030, .045, .036), Mat('steel', '#2a2a2c', .7, .6, .3), b=.006, d=1)
+    with on(m, -100, .93, .008, .172, .13): m.box((0, 0, -.025), (.13, .11, .045), Mat('fabric', '#6b5c3a', 0, 1, .3), b=.012, seg=2, d=1)
+def zarqa(m):
+    """Major Zarqa Qirmiz. Without the scarf, the ribbons and the rank, and with spectacles, the same coverall fits Rima the gunner."""
+    S = '#a87250'; begin(m); uniform(m, Mat('fabric', '#4c4a33', 0, 1, .2, tint=1), T3(m, 3600, 1150, 300), 1.02); boots(m, Mat('fabric', '#1f1814', 0, .55, .5), T3(m, 700, 220, 70)); hands(m, Mat('fabric', '#33271d', 0, .8, .4), T3(m, 1500, 260, 60)); head(m, T3(m, 3200, 760, 150), S, girl=True, brows='#170f0b'); tied(m, '#150e0b', 5); padded(m, 1); coverall(m, '#4c4a33')
+    m.grp('gog', ['head'], 1); B = Mat('polymer', '#2d2b28', 0, 1, .2)
+    with m.at(0, 1.742, -.124, -32, 0, 0):
+        for sx in both(m): m.box((.034, 0, .006), (.066, .046, .026), B, r=(0, -20, 0), b=.010, seg=3, d=1); m.box((.034, 0, -.0065), (.056, .036, .008), Mat('flat', '#3a1d0c', .4, .12, 0), r=(0, -20, 0), b=.004, d=1)
+    scarf(m, Mat('fabric', '#8a1c1a', 0, .9, .1), 2, T3(m, 1100, 380, 100), False); m.grp('rank', ['chest'], 3); G = Mat('steel', '#e0b040', 1, .5, .1); R = Mat('fabric', '#8a1a1a', 0, .9, 0)
+    for sx in both(m): m.box((.145, 1.507, .012), (.105, .016, .060), R, r=(0, 0, -14), b=.006, d=1); star(m, (0, 0, 0), .001, G) if False else m.box((.150, 1.517, .012), (.022, .006, .022), G, r=(0, 45, -14), b=.002, d=1)
+    for i in range(6):
+        with on(m, -24 + (i % 3) * 7.0, 1.405 - (i // 3) * .020, .006): m.box((0, 0, -.003), (.022, .013, .004), Mat('fabric', ['#a11d1d', '#d9b13a', '#1f6b35', '#f0ead8', '#1d3f8a', '#a11d1d'][i], 0, 1, 0), b=0, d=1)
+    m.grp('specs', ['head'], 4); W = Mat('steel', '#5a5652', 1, .4, .05); w = .0225; z = -.1015; y = 1.6615
+    for sx in both(m): m.tube([(.0325 + math.cos(t) * w, y + math.sin(t) * w * .92, z + .006 * abs(math.cos(t))) for t in np.linspace(0, 6.283, 17)], .0018, W, 5, d=1); m.tube([(.0325 + w, y + .003, z + .006), (.075, y + .006, -.045), (.078, y + .002, .012)], .0016, W, 4, d=1)
+    m.tube([(-.0105, y + .004, z), (0, y + .008, z - .004), (.0105, y + .004, z)], .0018, W, 5, d=1); m.bake(); finish(m)
+def tanker(m):
+    """Everybody else who lives in a tank."""
+    begin(m); uniform(m, Mat('fabric', '#3f4032', 0, 1, .3, tint=1), T3(m, 3400, 1100, 300), 1.05); boots(m, Mat('fabric', '#1f1814', 0, .55, .5), T3(m, 700, 220, 70)); hands(m, Mat('skin', '#9a6a48', 0, 1, .2), T3(m, 1500, 260, 60), bare=True); head(m, T3(m, 2600, 640, 130), '#a06f4c', stash=True, hair='#6b645c', brows='#5a534c', age=1.0); padded(m, 1); coverall(m, '#3f4032'); scarf(m, Mat('burlap', '#c9bfa2', 0, 1, 0, uv=.35), 2, T3(m, 1100, 380, 100), False)
+    m.grp('rag', ['hips'], 3)
+    with on(m, 140, .90, .012, .172, .13): m.box((0, -.05, -.01), (.09, .19, .02), Mat('burlap', '#b5a88a', 0, 1, .4), b=.008, seg=2)
+    m.bake(); finish(m)
+ALL = {'assayer': assayer, 'clerk': clerk, 'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff, 'zarqa': zarqa, 'tanker': tanker}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'clerks': ['banks', 'mailman'], 'assay': ['assayer', 'clerk'], 'fleet': ['zarqa', 'tanker']}
