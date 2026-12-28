@@ -47,12 +47,17 @@ class Field {
 }
 const FIELD = new WeakMap<Mission, Field>(), field = (m: Mission) => FIELD.get(m)!;
 
+/** What the crews answer when they are told to do something. */
+const ORDERS: Record<string, [string, string][]> = {
+  follow: [['num2', 'Behind you, Major.'], ['num4', 'Following you, Major!'], ['num9', 'Nine is following. Slowly.']], move: [['num2', 'Moving, Major.'], ['num4', 'We\'re going! We\'re going!'], ['num9', 'If we must.']], attack: [['num2', 'Attacking.'], ['num4', 'Forward! Finally!'], ['num9', 'Nine attacks, under protest.']],
+  hold: [['num2', 'Stopping here.'], ['num4', 'Holding, Major!'], ['num9', 'Nine is very good at stopping.']], suppress: [['num2', 'I see it. Firing.'], ['num4', 'That one? That one\'s mine!'], ['num9', 'Nine sees it.']], smoke: [['num2', 'Making smoke.'], ['num4', 'Smoke! More of it!'], ['num9', 'Nine was already smoking.']],
+};
 function begin(m: Mission, stage: number) {
   const s = m.sim, v = m.vars as V; v.W ??= ALL.slice(0, 9).map(q => q[0]); v.blown ??= []; v.lot ??= 0; const [x, z, yaw] = AT[stage];
   if (stage === 4) { m.player(x, z, yaw, { mask: 7 }); m.p.canShoot = false; m.p.bare = true; m.goals = []; s.support.list.length = 0; FIELD.set(m, new Field(m, () => { })); m.scene.air = { kind: 'oil', k: .8 }; return; }
   m.player(x, z, yaw, { mask: 7 }); m.p.kits = 3; const T = s.vehicle('rucky1', x, z, yaw, { team: 'rir', name: 'NUMBER ONE', tag: 'one' }); m.p.enter(T); T.tough = 1.4;
   s.wing = v.W.map((k, i) => { const a = (i % 2 ? 1 : -1) * (18 + 17 * (i >> 1)), b = 12 + 10 * (i >> 1); return wing(m, k, x - Math.cos(yaw) * a, z - b * Math.cos(yaw) * -1 - 2 * b, yaw); }); s.command('follow', x, 0, z); s.events.length = 0;
-  const say = (k: string, l: string[]) => { const a = s.wing.filter(q => q.alive); if (!a.length || m.line) return; const w = m.crew['num' + a[0].tag.slice(1)] ? 'num2' : ['num2', 'num4', 'num9'][(Math.random() * 3) | 0]; void k; m.chat([w, l[(Math.random() * l.length) | 0]]); }; const L: Record<string, string[]> = { follow: ['Behind you, Major.', 'Following.'], move: ['Moving.', 'We\'re going, Major.'], attack: ['Attacking.', 'Forward!'], hold: ['Stopping here.', 'Holding.'], suppress: ['I see it.', 'Firing.'], smoke: ['Smoke.', 'Making smoke. More of it.'] }; s.wingSay = k => { if (L[k]) say(k, L[k]); };
+  s.wingSay = k => { if (m.line) return; const l = (ORDERS[k] ?? []).filter(q => s.wing.some(w => w.alive && 'num' + w.tag.slice(1) === q[0])); if (l.length) m.chat(l[(Math.random() * l.length) | 0]); };
   m.on('vdie', q => { const w = q as Vehicle; if (!w.tag.startsWith('n') || !v.W!.includes(w.tag.slice(1))) return; v.W = v.W!.filter(k => k !== w.tag.slice(1)); const n = v.W.length; s.wing = s.wing.filter(k => k !== w); m.chat(['rima', n > 1 ? ({ 8: 'Eight behind us.', 7: 'Seven.', 6: 'Six behind us, Major.', 5: 'Five.', 4: 'Four.', 3: 'Three.', 2: 'Two behind us.' }[n] ?? 'There are fewer of us, Major.') : n ? 'One. One other one.' : 'There\'s nobody behind us.']); });
   let k = 0; FIELD.set(m, new Field(m, i => { if (i === 0) return; k++; const f = KF.fires[i]; lib(m, 'fire', f[0], f[1], 12); if (field(m).keep && i >= 10 && i < 15) m.chat(['rima', 'Major, we were hiding behind that one.']); else m.chat(...([[['qandil', 'And that one\'s out. Shall I make a wish?']], [['mvic', 'We can see a hole in the light. Did you do that? We\'ll say it was planned.']], [['rima', 'Three wells out. It\'s getting hard to read down here.']]] as [string, string][][])[Math.min(2, k - 1)]); })); m.go(spare(m));
 }

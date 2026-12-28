@@ -7,7 +7,7 @@ import type { Soldier } from '../sim/soldier';
 import type { Squad } from '../sim/squad';
 import type { Vehicle } from '../sim/vehicle';
 import { Mt, type Mover } from '../world/solids';
-import { hidden, nearest, seen } from './kit';
+import { hidden, nearest, seen, whoosh } from './kit';
 
 type V = { kills?: number; wasted?: number; rifle?: number; two?: boolean; passes?: number };
 /** One tank, contents: air. */
@@ -45,11 +45,7 @@ function toy(m: Mission, x: number, z: number, yaw: number, cue: string): Toy {
   } }); return Object.assign(T, { q, mov, alive: true, cue, x, y, z, yaw, hits: 0 });
 }
 /** What air does when it gets the chance. */
-function pop(m: Mission, t: Toy) {
-  if (!t.alive) return; t.alive = false; t.mov.off = true; const s = m.sim, q = t.q, c = m.p.cam, dx = q.x - c.x, dy = q.y - c.y, dz = q.z - c.z, d = Math.hypot(dx, dy, dz), k = Math.min(1, 34 / d); m.ui.sound('hiss', c.x + dx * k, c.y + dy * k, c.z + dz * k, 1); m.ui.sound('smokepop', c.x + dx * k, c.y + dy * k, c.z + dz * k, .8);
-  let u = 0, vy = 13, h = q.yaw, w = 0, sp = 17; const turn = () => { w = (s.rng.next() < .5 ? -1 : 1) * s.rng.range(2.4, 7); }; turn(); let nt = .5; const s0 = q.s;
-  q.run = dt => { u += dt; nt -= dt; if (nt <= 0) { nt = s.rng.range(.25, .7); turn(); vy += s.rng.range(-4, 9) * Math.max(0, 1 - u / 2.6); } h += w * dt; vy -= dt * (u < 2.4 ? 5 : 11); sp = u < 2.6 ? 17 : sp * (1 - dt * 1.4); q.x -= Math.sin(h) * sp * dt; q.z -= Math.cos(h) * sp * dt; q.y += vy * dt; q.yaw = h; q.pitch = Math.sin(u * 9) * .8; q.roll += w * dt * 1.5; q.s = s0 * (1 - .45 * Math.min(1, u / 3)); const g = s.height(q.x, q.z); if (q.y < g + .1 && u > .3) { q.gone = true; m.scene.thing('inflatflat', q.x, g + .03, q.z, h, { s: .8, roll: s.rng.range(-.05, .05) }); } };
-}
+function pop(m: Mission, t: Toy) { if (!t.alive) return; t.alive = false; t.mov.off = true; whoosh(m, t.q); }
 /** A rifle bullet is also a question. */
 function asked(m: Mission) {
   const v = m.vars as V, n = v.rifle = (v.rifle ?? 0) + 1; if (n === 1) m.chat(['pikex', 'Did you just ask that tank a question?'], ['mossx', 'It answered.']); else if (n === 3) m.chat(['hog', 'Edge, are you two shooting at tanks with a rifle?'], ['pikex', 'And winning.']);

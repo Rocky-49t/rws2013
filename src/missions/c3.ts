@@ -10,11 +10,19 @@ type V = { route?: Pass; scout?: string; sams?: boolean[]; relay?: string; lost?
 const RED = [['red2', 'BETTER IDEA'], ['red3', 'BUS FARE'], ['red4', 'BLUNT OBJECT']] as const, PASS: Record<Pass, { name: string; mouth: P3; top: P3 }> = { cut: { name: 'The Cut', mouth: [-260, 0, -1520], top: [700, 0, -1640] }, stairs: { name: 'The Stairs', mouth: [1240, 0, 900], top: [1170, 0, -560] }, gully: { name: 'The Gully', mouth: [2150, 0, 1330], top: [2130, 0, -160] } };
 const start = (m: Mission, stage: number): [number, number, number] => { if (stage === 0) return [-360, 1800, yawOf(480, -790)]; if (stage === 1) return [70, 1120, 0]; if (stage === 2) { const t = PASS[(m.vars as V).route ?? 'stairs'].top; return [t[0], t[2], yawOf(TQ.hq.x - t[0], TQ.hq.z - t[2])]; } return [1330, -1040, Math.PI]; };
 
+/** What the crews of Red answer when they are told to do something, and what they say when there is one less of them. */
+const ORDERS: Record<string, [string, string][]> = {
+  follow: [['red2', 'On your six, Bad Decision.'], ['red3', 'Forming up.'], ['red4', 'Right behind you.']], move: [['red2', 'Moving.'], ['red3', 'On the way.'], ['red4', 'Rolling.']], attack: [['red2', 'Attacking.'], ['red3', 'Going in.'], ['red4', 'With pleasure.']],
+  hold: [['red2', 'Holding here.'], ['red3', 'We can see everything from here.'], ['red4', 'Parking it.']], suppress: [['red2', 'Eyes on. Firing.'], ['red3', 'I see him.'], ['red4', 'Got it. Shooting.']], smoke: [['red2', 'Popping smoke.'], ['red3', 'Smoke out.'], ['red4', 'Smoke\'s going.']],
+  lost: [['red2', 'We just lost one of ours! They\'re burning!'], ['red3', 'One of us is hit! They\'re on fire!'], ['red4', 'They got one of ours!']],
+};
+/** One of the crews that are still there. */
+const crewSays = (m: Mission, k: string) => { const l = (ORDERS[k] ?? []).filter(q => m.sim.wing.some(w => w.alive && w.tag === q[0])); if (l.length) m.chat(l[(Math.random() * l.length) | 0]); return l.length > 0; };
 function begin(m: Mission, stage: number) {
   const s = m.sim, v = m.vars as V; v.lost ??= []; v.sams ??= [false, false, false]; const [x, z, yaw] = start(m, stage); m.player(x, z, yaw); m.p.kits = 3; const T = s.vehicle('m1a2', x, z, yaw, { team: 'us', name: 'BAD DECISION', tag: 'red1', hp: 1000 }); m.p.enter(T);
   s.wing = RED.filter(([r]) => !v.lost!.includes(r)).map(([r, name], i) => { const a = (i % 2 ? 1 : -1) * (16 + 14 * (i >> 1)), b = 10 + 8 * (i >> 1), c = Math.cos(yaw), q = Math.sin(yaw); return s.vehicle('m1a2', x + c * a + q * b, z - q * a + c * b, yaw, { team: 'us', name, tag: r, hp: 950, skill: .8 }); }); s.command('follow', x, 0, z); s.events.length = 0;
-  s.wingSay = k => { const l = s.wing.filter(q => q.alive); if (!l.length || m.line) return; const w = l[(Math.random() * l.length) | 0].tag; const L: Record<string, string[]> = { follow: ['On your six, Bad Decision.', 'Forming up.'], move: ['Moving.', 'On the way.'], attack: ['Attacking.', 'Going in.'], hold: ['Holding here.', 'We can see everything from here.'], suppress: ['Eyes on. Firing.', 'I see him.'], smoke: ['Popping smoke.', 'Smoke out.'] }; const q = L[k]; if (q) m.chat([w, q[(Math.random() * q.length) | 0]]); };
-  m.on('vdie', q => { const t = (q as Vehicle).tag; if (/^red[234]$/.test(t) && !v.lost!.includes(t)) { v.lost!.push(t); const n = s.wing.filter(w => w.alive).length; m.chat([n ? s.wing.find(w => w.alive)!.tag : 'pruitt', n ? `${(q as Vehicle).name} is hit! ${(q as Vehicle).name} is burning!` : 'That was the last one. It\'s just us, Sergeant.']); } }); m.go(spare(m));
+  s.wingSay = k => { if (!m.line) crewSays(m, k); };
+  m.on('vdie', q => { const t = (q as Vehicle).tag; if (/^red[234]$/.test(t) && !v.lost!.includes(t)) { v.lost!.push(t); m.ui.note(`${(q as Vehicle).name} is gone`, 'bad'); if (!crewSays(m, 'lost')) m.chat(['pruitt', 'That was the last one. It\'s just us, Sergeant.']); } }); m.go(spare(m));
   v.sams.forEach((d, i) => { if (d) smash(m, `sam${i}`); }); if (v.relay === 'saved') smash(m, 'relay'); const S = m.scene; for (const [a, b, k] of [[1700, -2300, 5], [-2300, -900, 4], [2500, 600, 5]] as const) S.spray('column', a, s.height(a, b), b, { s: k });
 }
 const smash = (m: Mission, tag: string) => { for (const o of m.sim.world.standing(tag)) m.sim.world.hurt(o, 99999); m.sim.events.length = 0; };

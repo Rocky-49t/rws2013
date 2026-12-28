@@ -62,6 +62,7 @@ export class Bot {
     // sitting in a parked car helps nobody
     this.sat = veh && veh.enter && !veh.mounts.length && veh.speed < .4 && g?.hint !== 'wait' ? this.sat + dt : 0; if (this.sat > 9 && at && gd < 60) { c.use = c.useHold = true; this.out = m.time + 20; if (this.sat > 11) this.sat = 0; return; }
     // something slippery for whoever is behind
+    if (veh && p.use && /^Unpack/.test(p.use.label) && veh.speed < 6) c.use = Math.floor(m.time * 3) % 24 === 0;
     if (veh && p.use && /^Pour/.test(p.use.label) && sim.vehicles.some(q => q.alive && q.crewed && hostile(q.team, s.team) && dist2(q.x, q.z, veh.x, veh.z) < 32)) c.use = Math.floor(m.time * 3) % 6 === 0;
     // get out near the end of a drive
     if (veh && g?.id === 'out') { c.use = true; return; }
