@@ -79,7 +79,7 @@ export class Solids {
     const g = this.ground ? this.ground.height(x, z) : -1e9; let best = g <= top ? g : -1e9; if (this.ray(x, top, z, 0, -1, 0, depth, F.move, this.tmp, skip, false) && this.tmp.y > best) best = this.tmp.y; return best;
   }
   /** Pushes a vertical capsule (feet at y) out of everything it overlaps. Returns true if anything was touched. */
-  push(p: { x: number; y: number; z: number }, r: number, y0: number, y1: number, skip: unknown = null): boolean {
+  push(p: { x: number; y: number; z: number }, r: number, y0: number, y1: number, skip: unknown = null, skip2: unknown = null): boolean {
     let any = false;
     for (let it = 0; it < 4; it++) {
       let moved = false;
@@ -95,11 +95,11 @@ export class Solids {
         const k = Math.min(pen / hl, r + .3); p.x += wx / hl * k; p.z += wz / hl * k; void wy; moved = any = true;
       };
       this.near(p.x, p.z, r + .1, i => { if (this.fl[i] & F.move) { const c = i * 3; solve(this.c[c], this.c[c + 1], this.c[c + 2], this.a, i * 9, this.h[c], this.h[c + 1], this.h[c + 2]); } });
-      for (const m of this.movers) { if (m.off || m.soft || m.owner === skip || Math.abs(m.x - p.x) > m.r + r || Math.abs(m.z - p.z) > m.r + r) continue; const R = m.m; for (const b of m.boxes) solve(m.x + R[0] * b[0] + R[3] * b[1] + R[6] * b[2], m.y + R[1] * b[0] + R[4] * b[1] + R[7] * b[2], m.z + R[2] * b[0] + R[5] * b[1] + R[8] * b[2], R, 0, b[3], b[4], b[5]); }
+      for (const m of this.movers) { if (m.off || m.soft || m.owner === skip || skip2 && m.owner === skip2 || Math.abs(m.x - p.x) > m.r + r || Math.abs(m.z - p.z) > m.r + r) continue; const R = m.m; for (const b of m.boxes) solve(m.x + R[0] * b[0] + R[3] * b[1] + R[6] * b[2], m.y + R[1] * b[0] + R[4] * b[1] + R[7] * b[2], m.z + R[2] * b[0] + R[5] * b[1] + R[8] * b[2], R, 0, b[3], b[4], b[5]); }
       if (!moved) break;
     }
     return any;
   }
   /** Is there room for a capsule here? */
-  room(x: number, y: number, z: number, r: number, y0: number, y1: number, skip: unknown = null): boolean { const p = { x, y, z }; return !this.push(p, r, y0, y1, skip) || Math.hypot(p.x - x, p.z - z) < .02; }
+  room(x: number, y: number, z: number, r: number, y0: number, y1: number, skip: unknown = null, skip2: unknown = null): boolean { const p = { x, y, z }; return !this.push(p, r, y0, y1, skip, skip2) || Math.hypot(p.x - x, p.z - z) < .02; }
 }

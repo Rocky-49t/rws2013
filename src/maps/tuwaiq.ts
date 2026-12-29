@@ -59,7 +59,7 @@ export const tuwaiq: MapDef = {
 
 /** West of Riyadh in September, when it's somebody else's turn to be afraid of the plain. Same ground as in June, with what June left behind. */
 export const TN = {
-  camp: { x: -900, z: 1740 }, truck: { x: -1210, z: 1000 }, four: { x: -1660, z: 520 }, nine: { x: -930, z: 420 }, rope: [[-250, 640], [-330, 480], [-470, 330], [-600, 190], [-720, 60]] as [number, number][], meet: { x: -1120, z: -270 }, june: { x: -838, z: -930, yaw: -.62 }, hide: { x: -1010, z: -640 },
+  camp: { x: -900, z: 1740 }, truck: { x: -1210, z: 1000 }, four: { x: -1660, z: 520 }, nine: { x: -790, z: 300 }, rope: [[-250, 640], [-330, 480], [-470, 330], [-600, 190], [-720, 60]] as [number, number][], meet: { x: -1120, z: -270 }, june: { x: -838, z: -930, yaw: -.62 }, hide: { x: -1010, z: -640 },
   /** The four at the mouth of the Cut, and which way they like to look. */ cut: [[-452, -1330, 2.55], [-120, -1352, 3.35], [-214, -1560, 2.2], [-20, -1734, 1.9]] as [number, number, number][], top: { x: 330, z: -1760 }, end: { x: 1235, z: -1255 }, meal: { x: 1196, z: -1368 },
 };
 const night: MapDef['place'] = p => {
@@ -71,7 +71,7 @@ const night: MapDef['place'] = p => {
   put([['tent', -30, 10, 80], ['tent', -30, -6, 95], ['camonet', 2, 0, 20], ['table', -1, -1, 8], ['cratetable', 3.4, 1.6, 40], ['crate_l', -5, 4, 25], ['crate', -6.4, 2.2, 60], ['ammo', -3.4, 5.2, 0], ['ammo', 6, -3, 90], ['fuelbarrel', 16, 9, 0], ['fuelbarrel', 17, 9.6, 0], ['fuelbarrel', 16.6, 8, 0], ['generator', -18, 14, 0], ['bench', 2.4, 4.2, 200], ['bench', -3.4, -3.8, 20], ['drum', 8, 6, 30]], C); p.put('lamp', C.x - 9, C.z - 6, 60); p.light(C.x + .5, H(C.x, C.z) + 2.0, C.z, [16, 11, 6], 13); p.light(C.x - 9, H(C.x, C.z) + 6.6, C.z - 6, [20, 15, 9], 17); p.put('flagpole', C.x - 14, C.z + 4, 0); p.sign('flag_rir', C.x - 14, H(C.x - 14, C.z + 4) + 7.4, C.z + 4, 210, 4, 2.5, { flag: true });
   // the supply truck, where the road gave up on it
   put([['tankbox', 4.4, 1.4, 20], ['tankbox', 4.8, 1.6, 80], ['tankbox', 6.4, -1.6, 140], ['crate_l', -5, 3, 10], ['crate', -6, .4, 50], ['ammo', -4.6, -2.2, 20], ['barrel', 6, 4.2, 0], ['bladder', 11, 8, 30], ['sandbags', -9, 8, 40]], TN.truck);
-  put([['ruin_a', -14, 12, 30], ['ruin_b', 16, 16, 110], ['yard', 0, 0, 0]].filter(q => q[0] !== 'yard') as [string, number, number, number][], TN.four); put([['crate', 12, 4, 20], ['barrel', 9, -8, 0], ['sandring', -26, -20, 230]], TN.nine);
+  put([['ruin_a', -14, 12, 30], ['ruin_b', 16, 16, 110], ['yard', 0, 0, 0]].filter(q => q[0] !== 'yard') as [string, number, number, number][], TN.four); put([['crate', -6, 8, 20], ['jerrycan', -4.4, 7, 0], ['barrel', 5, 11, 0]], TN.nine);
   // the mouth of the Cut: a roadblock that nobody came back for
   put([['jersey', -272, -1440, 40], ['jersey', -236, -1462, 60], ['hesco4', -318, -1452, 45], ['hesco4', -206, -1418, 50], ['sandring', -330, -1470, 200], ['crate_l', -300, -1428, 0], ['barrel', -246, -1428, 0], ['barrel', -244, -1426, 0]], { x: 0, z: 0 });
 };

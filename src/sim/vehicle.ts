@@ -82,7 +82,7 @@ export class Vehicle {
       const c = Math.cos(o.yaw), s = Math.sin(o.yaw); let mx = 0, mz = 0, q = 0;
       for (let i = 0; i < n; i++) { const k = -L + 2 * L * i / (n - 1), X = this.x + fx * k - o.x, Z = this.z + fz * k - o.z, u = X * c - Z * s, w = X * s + Z * c, U = clamp(u, -o.half[0], o.half[0]), Wd = clamp(w, -o.half[2], o.half[2]); let a = u - U, b = w - Wd; const d = Math.hypot(a, b); if (d > r + .12) continue; if (d < .01) { a = Math.sign(u) || 1; b = 0; } else { a /= d; b /= d; } const e = Math.min(.3, r + .12 - d), nx = a * c + b * s, nz = -a * s + b * c; if (nx * fx * Math.sign(this.v) + nz * fz * Math.sign(this.v) > -.15) continue; mx -= nx * e; mz -= nz * e; q += (Z * nx - X * nz) * e; }
       if (!mx && !mz) continue; const k = Math.min(1, 5 * dt / Math.hypot(mx, mz)), nx = o.x + mx * k, nz = o.z + mz * k, yaw = o.yaw - clamp(q * .05, -.02, .02), g = sim.world.ground(nx, nz, o.y + 1); let ok = Math.abs(g - o.y) < 1.2;
-      for (const e of [-1, 1]) if (ok && !sim.world.solids.room(nx - Math.sin(yaw) * e * (o.half[2] - o.half[0]), o.y, nz - Math.cos(yaw) * e * (o.half[2] - o.half[0]), o.half[0] * .85, .95, 1.7, o)) ok = false; if (!ok) continue;
+      for (const e of [-1, 1]) if (ok && !sim.world.solids.room(nx - Math.sin(yaw) * e * (o.half[2] - o.half[0]), o.y, nz - Math.cos(yaw) * e * (o.half[2] - o.half[0]), o.half[0] * .85, .95, 1.7, o, this)) ok = false; if (!ok) { /* whatever a tank would drive over, a pushed tank goes over too */ sim.world.near(o.x, o.z, o.half[2] + 1, q => { if (q.def.crush || q.def.hp < 90) sim.world.break(q, 40); }); continue; }
       o.x = nx; o.z = nz; o.yaw = yaw; o.place(); this.v *= 1 - Math.min(.5, dt * (.4 + 1.4 * o.def.mass / this.def.mass));
     }
   }

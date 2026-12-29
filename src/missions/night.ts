@@ -38,7 +38,7 @@ export class Lantern {
     // from the side or from behind, and close, it is only a tank
     { let ok = false; for (const h of n.ours()) { const d = dist2(h.x, h.z, v.x, v.z); if (d < 95 && Math.abs(wrap(yawOf(h.x - v.x, h.z - v.z) - v.yaw)) > 1.15) ok = true; } v.tough = ok ? .5 : 3.2; }
     if (this.over) { const [x, z] = this.over, y = yawOf(x - v.x, z - v.z), e = wrap(y - this.a); this.a = wrap(this.a + clamp(e, -.95 * dt, .95 * dt)); this.aim(this.a, Math.abs(e) < .2 ? [x, m.sim.height(x, z) + 1.4, z] : null, dt); b.k += (1.15 - b.k) * Math.min(1, dt * 3); return; }
-    const T = m.by([6.6, 5.2, 3.9, 2.9]), hots = live ? n.hots() : [];
+    const T = m.by([7.2, 5.8, 4.5, 3.5]), hots = live ? n.hots() : [];
     if (this.st === 'sweep') {
       if (this.path && v.mode === 'hold') { v.mode = 'route'; } this.ph += dt * (this.o.sp ?? .27); const base = this.path ? v.yaw : this.yaw, e = wrap(base + Math.sin(this.ph) * (this.o.w ?? 1.05) - this.a); this.a = wrap(this.a + clamp(e, -.5 * dt, .5 * dt)); this.aim(this.a, null, dt); b.k += (.8 - b.k) * Math.min(1, dt * 2); this.sus = Math.max(0, this.sus - dt * .12);
       let best: Hot | null = null, bs = 1e9; for (const h of hots) { if (h.heat() < COLD || h.v === this.skipV && this.skip > 0 || !this.sees(h, .075)) continue; const s = dist2(h.v.x, h.v.z, v.x, v.z) * (h.decoy ? .4 : 1); if (s < bs) { bs = s; best = h; } } if (best) { this.st = 'look'; this.hot = best; this.t = 0; if (n.mine(best.v)) n.on.found?.(this); }
@@ -76,7 +76,7 @@ export class Night {
     const m = this.m, p = m.p, T = p.v; if (!T || m.inCut || !this.rule) { if (T && m.inCut) T.cold = this.off; this.copy(); return; } const want = Math.abs(p.ctl.mz) + Math.abs(p.ctl.mx) > .1 && p.repair <= 0;
     if (this.off) { p.canMove = false; T.cold = true; if (want && !this.crank) { this.crank = .001; m.ui.sound('starter', T.x, T.y + 1, T.z, .8); } if (this.crank) { this.crank += dt; if (this.crank > .72) { this.crank = 0; this.off = false; T.cold = false; this.still = 0; p.canMove = true; } } }
     else { T.cold = false; if (want) { this.still = 0; p.canMove = true; } else { this.still += dt; if (this.still > .12) p.canMove = false; if (this.still > .4 && T.speed < .9) { this.off = true; T.cold = true; m.ui.sound('stall', T.x, T.y + 1, T.z, .8); this.on.stop?.(); } } }
-    this.copy(); const thr = Math.min(1, Math.abs(p.ctl.mz) + Math.abs(p.ctl.mx) * .5); if (this.off) this.heat = Math.max(.03, this.heat - dt * m.by([.34, .29, .24, .19])); else this.heat = Math.min(1, this.heat + dt * (.03 + (this.still > 0 ? -.05 : thr * m.by([.050, .058, .068, .080]))));
+    this.copy(); const thr = Math.min(1, Math.abs(p.ctl.mz) + Math.abs(p.ctl.mx) * .5); if (this.off) this.heat = Math.max(.03, this.heat - dt * m.by([.38, .33, .28, .24])); else this.heat = Math.min(1, this.heat + dt * (.03 + (this.still > 0 ? -.05 : thr * m.by([.050, .058, .068, .080]))));
   }
   private copy() { const T = this.m.p.v; for (const w of this.m.sim.wing) { if (!w.alive) continue; if (this.off && T) { if (!w.cold) { w.cold = true; w.mode = 'none'; } w.thr = 0; w.steer = 0; w.brake = 1; } else if (w.cold) { w.cold = false; if (T) { w.mode = 'follow'; w.leader = T; } } } }
   private warm(dt: number) {
