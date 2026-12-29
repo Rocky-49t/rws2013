@@ -80,7 +80,9 @@ export const VEHS: Record<string, VehDef> = {
   fueltruck: V({ id: 'fueltruck', name: 'Fuel truck', team: 'us', type: 'truck', tracked: false, hp: 190, armor: [7, 5, 5, 4], speed: 20, acc: 3, turn: .46, main: [], crew: 1, snd: 'truck', wheelR: .52, mass: 10 }),
 };
 export interface Difficulty { id: string; name: string; desc: string; dmg: number; err: number; react: number; regen: number; revives: number; hint: boolean }
+/** Where each level stands on the four numbers of a mission, [easiest, …, hardest]: after the second playtest, Regular moved most of the way to what Tourist had been. */
+export const LEVEL = [-.2, .35, 1.15, 2.2];
 export const DIFFS: Difficulty[] = [
-  { id: 'tourist', name: 'Tourist', desc: 'You are here for the scenery.', dmg: .42, err: 1.75, react: 1.6, regen: 3.0, revives: 99, hint: true }, { id: 'regular', name: 'Regular', desc: 'A fair fight. Recommended.', dmg: .72, err: 1.2, react: 1.15, regen: 4.2, revives: 3, hint: true },
-  { id: 'veteran', name: 'Veteran', desc: 'They have been practicing.', dmg: 1.0, err: .92, react: .85, regen: 5.4, revives: 1, hint: true }, { id: 'inconsolable', name: 'Inconsolable', desc: 'Nobody is coming to help. Nobody is sorry.', dmg: 1.4, err: .72, react: .62, regen: 7, revives: 0, hint: false },
+  { id: 'tourist', name: 'Tourist', desc: 'You are here for the scenery.', dmg: .33, err: 1.95, react: 1.75, regen: 2.6, revives: 99, hint: true }, { id: 'regular', name: 'Regular', desc: 'A fair fight. Recommended.', dmg: .49, err: 1.6, react: 1.45, regen: 3.3, revives: 5, hint: true },
+  { id: 'veteran', name: 'Veteran', desc: 'They have been practicing.', dmg: .74, err: 1.2, react: 1.12, regen: 4.3, revives: 3, hint: true }, { id: 'inconsolable', name: 'Inconsolable', desc: 'Nobody is coming to help. Nobody is sorry.', dmg: 1.05, err: .9, react: .82, regen: 5.8, revives: 0, hint: false },
 ];

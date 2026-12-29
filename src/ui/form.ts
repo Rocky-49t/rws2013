@@ -6,6 +6,7 @@ import { signRect } from '../view/signs';
 import type { Copy, Dial, Form, Word } from '../game/form';
 import type { Input } from '../game/input';
 import { cls, css, el, txt } from './dom';
+import { bind } from '../game/store';
 
 const ICON: Record<string, string> = {
   clip: '<path d="M22 58 h76 a8 8 0 0 1 8 8 v10 H18 V66 Z M24 54 L96 30 a10 10 0 0 1 12 8 l1 8 L26 58Z"/>', drawer: '<path d="M14 34 h92 v52 H14Z M22 42 v36 h76 V42Z" fill-rule="evenodd"/><circle cx="60" cy="60" r="7"/>',
@@ -19,7 +20,7 @@ export class FormUi {
   /** Called every frame with whatever page is on the desk. */
   step(dt: number) {
     const f = this.m.form as Form | null; if (f !== this.f) { this.f = f; if (f) { this.root.style.display = ''; this.leave = 0; this.build(f); } else if (this.sheet) { this.sheet.classList.add('off'); this.leave = .5; } }
-    if (this.leave > 0 && (this.leave -= dt) <= 0) { this.root.style.display = 'none'; this.root.replaceChildren(); this.sheet = null; } if (f) this.upd?.();
+    if (this.leave > 0 && (this.leave -= dt) <= 0) { this.root.style.display = 'none'; this.root.replaceChildren(); this.sheet = null; } if (f) { if (this.size !== innerWidth * 1e4 + innerHeight) this.fit(); this.upd?.(); }
   }
   /** Mouse and keys, while a page is open. */
   input(I: Input, dt: number) {
@@ -31,31 +32,33 @@ export class FormUi {
     if (I.was('use') || f.k !== 'copy' && I.was('jump')) { I.eat('use'); I.eat('jump'); this.act.go?.(); }
   }
   /** A typed letter. True when the page wanted it. */
-  key(c: string): boolean { const f = this.f; if (!f || f.done || f.k !== 'copy' || c.length !== 1 && c !== 'Enter') return false; if (f.i >= f.l.length) return true; if (c === 'Enter' && f.i >= f.need) { this.act.go?.(); return true; } this.write(f); return true; }
+  key(c: string): boolean { const f = this.f; if (!f || f.done) return false; if (f.k !== 'copy') { if (c === 'Enter') { this.act.go?.(); return true; } return false; } if (c.length !== 1 && c !== 'Enter') return false; if (f.i >= f.l.length) return true; if (c === 'Enter' && f.i >= f.need) { this.act.go?.(); return true; } this.write(f); return true; }
   private write(f: Copy) { if (f.i >= f.l.length) return; const l = f.l[f.i]; f.c++; while (f.c < l.length && l[f.c] === ' ') f.c++; this.snd('scratch', .10 + Math.random() * .08); if (f.c >= l.length) { f.i++; f.c = 0; this.snd('scratch', .5); } }
   private turn(d: number, by: number) { const f = this.f as Dial, u = 10 ** d; this.sel = d; let v = f.n + by * u; if (v < 0) return; if (v > f.max) { v = f.max; this.warn(f.full); } if (v !== f.n) { f.n = v; this.snd('mode', .5); } }
   private warnT = 0; private warnE: HTMLElement | null = null; private warn(t: string) { const e = this.warnE; if (!e || !t) return; txt(e, t); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); this.snd('beep', .3); }
   private finish(f: Form) { if (f.done) return; f.done = true; this.snd('stamp', 1); this.sheet?.classList.add('stamped'); }
+  /** Whatever the window, all of the page is in it. */ private size = 0;
+  private fit() { const s = this.sheet; if (!s) return; css(this.root, '--fit', '1'); css(this.root, '--fit', String(Math.min(1, (innerHeight * .95) / s.offsetHeight, (innerWidth * .96) / s.offsetWidth).toFixed(3))); this.size = innerWidth * 1e4 + innerHeight; }
   private build(f: Form) {
-    this.act = {}; this.over = null; this.sel = 0; this.at = 0; const go = el('div.fgo', { 'data-k': 'go' }, el('span', null, f.go), el('kbd', null, 'F')); this.warnE = el('div.fwarn'); const body = el('div.fbody'), side = el('div.fside');
-    this.sheet = el('div.fsheet.' + f.k, null, el('div.fhd', null, el('i.fstar', null, '★'), el('b', null, 'MINISTRY OF VICTORY'), el('small', null, f.no)), el('h3', null, f.head), body, f.note ? el('div.fnote', null, f.note) : null, this.warnE, go, el('div.fseal', null, 'VICTORY'));
+    this.act = {}; this.over = null; this.sel = 0; this.at = 0; const more = el('i'), go = el('div.fgo', { 'data-k': 'go' }, more, el('span', null, f.go), el('kbd', null, bind('use'))), left = (n: number, w = '') => { txt(more, n > 0 ? `${n} ${w || 'left'}` : ''); cls(go, 'ready', n <= 0); }; this.warnE = el('div.fwarn'); const body = el('div.fbody'), side = el('div.fside');
+    this.sheet = el('div.fsheet.' + f.k, null, el('div.fhd', null, el('i.fstar', null, '★'), el('b', null, 'MINISTRY OF VICTORY'), el('small', null, f.no)), el('h3', null, f.head), f.note ? el('div.fnote', null, f.note) : null, body, this.warnE, go, el('div.fseal', null, 'VICTORY'));
     if (f.k === 'words') {
       const W = f.text.filter((q): q is Word => typeof q !== 'string'), es = W.map((w, i) => { const e = el('span.fw', { 'data-k': 'w' + i }, el('s', null, w.w), el('em')); this.act['w' + i] = () => { this.at = i; w.got = -1; this.snd('paper', .4); }; return e; }); this.at = Math.max(0, W.findIndex(q => q.got < 0)); let i = 0; const P = el('p'); for (const q of f.text) { if (typeof q === 'string') { q.split('\n').forEach((t, k) => { if (k) P.append(el('br')); P.append(t); }); } else P.append(es[i++]); } body.append(P);
       const O = [0, 1, 2].map(k => { const e = el('div.fopt', { 'data-k': 'o' + k }, el('kbd', null, String(k + 1)), el('span')); const pick = () => { const w = W[this.at]; if (!w || w.got >= 0 || !w.o[k]) return; w.got = k; this.snd('scratch', .8); setTimeout(() => this.snd('stamp', .55), 190); const n = W.findIndex(q => q.got < 0); this.at = n < 0 ? W.length : n; }; this.act['o' + k] = this.act['n' + k] = pick; return e; }), T = el('h4', null, 'Approved replacements'); side.append(T, ...O); body.after(side);
       this.act.go = () => { if (W.every(w => w.got >= 0)) this.finish(f); else this.warn('Some of these words are still true.'); };
-      this.upd = () => { const w = W[this.at]; W.forEach((q, j) => { cls(es[j], 'cur', q === w && q.got < 0); cls(es[j], 'done', q.got >= 0); txt(es[j].lastChild as HTMLElement, q.got >= 0 ? q.o[q.got] : ''); }); O.forEach((e, k) => txt(e.lastChild as HTMLElement, w && w.got < 0 ? w.o[k] ?? '' : '')); cls(side, 'idle', !w || w.got >= 0); txt(T, w && w.got < 0 ? `Instead of "${w.w}"` : 'Nothing left to correct'); cls(go, 'ready', W.every(q => q.got >= 0)); };
+      this.upd = () => { const w = W[this.at]; W.forEach((q, j) => { cls(es[j], 'cur', q === w && q.got < 0); cls(es[j], 'done', q.got >= 0); txt(es[j].lastChild as HTMLElement, q.got >= 0 ? q.o[q.got] : ''); }); O.forEach((e, k) => txt(e.lastChild as HTMLElement, w && w.got < 0 ? w.o[k] ?? '' : '')); cls(side, 'idle', !w || w.got >= 0); txt(T, w && w.got < 0 ? `Instead of "${w.w}"` : 'Nothing left to correct'); left(W.filter(q => q.got < 0).length); };
     } else if (f.k === 'dial') {
       const D = Array.from({ length: f.digits }, (_, i) => f.digits - 1 - i), es = D.map(d => { const b = el('b'), n = el('i.nx'), p = el('i.pv'); this.act['du' + d] = () => this.turn(d, 1); this.act['dd' + d] = () => this.turn(d, -1); const e = el('div.fdig', { 'data-k': 'x' + d, 'data-d': d }, el('div.fup', { 'data-k': 'du' + d, 'data-d': d }, '▲'), el('div.fwin', null, n, b, p), el('div.fdn', { 'data-k': 'dd' + d, 'data-d': d }, '▼')); e.dataset.d = String(d); for (const c of e.querySelectorAll<HTMLElement>('[data-k]')) c.dataset.d = String(d); return { e, b, n, p, d }; });
       body.append(el('div.flab', null, f.label), el('div.fdial', null, ...es.map(q => q.e)), el('div.fwas', null, ...(f.was ?? []).map(n => el('s', null, n.toLocaleString('en-US'))))); this.act.go = () => { if (f.n > f.min) this.finish(f); else this.warn(f.low); };
-      this.upd = () => { for (const q of es) { const v = Math.floor(f.n / 10 ** q.d) % 10; txt(q.b, String(v)); txt(q.n, String((v + 1) % 10)); txt(q.p, String((v + 9) % 10)); cls(q.e, 'zero', f.n < 10 ** q.d && q.d > 0); cls(q.e, 'sel', q.d === this.sel); } cls(go, 'ready', f.n > f.min); };
+      this.upd = () => { for (const q of es) { const v = Math.floor(f.n / 10 ** q.d) % 10; txt(q.b, String(v)); txt(q.n, String((v + 1) % 10)); txt(q.p, String((v + 9) % 10)); cls(q.e, 'zero', f.n < 10 ** q.d && q.d > 0); cls(q.e, 'sel', q.d === this.sel); } left(f.n > f.min ? 0 : 1); if (f.n <= f.min) txt(more, `more than ${f.min.toLocaleString('en-US')}`); };
     } else if (f.k === 'place') {
       const pic = el('div.fpic'), { url, r } = signRect(f.img); if (r) { const im = new Image(); im.onload = () => { css(pic, 'aspect-ratio', `${r[2] * im.naturalWidth} / ${r[3] * im.naturalHeight}`); css(pic, 'background', `url(${url}) ${r[0] / (1 - r[2]) * 100}% ${r[1] / (1 - r[3]) * 100}% / ${100 / r[2]}% ${100 / r[3]}% no-repeat`); }; im.src = url; }
       const es = f.l.map((q, i) => { const e = el('div.fplace', { 'data-k': 'p' + i }, el('div.fic', { html: `<svg viewBox="0 0 120 110">${ICON[q.i]}</svg>` }), el('div', null, el('b', null, q.t), el('small', null, q.d)), el('kbd', null, String(i + 1))); this.act['p' + i] = this.act['n' + i] = () => { if (f.got !== i) this.snd('paper', .6); f.got = i; }; return e; }); body.append(pic, el('div.fplaces', null, ...es)); this.act.go = () => { if (f.got >= 0) this.finish(f); else this.warn('Paper has to be somewhere.'); };
-      this.upd = () => { es.forEach((e, i) => cls(e, 'on', f.got === i)); cls(go, 'ready', f.got >= 0); };
+      this.upd = () => { es.forEach((e, i) => cls(e, 'on', f.got === i)); left(f.got >= 0 ? 0 : 1); if (f.got < 0) txt(more, 'choose one'); };
     } else {
       const es = f.l.map(t => { const a = el('span'), b = el('i'); return { e: el('div.fline', null, a, b), a, b, t }; }); body.append(el('div.flines', null, ...es.map(q => q.e))); this.act.go = () => { if (f.i >= f.need) this.finish(f); else this.warn('Any key writes the next letter.'); }; for (let k = 0; k < 4; k++) this.act['n' + k] = () => this.write(f);
-      this.upd = () => { es.forEach((q, j) => { const n = j < f.i ? q.t.length : j === f.i ? f.c : 0; txt(q.a, q.t.slice(0, n)); txt(q.b, q.t.slice(n)); cls(q.e, 'cur', j === f.i); }); const c = es[Math.min(f.i, es.length - 1)]?.e; if (c && (c as { _seen?: number })._seen !== f.i) { (c as { _seen?: number })._seen = f.i; const L = c.parentElement!; L.scrollTo({ top: c.offsetTop - L.clientHeight * .45, behavior: 'smooth' }); } cls(go, 'ready', f.i >= f.need); if (f.i >= f.l.length) this.finish(f); };
+      this.upd = () => { es.forEach((q, j) => { const n = j < f.i ? q.t.length : j === f.i ? f.c : 0; txt(q.a, q.t.slice(0, n)); txt(q.b, q.t.slice(n)); cls(q.e, 'cur', j === f.i); }); const c = es[Math.min(f.i, es.length - 1)]?.e; if (c && (c as { _seen?: number })._seen !== f.i) { (c as { _seen?: number })._seen = f.i; const L = c.parentElement!; L.scrollTo({ top: c.offsetTop - L.clientHeight * .45, behavior: 'smooth' }); } left(f.need - f.i, f.need - f.i > 1 ? 'lines to go' : 'line to go'); if (f.i >= f.l.length) this.finish(f); };
     }
-    this.root.replaceChildren(this.sheet, this.pen); this.snd('paper', .8); css(this.pen, 'transform', `translate(${(this.x * innerWidth).toFixed(1)}px,${(this.y * innerHeight).toFixed(1)}px)`); this.upd();
+    this.root.replaceChildren(this.sheet, this.pen); this.fit(); this.snd('paper', .8); css(this.pen, 'transform', `translate(${(this.x * innerWidth).toFixed(1)}px,${(this.y * innerHeight).toFixed(1)}px)`); this.upd();
   }
 }

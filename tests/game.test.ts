@@ -14,6 +14,10 @@ describe('supplies', () => {
   const maps = new Map<string, string[]>(); for (const d of Object.values(MISSIONS)) d.stages.forEach((_, i) => { const id = mapAt(d, i); maps.set(id, [...new Set([...maps.get(id) ?? [], ...d.packs])]); });
   for (const [id, packs] of maps) it(`every ammunition crate on ${id} can be reached`, async () => { const s = await simOn(id, packs), W = s.world.solids, bad = s.world.objs.filter(o => o.p.m === 'ammo').filter(({ p }) => s.water > -1e5 && p.y < s.water - .4 || p.y < s.height(p.x, p.z) - .6 || ![[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([a, b]) => Math.abs(W.floor(p.x + a, p.z + b, p.y + 1.2, 3) - p.y) < .7)); expect(bad.map(({ p }) => [p.x, p.y, p.z])).toEqual([]); });
 });
+describe('published build', () => {
+  // The compressor once dropped the line that centered the forms: the page hung below the edge of the screen, but only on the live site.
+  it('no style that moves something is lost when the styles are compressed', async () => { const { transform } = await import('lightningcss'), src = readFileSync('src/ui/style.css', 'utf8'), out = transform({ filename: 'style.css', code: Buffer.from(src), minify: true }).code.toString(); for (const k of ['translate', 'rotate', 'scale']) { const n = (t: string) => (t.match(new RegExp(`[;{\\s]${k}:`, 'g')) ?? []).length; expect([k, n(out)]).toEqual([k, n(src)]); } });
+});
 describe('voices', () => {
   for (const id of [...missions(), 'barks']) it(`every line of ${id} was recorded`, () => { const { idx, body } = index(`public/assets/audio/voice/${id}.pak`), l = id === 'barks' ? barks() : mission(id); expect(l.length).toBeGreaterThan(10); expect(l.filter(q => !idx[q.key]).map(q => q.text)).toEqual([]); for (const e of Object.values(idx).flat()) { expect(e[0] + e[1]).toBeLessThanOrEqual(body); expect(e[2]).toBeGreaterThan(.15); expect(e[2]).toBeLessThan(30); } });
 });

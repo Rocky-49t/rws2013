@@ -1,6 +1,6 @@
 /** Runs a mission: scripts, objectives, dialogue, cutscenes, checkpoints and the result. Contains no graphics, so tests can play missions too. */
 import { clamp, dist2, lerp } from '../core/math';
-import { DIFFS, GUNS, hostile, type Team } from '../sim/defs';
+import { DIFFS, GUNS, hostile, LEVEL, type Team } from '../sim/defs';
 import type { Player } from '../sim/player';
 import { Player as PlayerC } from '../sim/player';
 import type { Sim } from '../sim/sim';
@@ -44,6 +44,8 @@ export class Mission {
   private map = ''; kit: Kit | null = null; scene: Scene;
   constructor(public def: MissionDef, public sim: Sim, public ui: Ui = SILENT, diff = 1) { sim.diff = DIFFS[diff]; this.scene = new Scene((x, z) => sim.height(x, z)); this.stops.push(sim.on(e => { if (e.t === 'dead' && this.state === 'run') { this.state = 'dead'; this.why = e.w?.from ? `Killed by ${e.w.from}` : e.w?.kind === 'fall' ? 'The ground was further away than it looked' : 'Killed in action'; ui.over(this); } if (e.t === 'fail') this.fail(e.m); if (e.t === 'careful') ui.note(e.m || 'Check your fire! Civilians!', 'bad'); if (e.t === 'die' && e.s.name && this.crew[e.s.role]) { this.fell[e.s.role] = true; } })); }
   get diff() { return DIFFS.indexOf(this.sim.diff); }
+  /** Four numbers from easiest to hardest, read at where the chosen difficulty stands between them. Whole numbers stay whole. */
+  by(l: readonly [number, number, number, number]): number { const k = LEVEL[this.diff], i = Math.max(0, Math.min(2, Math.floor(k))), v = l[i] + (l[i + 1] - l[i]) * (k - i); if (!l.every(Number.isInteger)) return k < 0 && v * l[0] <= 0 ? l[0] : v; const n = Math.round(v); return k < 0 && n * l[0] <= 0 ? l[0] : n; }
   get p(): Player { return this.sim.player!; }
   // ---- starting and saving
   /** Begins at a checkpoint, or at the start. */
@@ -124,7 +126,7 @@ export class Mission {
   /** Enemies who stay where they are. */
   post(team: Team, n: number, x: number, z: number, o: Parameters<Sim['squad']>[4] & { r?: number; yaw?: number } = {}) { const q = this.sim.squad(team, this.fit(n, team), x, z, { spread: 5, ...o }); if (o.inside) { for (const w of q.m) w.order = { mode: 'hold', x: w.x, z: w.z, r: 6, yaw: w.ay, at: 0 }; return q; } q.order({ mode: 'hold', x, z, r: o.r ?? 10, yaw: o.yaw }); return q; }
   /** Weaker computers get slightly smaller groups, never fewer than two people. */
-  crowd = 1; /** Squads shrink on the slowest computers, and enemy squads follow the difficulty and the mission. */ private fit(n: number, team: Team) { const foe = hostile(team, this.def.team); return Math.max(Math.min(n, 2), Math.round(n * this.crowd * (foe ? [.72, .88, 1, 1.12][this.diff] * (this.def.ease ?? 1) : 1))); }
+  crowd = 1; /** Squads shrink on the slowest computers, and enemy squads follow the difficulty and the mission. */ private fit(n: number, team: Team) { const foe = hostile(team, this.def.team); return Math.max(Math.min(n, 2), Math.round(n * this.crowd * (foe ? [.66, .77, .9, 1.05][this.diff] * (this.def.ease ?? 1) : 1))); }
   /** Removes people nobody can see any more. */
   tidy(l: Squad[]) { for (const q of l) for (const s of q.m) if (s.alive) { s.removed = true; s.alive = false; } }
   // ---- cutscenes

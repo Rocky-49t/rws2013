@@ -649,6 +649,55 @@ The Coalition missions show or mention these things, so the Ririqian campaign ha
 
 **Still open threads that chapters 3 to 5 should pay off.** Raqim's cigarettes, the second book, Rima's ledger, the general without a hat, Qiq's leg, Mishari's wristwatch, and whoever has a budget.
 
+## 20. Design of Ririqian chapters 3 to 5, side operations, skirmish and posters
+
+**Tone.** Chapter 3 still jokes about the lies. In chapter 4 the lies start to kill people we know. In chapter 5 hardly anybody bothers to lie, and the jokes come from tired people being kind to each other.
+
+**What the second playtest asked for:** easier fights at every level, forms that explain themselves, no silent lines. New missions are balanced so that Regular feels like a relaxed Battlefield, and extra pressure only starts at Veteran.
+
+**The Ministry HUD.** July and August: small disagreements with reality. September: glitches, enemy markers read RUMOR. October: a line of apology now and then. November: it pleads. December: it goes blank, and comes back plain and accurate.
+
+| | Date (2013) | Map | You are |
+|---|---|---|---|
+| R6 The Wrong Side of the Canal | the night of July 23 | Suez, night and dawn | Ruqan |
+| R7 Goat Pass | August 9 | Goat Pass, new, real elevation | Captain Qirro |
+| RI3 Form 12-B | August 20 | Ministry | Raqi |
+| Morale Officer | August 26 | Edge | Private Sallur, actor |
+| Spare Parts | September 5 | Pipeline | Rurri |
+| R8 Night of the Lanterns | September 17 | Tuwaiq, dust and night | Zarqa |
+| The Navy | October 3 | Jeddah harbor | The Grand Admiral |
+| R9 Everybody Else | October 23 | Crossroads town, new | Colonel Qirro |
+| Electricity Bill | November 22 | Raqhrad, blackout | Nirra Qalaq, inventory |
+| Statue Duty | November 28 | Raqhrad | Zirro, driver |
+| R10 One Tank | December 7 | Southern marsh highway, new | Zarqa |
+| R11 Counteroffensive | December 14 to 16 | Ring road | General Qirro |
+| R12 Field Marshal | December 17 to 21 | Palace and bunker | Qirro and Ruqan |
+| RI4 Form 1: Corrected | December 21 | Ministry | Raqi |
+
+**R6, The Wrong Side of the Canal.** Rucky will have breakfast in Cairro tomorrow. The first wave is Ruqan and forty-two guards in rubber boats. The second wave is four divisions. *Crossing:* searchlights sweep the water, and the player rows, freezes and shoots lamps out. *Far bank:* three lamps, a tower and a landing, in any order. *The second wave:* hold the bridgehead while the radio promises the 4th, the 9th, the 12th and the 67th. One boat comes. It carries a clerk who needs a signature for four divisions, and a crate of medals for the breakfast. *Dawn:* the only thing that floats is the Egyeptian ferry. Find the scattered groups along the bank before the light does, and bring back whoever you can. *Choice:* the wounded Egyeptian soldiers on the landing go across, or stay with a white flag. Rucky telephones to ask how breakfast is. Ruqan is given something quiet to do: a door.
+
+**R7, Goat Pass.** Rucky drew the map himself, from a holiday when he was six. There is a bakery on it. Qirro's company now includes clerks who VOLUNTEERED (RI2). *Flight:* a Shizzleflop through the gorge, low, with landmarks that don't match the map. *The goat:* the pass is mined, and only the goat knows where. Follow it. *The post:* a Turkish border post, by stealth or by force, and the relay on the ridge. *The answer:* mountain troops and gunships. The helicopter is hit. *Home:* it only flies if things go overboard, and the player chooses what: the medals, the bust, the ammunition, the doors. Everybody fits. The goat stays, because it lives there. The bakery turns out to exist.
+
+**RI3, Form 12-B: Minor Inconvenience.** Sort the morning's reports into three tubes: Victory, Larger Victory and Minor Inconvenience. Correct a photograph by painting out generals who were never there. The last one is Supervisor Qalam. Raqi gets his chair. A department asks, politely, for all the paper and most of the light.
+
+**R8, Night of the Lanterns.** Nine tanks rest west of Riyadh in blowing dust. One burns, and nobody heard a shot. Pale beams move through the dust. They see heat, so a tank with its engine off is a rock. *Rule:* move while they look away, stop and switch off before they come back. The old balloons with a stove inside look hotter than any tank. Three crews can be brought in. Zarqa walks to one of the machines and finds out that it is very square and says "excuse me". Get behind them at sixty meters and they are only tanks. Rima crosses out names. Zarqa's count goes from nine to one, two or three.
+
+**R9, Everybody Else.** Everybody wants a crossroads town called Tel Raqqum: the Coalition, the Warriors of Mesopotamia, a Didystani company that is paid by the day, and Colonel Qirro with thirty-one men. Thirty more of his are shut in the grain silo. Each side has something, wants something and hates somebody. Carry fuel, water, prisoners and lies between them, or shoot. *Raqim* sells cigarettes in the market. *Mishari* wants to know what time it is. *Choice:* hold the town, or trade it for the thirty.
+
+**R10, One Tank.** One road through the marshes, and four thousand people on it. Three small bridges, one tank, a loader with a ledger, nineteen shells and then fewer. The tank fights backwards from bridge to bridge. Every shell is counted aloud. When the engine is gone, Zarqa sends the crew after the column, and Rima takes the ledger with her. The player keeps the gun until the last shell. Rima writes the last line.
+
+**R11, Counteroffensive.** Rucky's speech for rain orders an attack by eleven divisions. The command wheel fills with them. They answer every order, beautifully, and nobody comes. Behind the voices is one girl in the telephone exchange with eleven accents. What Qirro really has: thirty people, a bus, one gun with six shells and Old Burraq's kettle. The fight moves back along the ring road over three nights. *Choice:* keep the exchange talking, or let her go home. By Monday the order says "Hold", and Qirro tells everybody to go home instead. It ends at exit nine, in the rain, on the other side of C11.
+
+**R12, Field Marshal.** Everybody above Qirro is gone. He gets a baton, a palace and nine people. *Ruqan's part:* a door under the palace, sixteen days, tea through the hatch at six, at noon and at six, a hum, and a light that dims whenever it wants to. *Qirro's part:* orders arrive by tape. General Qash, who has found a hat, wants to blow the palace up for the newsreel. Stop him, room by room. Then find paper, a pen, a white thing that is large enough, and a sergeant. The last form is one that Raqi printed. Nothing says where Rucky is.
+
+**RI4, Form 1: Corrected.** The same form as in May, with nobody left to correct it. Every word the player changed can be changed back. The numbers are the real ones from this save. The second book gets its last page. It closes in 2022, in a third-grade classroom.
+
+**Side operations.** *Morale Officer:* a heroic charge in four takes, with a director who changes the war to suit the light. *Spare Parts:* Rurri steals back what Rurri sold, from customers who liked him. *The Navy:* one boat, an admiral, and a destroyer that is too polite to shoot first. *Electricity Bill:* follow the thickest cable through a dark city. *Statue Duty:* nine meters of gold on a truck, eight-meter bridges.
+
+**Skirmish.** Five maps, either side, bots for everybody else. *Sectors:* three zones and tickets. *Armored clash:* tanks, repair points, first to the score. *Hold:* waves that grow, with supplies between them.
+
+**Posters.** Two on every Ririqian mission, torn down and kept in a gallery, next to the Coalition's letters.
+
 ## Credits and licenses
 
 Poly Haven (CC0), flag-icons (MIT), Kokoro speech model (Apache 2.0), Three.js (MIT), Recast Navigation (MIT), and public elevation data with the attribution it requires. All of these will be listed on an in-game credits screen.
