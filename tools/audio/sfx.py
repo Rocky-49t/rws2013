@@ -269,6 +269,12 @@ def typing(sec=11):
     return x
 def hall(): sec = 11; x = typing(sec + 1); return norm(loop(room(x, sec + 1, 1.1, 3000, .30), 1), .5)
 add('key', key, 6, 32); add('carriage', carriage, 1, 40); add('stamp', stamp, 2, 40); add('scratch', scratch, 4, 32); add('paper', paper_, 3, 32); add('drawer', drawer, 2, 40); add('tube', tube, 1, 48); add('l_typing', hall, 1, 56)
+# one goat, and what it wears
+def bleat():
+    sec = R.uniform(.55, .95); q = t(sec); f = R.uniform(390, 470) * (1 + .10 * np.sin(np.pi * q / sec)) * (1 + .035 * np.sin(2 * np.pi * R.uniform(9, 12) * q)); ph = 2 * np.pi * np.cumsum(f) / SR; src = sum(np.sin(ph * k) / k ** .8 for k in range(1, 14)); e = np.clip(q / .05, 0, 1) * np.clip((sec - q) / .16, 0, 1) * (.62 + .38 * np.sign(np.sin(2 * np.pi * R.uniform(9, 12) * q)) * np.clip(q / .15, 0, 1)); x = lp(np.abs(e), 60) * src
+    return fade(norm(mix(sec, (bp(x, 700, 1300), 0, 1.2), (bp(x, 1700, 2600), 0, .8), (bp(x, 250, 600), 0, .5), (bp(noise(sec), 1200, 4200) * lp(np.abs(e), 60), 0, .22)), .7), .01, .08)
+def gbell(): f = R.uniform(610, 690); return fade(norm(mix(.8, (ring(.8, [f, f * 1.52, f * 2.31, f * 3.4], [.16, .12, .07, .04], [1, .7, .5, .3]), 0, 1), (ring(.5, [f * 1.01, f * 1.55, f * 2.36], [.10, .08, .05], [1, .7, .5]), R.uniform(.09, .16), .55), (click([2300, 4100], .006), 0, .35)), .5), 0, .1)
+add('bleat', bleat, 4, 40); add('gbell', gbell, 5, 32)
 G4, C5, E5, G5, C6 = 392, 523, 659, 784, 1047
 add('m_small', lambda: fanfare([(0, C5, .16), (.13, E5, .16), (.26, G5, .5)], 1.4), 1); add('m_big', lambda: fanfare([(0, G4, .16), (.16, C5, .16), (.32, E5, .16), (.48, G5, .34), (.84, E5, .14), (1.0, G5, 1.1), (1.0, C5, 1.1), (1.0, C6, 1.1)], 3.2), 1); add('m_bell', lambda: fade(norm(ring(2.6, [392, 588, 784, 1097, 1568, 2210], [.9, .6, .6, .35, .25, .15], [1, .5, .8, .4, .3, .2]), .5), .001, .5), 1)
 

@@ -8,23 +8,25 @@ import { Sp } from './fx';
 import { U } from '../engine/uniforms';
 import { F } from '../world/solids';
 import { NukeView } from './nuke';
-import { Batch, Item } from '../engine/batch';
+import { Item, type Batch, type RigBatch } from '../engine/batch';
 import { euler, m3, toQuat } from './rig';
 import { signsFor, type Signs } from './signs';
 import { Beams } from './beams';
 import { Blazes } from './blaze';
-const M3 = m3();
+const M3 = m3(), J3 = m3();
 export class SceneView {
-  private a = new Map<Act, Actor>(); private m = new Map<Mob, Crowd>(); private acc = new Map<Spray, number>(); private f = new Map<Flag, { s: Signs | null; y: number; img: string }>(); private t = new Map<Thing, { b: Batch; i: Item }>(); private dead = false; onStep?: (n: string, x: number, z: number) => void;
+  private a = new Map<Act, Actor>(); private m = new Map<Mob, Crowd>(); private acc = new Map<Spray, number>(); private f = new Map<Flag, { s: Signs | null; y: number; img: string }>(); private t = new Map<Thing, { b: Batch; i: Item; row: number }>(); private dead = false; onStep?: (n: string, x: number, z: number) => void;
   private beams: Beams | null = null; private blazes: Blazes | null = null;
   constructor(private st: Stage, public sc: Scene) { }
+  /** Every bone hangs on the body and turns around its own joint. */
+  private bones(j: Record<string, [number, number, number]>, b: RigBatch, row: number) { const nd = b.def.nodes, o = new Float32Array(nd.length * 12); for (let k = 0; k < nd.length; k++) { const a = nd[k].t, [p, y, r] = j[nd[k].n] ?? [0, 0, 0], q = k * 12; euler(J3, y, p, r); for (let c = 0; c < 3; c++) { o[q + c * 4] = J3[c * 3]; o[q + c * 4 + 1] = J3[c * 3 + 1]; o[q + c * 4 + 2] = J3[c * 3 + 2]; o[q + c * 4 + 3] = a[c] - (J3[c * 3] * a[0] + J3[c * 3 + 1] * a[1] + J3[c * 3 + 2] * a[2]); } } b.write(row, o); }
   update(dt: number) {
     this.weather(dt); const P = this.st.people; for (const a of this.sc.acts) { let v = this.a.get(a); if (!v) { v = P.add(a.model, a.gun); this.a.set(a, v); } v.x = a.x; v.y = a.y; v.z = a.z; v.yaw = a.yaw; v.s = a.s; v.tint = a.tint; v.mask = a.mask; v.show = a.show; const p = v.pi; if (p.anim !== a.anim) { p.anim = a.anim; p.animT = 0; } p.speed += (a.speed - p.speed) * Math.min(1, dt * 7); p.mz = -1; p.mx = 0; p.phase += dt * (p.speed < .1 ? 0 : p.speed < 2.2 ? p.speed * .62 + .35 : p.speed * .36 + .9); if (a.anim === 'row') { p.phase = a.stroke; p.mx = a.side; } p.relax = a.relax; p.aim = a.aim; p.eye = a.eye; if (a.look) { const l = a.look(); v.look = { x: l[0], y: l[1], z: l[2] }; } else if (v.look) { v.look = null; p.aimYaw = p.aimPitch = 0; } P.arm(v, a.gun); }
     for (const [a, v] of this.a) if (a.gone) { P.remove(v); this.a.delete(a); }
     for (const m of this.sc.mobs) { let c = this.m.get(m); if (!c) { const men = m.men.length > Q.crowd ? m.men.filter((_, i) => i % Math.ceil(m.men.length / Q.crowd) === 0) : m.men; c = new Crowd(P, m.model, m.gun, m.poses, men.map(q => ({ ...q, x: q.x + m.dx, z: q.z + m.dz }))); if (m.step) { let t = 0; c.onStep = () => { if (t++ % 1 === 0) this.onStep?.(m.step, m.men[0].x + m.dx, m.men[0].z + m.dz); }; } this.m.set(m, c); } c.vx = m.vx; c.vz = m.vz; c.paused = m.paused; if (m.dirty) { m.dirty = false; m.poses.forEach((p, k) => Object.assign(c!.poses[k], p)); } }
     for (const [m, c] of this.m) if (m.gone) { c.dispose(); this.m.delete(m); }
     for (const f of this.sc.flags) { let e = this.f.get(f); if (!e) { const n = e = { s: null as Signs | null, y: f.y, img: f.img }; this.f.set(f, e); void signsFor(this.st.gfx, { ...f, flag: !f.still }).then(q => { if (this.f.get(f) === n && !this.dead) { q.lift(f.y - n.y); n.y = f.y; n.s = q; } else q.dispose(); }); } if (e.s && Math.abs(f.y - e.y) > .002) { e.s.lift(f.y - e.y); e.y = f.y; } if (e.s && e.img !== f.img) { /* a display that shows something else now */ const n = e, img = n.img = f.img; void signsFor(this.st.gfx, { ...f, flag: !f.still }).then(q => { if (this.f.get(f) === n && !this.dead && n.img === img) { n.s?.dispose(); n.s = q; n.y = f.y; } else q.dispose(); }); } } for (const [f, e] of this.f) if (f.gone) { e.s?.dispose(); this.f.delete(f); }
-    for (const t of this.sc.things) { let e = this.t.get(t); if (!e) { const b = this.st.world.batch(t.model); this.t.set(t, e = { b, i: b.add(new Item()) }); } const i = e.i; i.at(t.x, t.y, t.z); euler(M3, t.yaw, t.pitch, t.roll); toQuat(M3, i); i.s = t.s; [i.r, i.g, i.b] = t.tint; i.visible = t.show; e.b.touch(i); } for (const [t, e] of this.t) if (t.gone || !this.sc.things.includes(t)) { e.b.remove(e.i); this.t.delete(t); }
+    for (const t of this.sc.things) { let e = this.t.get(t); if (!e) { if (t.joints) { const b = this.st.machines.rig(t.model), i = new Item(), row = i.row = b.alloc(); b.add(i); e = { b, i, row }; } else { const b = this.st.world.batch(t.model); e = { b, i: b.add(new Item()), row: -1 }; } this.t.set(t, e); } const i = e.i; i.at(t.x, t.y, t.z); euler(M3, t.yaw, t.pitch, t.roll); toQuat(M3, i); i.s = t.s; [i.r, i.g, i.b] = t.tint; i.visible = t.show; e.b.touch(i); if (t.joints && t.show) this.bones(t.joints, e.b as RigBatch, e.row); } for (const [t, e] of this.t) if (t.gone || !this.sc.things.includes(t)) { e.b.remove(e.i); if (e.row >= 0) (e.b as RigBatch).release(e.row); this.t.delete(t); }
     if (this.sc.beams.length || this.beams) (this.beams ??= new Beams(this.st.gfx)).step(this.sc.beams, this.st.fx);
     for (const g of this.sc.glows) if (g.on) { const q = g.at(); this.st.fx.lights.add(q[0], q[1], q[2], g.col, g.r, -1); }
     if (this.sc.blazes.length || this.blazes) (this.blazes ??= new Blazes(this.st.gfx, this.st.fx)).step(dt, this.sc, this.st.fx);

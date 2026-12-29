@@ -5,6 +5,7 @@ import { capital } from './capital';
 import { cootar } from './cootar';
 import { detroit } from './detroit';
 import { edge } from './edge';
+import { goat, goatDay } from './goat';
 import { hurst } from './hurst';
 import { jeddah } from './jeddah';
 import { ashfall, pipeline } from './pipeline';
@@ -21,4 +22,4 @@ import { riyadh, riyadhDay, riyadhDusk, riyadhNoon, riyadhDark } from './riyadh'
 import { suez, suezDawn, suezEvening, suezNight } from './suez';
 import { tuwaiq } from './tuwaiq';
 import { zagros, zagrosDay } from './zagros';
-export const MAPS: Record<string, MapDef> = { under, victory, victorydawn, airbase, ashfall, border, borderdawn, bunker, capital, cootar, detroit, edge, hurst, jeddah, ministry, mint, office, oildawn, oilfield, palace, pipeline, quarter, range, raqhrad, riyadh, riyadh2: riyadhDusk, riyadhnoon: riyadhNoon, riyadhdark: riyadhDark, riyadh3: riyadhDay, suez, suez2: suezEvening, suez3: suezNight, suez4: suezDawn, tuwaiq, zagros, zagros2: zagrosDay };
+export const MAPS: Record<string, MapDef> = { under, victory, victorydawn, airbase, ashfall, border, borderdawn, bunker, capital, cootar, detroit, edge, goat, goat2: goatDay, hurst, jeddah, ministry, mint, office, oildawn, oilfield, palace, pipeline, quarter, range, raqhrad, riyadh, riyadh2: riyadhDusk, riyadhnoon: riyadhNoon, riyadhdark: riyadhDark, riyadh3: riyadhDay, suez, suez2: suezEvening, suez3: suezNight, suez4: suezDawn, tuwaiq, zagros, zagros2: zagrosDay };
