@@ -3,7 +3,7 @@ import type { Look } from '../engine/gfx';
 import { clamp, wrap, yawOf } from '../core/math';
 import type { Anim } from '../sim/soldier';
 export class Act {
-  x = 0; y = 0; z = 0; yaw = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; mask = 1; anim: Anim = 'none'; show = true; look: (() => [number, number, number]) | null = null; speed = 0; relax = 1; aim = 0; eye = 1.64; gone = false; private path: [number, number][] = []; private then: (() => void) | null = null; /** Rides on something that moves. */ on: { x: number; y: number; z: number; yaw: number } | null = null; ox = 0; oy = 0; oz = 0; oyaw = 0; turnTo: number | null = null; /** Height of the floor, for people who walk indoors. */ floor: number | null = null;
+  x = 0; y = 0; z = 0; yaw = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; mask = 1; anim: Anim = 'none'; show = true; look: (() => [number, number, number]) | null = null; speed = 0; relax = 1; aim = 0; eye = 1.64; gone = false; private path: [number, number][] = []; private then: (() => void) | null = null; /** Rides on something that moves. */ on: { x: number; y: number; z: number; yaw: number } | null = null; ox = 0; oy = 0; oz = 0; oyaw = 0; turnTo: number | null = null; /** Rowers: where they are in the stroke, and on which side. */ stroke = 0; side = 1; /** Height of the floor, for people who walk indoors. */ floor: number | null = null;
   constructor(public model: string, public gun = '') { }
   at(x: number, y: number, z: number, yaw = this.yaw) { this.x = x; this.y = y; this.z = z; this.yaw = yaw; return this; }
   walk(pts: [number, number][], speed: number, then?: () => void) { this.path = [...pts]; this.speed = speed; this.then = then ?? null; return this; }

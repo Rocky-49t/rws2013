@@ -77,6 +77,8 @@ export const VEHS: Record<string, VehDef> = {
   shizzle: V({ id: 'shizzle', name: 'Shizzleflop', team: 'rir', type: 'heli', tracked: false, hp: 520, armor: [7, 6, 5, 5], speed: 40, acc: 7, turn: 1.1, tslew: 1.4, main: ['nose', 'rpods'], pitch: [-40, 12], trav: [-.5, .5], crew: 3, seats: 4, snd: 'heli', mass: 8, rotor: 8.4 }),
   rhib: V({ id: 'rhib', name: 'Assault boat', team: 'us', type: 'boat', tracked: false, hp: 620, armor: [8, 7, 7, 6], speed: 21, rev: 5, acc: 6, turn: 1.0, tslew: 2.2, main: ['sea50'], pitch: [-16, 40], crew: 3, seats: 4, snd: 'boat', mass: 7, draft: .1, lean: .016 }),
   gunboat: V({ id: 'gunboat', name: 'Patrol boat', team: 'rir', type: 'boat', tracked: false, hp: 460, armor: [12, 10, 10, 8], speed: 15, rev: 4, acc: 3, turn: .55, tslew: 1.1, main: ['aa23'], pitch: [-10, 60], crew: 5, snd: 'boat', mass: 40, draft: .1, lean: .008 }),
+  raft: V({ id: 'raft', name: 'Rubber boat', team: 'rir', type: 'boat', tracked: false, hp: 120, armor: [1, 1, 1, 1], speed: 4.4, rev: 1, acc: 1.5, turn: .4, main: [], crew: 1, snd: '', mass: 1, draft: .02, lean: .01 }),
+  ferry: V({ id: 'ferry', name: 'Ferry No. 6', team: 'civ', type: 'boat', tracked: false, hp: 6000, armor: [16, 16, 16, 10], speed: 5, rev: 3, acc: .5, turn: .1, main: [], crew: 1, snd: 'diesel', mass: 400, draft: .06, lean: .002 }),
   fueltruck: V({ id: 'fueltruck', name: 'Fuel truck', team: 'us', type: 'truck', tracked: false, hp: 190, armor: [7, 5, 5, 4], speed: 20, acc: 3, turn: .46, main: [], crew: 1, snd: 'truck', wheelR: .52, mass: 10 }),
 };
 export interface Difficulty { id: string; name: string; desc: string; dmg: number; err: number; react: number; regen: number; revives: number; hint: boolean }

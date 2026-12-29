@@ -84,3 +84,18 @@ export const suez: MapDef = {
 };
 /** The same place at the end of the day. */
 export const suezEvening: MapDef = { ...suez, id: 'suez2', name: 'Kilometer 83', base: 'suez', look: { sky: 'golden', turn: 300, exposure: .58, fog: .00016, fogFall: .008, fogBase: 20, fogTint: [1.10, .92, .74], contrast: 1.15, saturation: 1.2, gain: [1.08, .98, .88], dust: [.60, .42, .26, .34], shaft: .06, haze: .5, vignette: .32 } };
+
+/** July. No bridge yet, no hole in the wall yet; the ferry still lies at its landing, and three searchlights look at the water. */
+export const SN = {
+  /** Lamps on the west bank: two on the tank ramps, one at the landing. */ lamps: [[-117, -62], [-117, 62], [-99, 204]] as P2[], tower: [-101, 168] as P2, landing: [-88, 232] as P2, ferry: [-59.2, 232] as P2, tent: [-124, 207] as P2, kiosk: [-114, 218] as P2, terminal: [-132, 262] as P2, /** Where the boats leave, and where they are supposed to arrive. */ boats: 22, beach: 104, crest: [116, 22] as P2,
+};
+const july = (p: Parameters<MapDef['place']>[0]) => {
+  const put = p.put.bind(p), q = Object.create(p) as typeof p; q.put = (m, x, z, yaw, o) => o?.tag === 'bay' || o?.tag === 'plug1' || o?.tag === 'plug2' || m === 'bus' && x < -200 ? { m, x, y: 0, z, q: [0, 0, 0, 1], s: 1 } : put(m, x, z, yaw, o); suez.place(q); const H = p.height;
+  SN.lamps.forEach(([x, z], i) => { p.put('searchlight', x, z, 0, { tag: 'search' }); p.put('beamlamp', x, z, 90, { y: H(x, z) + 4.75, tag: 'lamp' + i }); p.put('generator', x - 6, z + (i ? 3 : -3), 0); });
+  p.put('guardtower', ...SN.tower, -90, { tag: 'post' }); p.line('sandbags', [-93, 213], [-93, 225], 3.1, { turn: 0 }); p.line('sandbags', [-93, 239], [-93, 251], 3.1, { turn: 0 }); for (const [m, x, z, y] of [['hesco4', -150, 223, 90], ['hesco4', -150, 241, 90], ['hesco4', -150, 219, 90], ['hesco4', -138, 190, 0], ['hesco4', -131, 190, 0], ['jersey', -112, 184, 0], ['jersey', -107, 183, 8], ['ammo', -97, 246, 90], ['ammo', -106, 199, 0], ['crate_l', -98, 249, 10], ['crate', -100, 250.6, 30], ['fuelbarrel', -88, 250, 0], ['fuelbarrel', -87, 250.7, 0], ['barrel', -96, 217, 0], ['table', -106, 236.5, 80], ['chair', -106.4, 238, 170], ['chair', -105.4, 235, 10], ['sandbags', -146, 230, 70], ['ammo', -142, 236, 90]] as [string, number, number, number][]) p.put(m, x, z, y);
+  { const t = p.put('tent', ...SN.tent, 90, { tag: 'aid' }); p.inside(t, 'bunk', -2.2, 1.6, 0); p.inside(t, 'bunk', 0, 1.6, 0); p.inside(t, 'bunk', 2.2, 1.6, 0); p.inside(t, 'crate', 3.2, -1.4, 20); const b = p.put('board', -119.4, 200.6, 100); p.sign('sign_aid', b.x, b.y + 1.5, b.z + .1, 100, 2, 1.25); }
+  p.put('flagpole', -104, 252, 0); p.sign('flag_egy', -104, H(-104, 252) + 8, 252, 240, 3.6, 2.4, { flag: true }); for (const [x, z] of [[-100, 256], [-104, 226]]) p.put('lamp', x, z, 90);
+};
+export const suezNight: MapDef = { ...suez, id: 'suez3', name: 'The canal, July', base: 'suez', packs: [...suez.packs, 'crossing', 'breakfast'], place: july, look: { sky: 'night', turn: 250, exposure: .30, sunK: .62, ambK: .40, fog: .0010, fogFall: .012, fogTint: [.52, .64, .84], contrast: 1.12, saturation: .98, gain: [.95, .99, 1.08], dust: [.30, .33, .38, .08], shaft: 0, haze: .06, vignette: .32 }, night: { x: -110, z: 110, size: 620, k: 5.2, windows: .30, glow: 2.4 } };
+/** The same night, when it stops being one. */
+export const suezDawn: MapDef = { ...suez, id: 'suez4', name: 'The canal, July', base: 'suez', packs: [...suez.packs, 'crossing', 'breakfast'], place: july, look: { sky: 'dawn', turn: 235, exposure: .50, sunK: 1.2, ambK: .80, fog: .0010, fogFall: .03, fogBase: 2, fogMax: .9, fogTint: [1.0, .92, .96], contrast: 1.14, saturation: 1.12, gain: [1.05, .99, .98], dust: [.46, .38, .32, .26], shaft: .05, haze: .3, vignette: .32 } };
