@@ -28,7 +28,7 @@ const wall = (d: number) => d < 11 ? 0 : d < 25 ? (d - 11) * .17 : 2.4 + (d - 25
 export const goat: MapDef = {
   id: 'goat', name: 'Goat Pass, southeastern Turkey', size: 5400, n: 1537, m: 1024, seed: 67, packs: ['zagros', 'props', 'nature', 'desert', 'home', 'goatpass'],
   dem: { lat: 37.22935, lon: 44.08139, km: 7, scale: .72, smooth: 5 },
-  look: { sky: 'dawn', turn: -60, sunDir: [.86, .30, .36], exposure: .60, fog: .00022, fogFall: .010, fogBase: 40, fogMax: .84, fogTint: [.97, .95, 1.04], contrast: 1.13, saturation: 1.12, gain: [1.02, 1.0, 1.0], dust: [.46, .40, .32, .14], shaft: .06, haze: .15, vignette: .3 },
+  look: { sky: 'dawn', turn: -60, sunDir: [.85, .42, .16], exposure: .60, fog: .00022, fogFall: .010, fogBase: 40, fogMax: .84, fogTint: [.97, .95, 1.04], contrast: 1.13, saturation: 1.12, gain: [1.02, 1.0, 1.0], dust: [.46, .40, .32, .14], shaft: .06, haze: .15, vignette: .3 },
   ground: { layers: ['rocky', 'scrub', 'gravelsand', 'dirt', 'rubble', 'cliff'], tints: ['#a3957c', '#8b8662', '#9a9284', '#94826a', '#978f82', '#a59a88'], tiles: [4.4, 3.4, 4, 3, 3.2, 14], strata: .5 },
   roads: [
     { pts: GP.north, w: 5.4, kind: 'dirt', blend: 12, grade: .24 }, { pts: GP.climb, w: 2.6, kind: 'dirt', blend: 7, grade: .5, loose: true }, { pts: GP.valley, w: 4.6, kind: 'dirt', blend: 10 },

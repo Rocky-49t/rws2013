@@ -7,6 +7,8 @@ import skies from './skies.json';
 
 const turned = (v: number[], a: number) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
 /** Turns the ambient light (nine spherical harmonics per colour) around the vertical axis. */
+/** Where the light of a look comes from. The shadows of the mountains are worked out with it before the look itself is set. */
+export function sunOf(k: Look): number[] { const v = k.sunDir ?? turned((skies[k.sky] as any).sun, (k.turn ?? 0) * Math.PI / 180), l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
 function turnSH(L: number[][], a: number) {
   if (!a) return L; const o = L.map(q => [...q]), c = Math.cos(a), s = Math.sin(a), A = 1.092548 / 2, B = .315392, C = .546274;
   for (let k = 0; k < 3; k++) { const [x, , z] = turned([L[3][k], 0, L[2][k]], a); o[3][k] = x; o[2][k] = z; const xy = A * L[4][k], yz = A * L[5][k], xz = A * L[7][k], zz = 2 * B * L[6][k], xx = -B * L[6][k] + C * L[8][k]; const p = turned([xy, 0, yz], a), xx2 = c * c * xx + 2 * c * s * xz + s * s * zz, zz2 = s * s * xx - 2 * c * s * xz + c * c * zz, xz2 = -c * s * xx + (c * c - s * s) * xz + c * s * zz; o[4][k] = p[0] / A; o[5][k] = p[2] / A; o[7][k] = xz2 / A; o[6][k] = zz2 / (2 * B); o[8][k] = (xx2 + B * o[6][k]) / C; } return o;
@@ -75,7 +77,7 @@ export class Gfx {
     this.pComp.uni.uRes.value.set(w, h); this.pFinal.uni.uPx.value.set(1 / w, 1 / h); this.stats.scale = s;
   }
   setLook(k: Look) {
-    this.look = k; const s = skies[k.sky] as any; const sunK = k.sunK ?? 1, ambK = k.ambK ?? 1; const ta = (k.turn ?? 0) * Math.PI / 180; U.uTurn.value.set(Math.cos(ta), Math.sin(ta)); U.uSunDir.value.fromArray(k.sunDir ?? turned(s.sun, ta)).normalize(); U.uSunCol.value.fromArray(s.sunE).multiplyScalar(sunK); const sh = turnSH(s.sh, ta); U.uSH.value.forEach((v, i) => v.fromArray(sh[i]).multiplyScalar(ambK)); U.uEnvK.value = ambK;
+    this.look = k; const s = skies[k.sky] as any; const sunK = k.sunK ?? 1, ambK = k.ambK ?? 1; const ta = (k.turn ?? 0) * Math.PI / 180; U.uTurn.value.set(Math.cos(ta), Math.sin(ta)); U.uSunDir.value.fromArray(sunOf(k)); U.uSunCol.value.fromArray(s.sunE).multiplyScalar(sunK); const sh = turnSH(s.sh, ta); U.uSH.value.forEach((v, i) => v.fromArray(sh[i]).multiplyScalar(ambK)); U.uEnvK.value = ambK;
     const ft = k.fogTint ?? [1, 1, 1]; U.uFogCol.value.fromArray(s.horizonAway).lerp(new THREE.Vector3().fromArray(s.horizon), .5).multiply(new THREE.Vector3(...ft)).multiplyScalar(.8); U.uFogSun.value.fromArray(s.horizonSun).multiply(new THREE.Vector3(...ft)).multiplyScalar(.9);
     U.uFog.value.set(k.fog ?? .00035, k.fogFall ?? .012, k.fogBase ?? 0, k.fogMax ?? 1); if (k.dust) U.uDust.value.fromArray(k.dust); U.uSnow.value.fromArray(k.snow ?? [0, 1, 0]); U.uWet.value.fromArray(k.wet ?? [0, 0, 0]); const c = this.pComp.uni; c.uExp.value = k.exposure ?? 1; c.uGain.value.fromArray(k.gain ?? [1, 1, 1]); c.uLift.value.fromArray(k.lift ?? [0, 0, 0]); c.uGrade.value.set(k.contrast ?? 1.06, k.saturation ?? 1, k.vignette ?? .35, .022); c.uAdaptAmt.value = k.adapt ?? .55; c.uExpLim.value.y = k.adaptMax ?? 2.6; this.fx.haze = k.haze ?? 0; this.skyMat.uniforms.uSkyK.value = ambK; (this.skyMat.uniforms.uSmokeSky.value as THREE.Vector4).fromArray(k.smoke ?? [0, 0, 0, 0]);
     c.uShaftCol.value.copy(U.uSunCol.value).multiplyScalar(k.shaft ?? .035);

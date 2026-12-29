@@ -56,7 +56,7 @@ function stranded(m: Mission) {
   }());
 }
 function troupe(m: Mission, fresh: boolean) {
-  const s = m.sim, v = m.vars as V, q = family(m, 'Theater', [{ x: ST.x + 11, z: ST.z + 20, model: 'officer', yaw: 3.0, name: 'Fadel Qorri' }, { x: ST.x + 28, z: ST.z + 22, model: 'woman_w', yaw: 2.6, name: 'Wardrobe', tint: [.80, .52, .44] }, ...([[-52, -10, 'rir'], [-14, -32, 'rir'], [26, -26, 'rir'], [16, 26, 'man_w'], [6, 24, 'rir'], [21, 29, 'man_w'], [-36, 2, 'rir']] as const).map(([x, z, k]) => ({ x: ST.x + x, z: ST.z + z, model: k, yaw: s.rng.range(0, 6), tint: (k === 'man_w' ? [.9, .86, .74] : [1, 1, 1]) as T3 }))]); m.crew.qorri = q.m[0]; m.crew.costume = q.m[1];
+  const s = m.sim, v = m.vars as V, q = family(m, 'Theater', [{ x: ST.x + 11, z: ST.z + 20, model: 'officer', yaw: 3.0, name: 'Fadel Qorri' }, { x: ST.x + 28, z: ST.z + 22, model: 'woman_w', yaw: 2.6, name: 'Wardrobe', tint: [.26, .44, .46] }, ...([[-52, -10, 'rir'], [-14, -32, 'rir'], [26, -26, 'rir'], [16, 26, 'man_w'], [6, 24, 'rir'], [21, 29, 'man_w'], [-36, 2, 'rir']] as const).map(([x, z, k]) => ({ x: ST.x + x, z: ST.z + z, model: k, yaw: s.rng.range(0, 6), tint: (k === 'man_w' ? [.9, .86, .74] : [1, 1, 1]) as T3 }))]); m.crew.qorri = q.m[0]; m.crew.costume = q.m[1];
   if (!fresh) { if (v.troupe === 'home') { for (const a of q.m) a.hidden = true; q.m.forEach(a => { a.x = -2900; a.z = -2900; a.ghost = true; }); } } return q;
 }
 

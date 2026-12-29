@@ -100,5 +100,8 @@ def mphone(m):
     m.ground = False; R_ = Mat('polymer', '#9c1512', 0, .18, .02); m.box((0, .035, 0), (.20, .07, .17), R_, b=.025, seg=3, taper=(.8, .75)); m.box((0, .085, .012), (.12, .05, .05), R_, b=.016, seg=2); m.cyl((0, .066, -.05 + .10), .042, .012, Mat('steel', '#d8ae4e', 1, .3, .05), 'y', 24, r=(30, 0, 0)) ; m.tube([(-.115, .125, .012), (-.06, .150, .012), (.06, .150, .012), (.115, .125, .012)], .014, R_, 10); [m.cyl((s * .115, .112, .012), .028, .036, R_, 'y', 18, b=.008) for s in (-1, 1)]
     m.tube([(-.115, .10, .02), (-.17, .02, .05), (-.16, .008, -.06), (-.10, .012, -.09)], .005, BLK, 6, d=1)
 def pages(m): m.ground = False; [m.box((0, .003 + k * .006, 0), (.215, .0056, .285), PAP(('#efe7d2', '#f4efe2')[k % 2]), r=(0, math.sin(k * 2.2) * 3, 0), b=.001, seg=1) for k in range(4)]
-ALL = {k: globals()[k] for k in ('mvhall', 'typer', 'mdesk', 'mdeskr', 'mdrawer', 'mchair', 'capsule', 'globes', 'numboard', 'mtv', 'lectern', 'wordbin', 'fbin', 'mphone', 'pages')}
+def phonecone(m):
+    """A megaphone. It has a very good voice."""
+    m.ground = False; W_ = Mat('polymer', '#e6dfcc', 0, .4, .04); R_ = Mat('polymer', '#9c1512', 0, .3, .04); m.lathe([(.020, 0), (.030, .02), (.034, .10), (.050, .17), (.082, .235), (.112, .262), (.115, .268), (.104, .262), (.074, .23), (.040, .165), (.012, .11), (0, .11)], W_, (0, .115, -.12), axis='z', seg=36); m.lathe([(.034, .0), (.040, .004), (.040, .055), (.034, .06)], R_, (0, .115, -.075), axis='z', seg=30, d=1); m.lathe([(.111, 0), (.1185, .003), (.1185, .012), (.111, .014)], R_, (0, .115, .138), axis='z', seg=36, d=1); m.box((0, .045, -.05), (.026, .085, .034), BLK, r=(12, 0, 0), b=.008, seg=2); m.box((0, .060, -.028), (.010, .022, .012), R_, b=.003, seg=1, d=1)
+ALL = {k: globals()[k] for k in ('mvhall', 'typer', 'mdesk', 'mdeskr', 'mdrawer', 'mchair', 'capsule', 'globes', 'numboard', 'mtv', 'lectern', 'wordbin', 'fbin', 'mphone', 'pages', 'phonecone')}
 PACKS = {'ministry': list(ALL)}
