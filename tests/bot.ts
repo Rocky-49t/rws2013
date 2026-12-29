@@ -2,6 +2,7 @@
 import { CANYON, along, mark } from '../src/maps/range';
 import { clamp, dist2, wrap, yawOf } from '../src/core/math';
 import { HIGHWAY } from '../src/missions/s5';
+import { NIGHTS } from '../src/missions/night';
 import { fillIn } from '../src/game/form';
 import type { Goal, Mission } from '../src/game/mission';
 import { hostile } from '../src/sim/defs';
@@ -37,6 +38,8 @@ export class Bot {
       this.st += dt; if (this.st > 2) { this.st = 0; if (Math.hypot(s.x - this.lx, s.z - this.lz) < .6 && d > 4 && this.back <= 0) { this.stuck++; this.back = 2; this.side = -this.side; } this.lx = s.x; this.lz = s.z; } return;
     }
     if (veh?.def.small) { this.buzz(dt, veh); return; }
+    // lamps that see warmth: stop in time, wait until it is cold and dark, use a stove where a light never looks away
+    const N = veh && NIGHTS.get(m); if (N && N.rule && veh) { const g = this.goal(); if (N.duck()) { this.note = `rock ${g?.id} heat ${N.heat.toFixed(2)} hp ${veh.hp.toFixed(0)}`; if (p.kits > 0 && veh.hp < veh.def.hp * .6 && N.off && !N.lit) c.dress = true; return; } if (N.off && N.heat > .12 && N.live) { this.note = 'cooling'; return; } if (g?.id === 'still' || g?.id === 'off') return; if (g?.id === 'four' && N.left > 0 && dist2(veh.x, veh.z, g.at!()![0], g.at!()![2]) < 60 && !N.stoves.length) { const l = N.lamps[0]; if (!l.sees({ v: veh }, 9)) { /* somewhere it can see */ } else { c.use = Math.floor(m.time * 3) % 2 === 0; return; } } if (g?.id === 'rope') { const L = m.labels.find(q => q.id === 'tap')?.at(); if (L) { this.ear = [L[0], L[2]]; this.earT = m.time; } const at = this.ear ?? [-500, 330], d = dist2(veh.x, veh.z, at[0], at[1]); if (d < 14 || !this.ear && d < 260 || this.ear && m.time - this.earT > 14 && d < 300) { this.note = 'listening'; return; } g.at = () => [at[0], m.sim.height(at[0], at[1]) + 2, at[1]]; } }
     if (veh && sim.world.def.id === 'mint' && veh.def.id === 'fahd' && this.haul(dt, veh, t && t.alive ? t : null, want, wp)) return;
     if (veh?.def.type === 'heli' && !veh.auto) { this.fly(dt, veh, t && t.alive ? t : null); return; }
     // a long shot at something that is not a person
@@ -105,7 +108,7 @@ export class Bot {
     this.back -= dt; if (this.back > 0) { c.mz = -1; c.mx = e > 0 ? 1 : -1; } else { c.mx = clamp(-e * 2.4, -1, 1); c.mz = v.v < vmax - .5 ? 1 : v.v > vmax + 1.5 ? -1 : 0; if (vmax < .8) { c.mz = 0; c.jump = true; } } this.st += dt; if (this.st > 2) { this.st = 0; if (dist2(v.x, v.z, this.lx, this.lz) < 1 && vmax > 3 && this.back <= 0) { this.stuck++; this.back = 1.8; } this.lx = v.x; this.lz = v.z; }
     if (t) { const D = Math.max(6, dist2(t.x, t.z, v.x, v.z)), ey = wrap(want - s.ay), ep = wp - s.ap, k = clamp(dt * 9 * this.skill, 0, 1), tol = clamp((t.isV ? 1.6 : .55) / D, .006, .2); c.lx = -clamp(ey * k, -.3, .3); c.ly = -clamp(ep * k, -.2, .2); if (Math.abs(ey) < tol && Math.abs(ep) < tol * 1.4 && Math.abs(wrap(v.wantY - v.yaw - v.ty)) < .06) c.fire = true; } else { c.lx = -clamp(wrap(v.yaw - s.ay) * .1, -.2, .2); c.ly = -clamp((-.04 - s.ap) * .1, -.1, .1); } return true;
   }
-  private dull = 0; private jam = 0; private low = 0; private wall = 0;
+  private ear: [number, number] | null = null; private earT = 0; private dull = 0; private jam = 0; private low = 0; private wall = 0;
   /** Flies something small from a chair: through things rather than over them, and drops what it carries. */
   private buzz(dt: number, v: any) {
     const m = this.m, p = m.p, c = p.ctl, s = p.s, sim = m.sim, W = sim.world.solids; if (p.farUse) { if (m.goals.some(q => q.id === 'down' && q.state === 'on')) { c.sink = true; } c.use = Math.floor(m.time * 3) % 2 === 0; return; }

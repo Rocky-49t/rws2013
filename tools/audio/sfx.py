@@ -254,6 +254,17 @@ def creak(): sec = R.uniform(1.6, 2.3); q = t(sec); f = 95 * R.uniform(.8, 1.3) 
 def snap(): sec = 1.6; q = t(sec); tw = np.sin(2 * np.pi * np.cumsum(620 * np.exp(-q * 1.2) * (1 + .05 * np.sin(2 * np.pi * 31 * q))) / SR) * dec(sec, .25, .002); return fade(norm(sat(mix(sec, (hp(friedlander(.01, 1.4), 500), 0, 3), (hp(noise(.05) * dec(.05, .006), 900), 0, 2), (tw, .004, .8), (whoosh(.5, 900, 5200, .3, 1), .03, .7), (imp_metal(1.6), .42, .6)), 1.5), .95), 0, .3)
 def ding(): return fade(norm(ring(1.9, [2093, 4186, 5610, 6980], [.55, .30, .16, .08], [1, .45, .25, .12]) + mix(1.9, (click([5200, 7100], .01), 0, .4)), .5), 0, .3)
 add('bong', lambda: bong(), 4, 48); add('dong', lambda: bong(2.1, 1.1, .26, .7), 5, 40); add('thunk', thunk, 3, 40); add('creak', creak, 3, 40); add('snap', snap, 1, 48); add('ding', ding, 1, 32)
+# a cold diesel: the electric motor strains, the engine coughs twice, and then it catches; and the same engine being told to be quiet
+def starter():
+    sec = 1.5; q = t(sec); f = np.where(q < .62, 88 + 70 * np.clip(q / .5, 0, 1) + 9 * np.sin(2 * np.pi * 8.5 * q), 0); w = lp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)), 1500) * np.clip(q / .03, 0, 1) * np.clip((.66 - q) / .05, 0, 1); x = mix(sec, (w, 0, .5), (click([700, 1500, 2600], .02), 0, .6))
+    for a, g in ((.40, .5), (.54, .8), (.64, 1), (.72, 1), (.795, 1), (.865, .95), (.93, .9), (.99, .85), (1.05, .8), (1.11, .7), (1.17, .6), (1.23, .5), (1.29, .4), (1.35, .3)): x += mix(sec, (lp(noise(.12) * dec(.12, .03, .004), 520, 2), a, 5 * g), (sweep(.12, 120, 52, .03) * dec(.12, .04), a, 1.1 * g), (bp(noise(.06) * dec(.06, .012), 700, 2600), a, .5 * g))
+    return fade(norm(sat(x, 1.3), .8), .002, .16)
+def stall():
+    sec = 1.5; x = np.zeros(n(sec)); a = 0.0; d = .062; g = 1.0
+    while a < 1.05: x += mix(sec, (lp(noise(.13) * dec(.13, .032, .004), 460, 2), a, 5 * g), (sweep(.13, 104, 44, .03) * dec(.13, .045), a, 1.0 * g)); a += d; d *= 1.21; g *= .86
+    return fade(norm(mix(sec, (sat(x, 1.2), 0, 1), (bp(noise(.9) * dec(.9, .3, .1), 500, 2400), .1, .10), (click([430, 880, 1700], .05), 1.02, .22)), .7), .002, .2)
+def canknock(): b = R.uniform(.96, 1.05); return fade(norm(mix(1.0, *[(mix(.4, (ring(.38, [412 * b, 655 * b, 1130 * b, 1980 * b], [.07, .05, .03, .015], [1, .8, .5, .3]), 0, 1), (lp(noise(.04) * dec(.04, .006), 2400), 0, 1.5)), o, g) for o, g in ((0, .9), (.27, 1), (.54, .85))]), .75), 0, .15)
+add('starter', starter, 2, 48); add('stall', stall, 2, 48); add('canknock', canknock, 2, 40)
 # the Ministry of Victory: sixty-six letters, a red stamp, and a pipe that brings the news in
 def key(): return fade(norm(mix(.16, (hp(noise(.012) * dec(.012, .0014), 1700), .004, 1.5), (ring(.12, [R.uniform(1500, 1900), R.uniform(2900, 3500), 5200], [.010, .007, .004], [1, .6, .3]), .004, .8), (lp(noise(.05) * dec(.05, .010), 900), .006, 2.4), (click([R.uniform(700, 900), 2100], .006, .2), .05, .25)), .55), 0, .03)
 def carriage(): z = np.zeros(n(.5)); [z.__iadd__(mix(.5, (click([2300, 3900], .004, .6), i * .011, .22 + .1 * (i % 3 == 0)))) for i in range(30)]; return fade(mix(1.25, (norm(ring(1.0, [2637, 5274, 7100], [.32, .16, .08], [1, .4, .2]), .5), 0, .55), (z, .26, 1), (bp(noise(.36) * np.sin(np.linspace(0, np.pi, n(.36))), 900, 4200), .26, .16), (imp_metal(.7), .62, .7)), 0, .12)
