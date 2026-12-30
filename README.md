@@ -2,7 +2,7 @@
 
 A campaign shooter that runs in the browser. May 2013: Ririqia invades three countries before breakfast, and announces that it has already won. You play both sides of what happens next.
 
-**Status: Round 3 of 3 has begun.** The whole Coalition campaign is finished: twelve missions, the Detroit interlude, the epilogue and five side operations. The first two of the five Ririqian chapters are finished as well: five missions and two interludes. The rest comes next. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status: Round 3 of 3 has begun.** The whole Coalition campaign is finished: twelve missions, the Detroit interlude, the epilogue and five side operations. The first three of the five Ririqian chapters are finished as well, and the fourth has begun: eight missions and three interludes so far. The rest comes next. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 **The Coalition: *Somebody Else's Desert***
 
@@ -36,6 +36,10 @@ Side operations: Coo Tar Air, Hog Season, Dead Letters, Return to Sender and The
 | Inventory | Captain Ruqan | One medal for every missile crew, and a bombing that goes by the numbers |
 | Pearl of the Desert | Major Zarqa and Lieutenant Qirro | The storming of Riyadh, with four real tanks and twelve inflatable ones |
 | Form 67,000 | Raqi | A letter for which there is no form |
+| The Wrong Side of the Canal | Captain Ruqan | Twenty-seven guards cross the Suez Canal at night, and four divisions are sure to follow |
+| Goat Pass | Captain Qirro | A minefield, a map that the Supreme Leader drew when he was six, and a goat |
+| Form 12-B: Minor Inconvenience | Raqi | Three tubes, one photograph and several people who were never there |
+| Night of the Lanterns | Major Zarqa | Nine tanks in a dust storm, and lights that can see heat |
 
 ## Playing
 
