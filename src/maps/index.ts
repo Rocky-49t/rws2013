@@ -16,7 +16,7 @@ import { mint } from './mint';
 import { office } from './office';
 import { oildawn, oilfield } from './oilfield';
 import { under, victory, victorydawn } from './silo';
-import { bunker, bunkerq, palace, palaceg, palacen } from './palace';
+import { bunker, bunkerq, palace, palaceg, palacen, school } from './palace';
 import { quarter } from './quarter';
 import { raqhrad } from './raqhrad';
 import { range } from './range';
@@ -25,4 +25,4 @@ import { riyadh, riyadhDay, riyadhDusk, riyadhNoon, riyadhDark } from './riyadh'
 import { suez, suezDawn, suezEvening, suezNight } from './suez';
 import { tuwaiq, tuwaiqDawn, tuwaiqEve, tuwaiqNight } from './tuwaiq';
 import { zagros, zagrosDay } from './zagros';
-export const MAPS: Record<string, MapDef> = { under, victory, victorydawn, airbase, ashfall, border, borderdawn, bunker, bunkerq, palacen, palaceg, capital, cootar, detroit, edge, goat, goat2: goatDay, hurst, jeddah, marsh, marsh_d: marshDusk, ring5, ringx, ringb, ring9, ministry, mint, office, oildawn, oilfield, palace, pipeline, quarter, range, raqhrad, raqqum, raqqum2: raqqumDusk, riyadh, riyadh2: riyadhDusk, riyadhnoon: riyadhNoon, riyadhdark: riyadhDark, riyadh3: riyadhDay, suez, suez2: suezEvening, suez3: suezNight, suez4: suezDawn, tuwaiq, tuwaiq2: tuwaiqEve, tuwaiq3: tuwaiqNight, tuwaiq4: tuwaiqDawn, zagros, zagros2: zagrosDay };
+export const MAPS: Record<string, MapDef> = { under, victory, victorydawn, airbase, ashfall, border, borderdawn, bunker, bunkerq, palacen, palaceg, school, capital, cootar, detroit, edge, goat, goat2: goatDay, hurst, jeddah, marsh, marsh_d: marshDusk, ring5, ringx, ringb, ring9, ministry, mint, office, oildawn, oilfield, palace, pipeline, quarter, range, raqhrad, raqqum, raqqum2: raqqumDusk, riyadh, riyadh2: riyadhDusk, riyadhnoon: riyadhNoon, riyadhdark: riyadhDark, riyadh3: riyadhDay, suez, suez2: suezEvening, suez3: suezNight, suez4: suezDawn, tuwaiq, tuwaiq2: tuwaiqEve, tuwaiq3: tuwaiqNight, tuwaiq4: tuwaiqDawn, zagros, zagros2: zagrosDay };
