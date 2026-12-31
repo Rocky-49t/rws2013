@@ -12,7 +12,7 @@ export class Gun {
   reload(): boolean { if (this.rl > 0 || this.spare <= 0 || this.mag >= this.def.mag) return false; this.rl = this.rlT = this.def.rl[this.mag ? 0 : 1] * (this.att.includes('mag') ? .78 : 1); return true; }
   step(dt: number): boolean { this.cool = Math.max(0, this.cool - dt); this.bt += dt; if (this.bt > .28) this.burst = 0; if (this.rl > 0) { this.rl -= dt; if (this.rl <= 0) { this.rl = 0; const keep = this.mag > 0 && this.def.cls !== 'mg' && this.def.cls !== 'launcher' ? 0 : 0; const n = Math.min(this.def.mag - this.mag + keep, this.spare); this.mag += n; this.spare -= n; return true; } } return false; }
 }
-export type Anim = 'none' | 'throw' | 'cheer' | 'salute' | 'surrender' | 'wounded' | 'sit' | 'ground' | 'wave' | 'march' | 'point' | 'type' | 'talk' | 'melee' | 'dead' | 'revive' | 'drive' | 'carry' | 'desk' | 'row';
+export type Anim = 'none' | 'throw' | 'cheer' | 'salute' | 'surrender' | 'wounded' | 'sit' | 'ground' | 'wave' | 'march' | 'point' | 'type' | 'talk' | 'melee' | 'dead' | 'revive' | 'drive' | 'carry' | 'desk' | 'row' | /** A book in the left hand. */ 'read' | 'write';
 export type Mode = 'idle' | 'hold' | 'attack' | 'follow' | 'patrol' | 'retreat' | 'script';
 export interface Order { mode: Mode; x: number; z: number; r: number; pts?: [number, number][]; yaw?: number; at?: number }
 export type Target = Soldier | Vehicle;

@@ -11,7 +11,7 @@ CLOTH = [Mat('fabric', c, 0, 1, .1) for c in ('#8a3a32', '#3f5870', '#b08a42', '
 # ---------------------------------------------------------------- what grows
 def blades(m, spots, h, n, w, cols, plume, lean=.16, seed=1):
     """Reeds: a stem that is only a line, long leaves that hang to one side, and a plume that the wind made up its mind about."""
-    rng = np.random.default_rng(seed); G = [Mat('leaf', c, 0, 1, 0, trans=1) for c in cols]; P = Mat('leaf', plume, 0, 1, 0, trans=1); parts = [([], []) for _ in G]; PV = []; PF = []
+    rng = np.random.default_rng(seed); G = [Mat('leaf', c, 0, 1, 0, trans=1) for c in cols]; P = Mat('leaf', plume, 0, 1, 0, trans=1); parts = [([], []) for _ in G]; PV = []; PF = []; pk = min(1, h / 2.7) if h > .6 else 0
     def quad(V, F, pts): b = len(V); V.extend(pts); k = tuple(range(b, b + len(pts))); F.append(k); F.append(k[::-1])
     for i in range(n[m.lod]):
         x, z, r = spots[int(rng.integers(len(spots)))]; a = rng.uniform(0, 6.283); q = r * math.sqrt(rng.uniform(0, 1)); p = np.array([x + math.cos(a) * q, -.5, z + math.sin(a) * q]); H = h * rng.uniform(.72, 1.12) + .5; ww = w[m.lod] * rng.uniform(.75, 1.3); b = rng.uniform(0, 6.283); s = np.array([math.cos(b), 0, math.sin(b)]) * ww; l = np.array([.9 + rng.normal() * .5, 0, .35 + rng.normal() * .5]) * lean * H; c = p + np.array([l[0] * .35, H * .55, l[2] * .35]); t = p + np.array([l[0], H, l[2]]); V, F = parts[i % len(G)]
@@ -19,11 +19,12 @@ def blades(m, spots, h, n, w, cols, plume, lean=.16, seed=1):
         else: quad(V, F, [p - s * .5, p + s * .5, c + s * .55, c - s * .55]); quad(V, F, [c - s * .55, c + s * .55, t + s * .12, t - s * .12])
         if m.lod == 0:
             for k in range(2): e = rng.uniform(0, 6.283); y = rng.uniform(.4, .85); o = p + (t - p) * y; d = np.array([math.cos(e), .35, math.sin(e)]) * H * .20; u = np.array([-math.sin(e), 0, math.cos(e)]) * .035; quad(V, F, [o - u, o + u, o + d + u * .4 - [0, H * .02, 0], o + d - u * .4 - [0, H * .02, 0]])
-        if i % 3 == 0 and m.lod == 2: g = s / ww * .13; quad(PV, PF, [t - g + [0, -.1, 0], t + g + [0, -.1, 0], t + [l[0] * .05, .42, 0]])
-        elif i % 3 == 0: d = np.array([l[0], -.12 * H, l[2]]) / H * .9; g = s / ww * (.055, .09, .17)[m.lod]; quad(PV, PF, [t - g * .4, t + g * .4, t + np.array([0, .24, 0]) + g + d * .3, t + np.array([0, .44, 0]) + d * .5, t + np.array([0, .24, 0]) - g + d * .3])
+        if not pk: continue
+        if i % 3 == 0 and m.lod == 2: g = s / ww * .11 * pk; quad(PV, PF, [t - g + [0, -.1 * pk, 0], t + g + [0, -.1 * pk, 0], t + [l[0] * .05, .38 * pk, 0]])
+        elif i % 3 == 0: d = np.array([l[0], -.12 * H, l[2]]) / H * .9; g = s / ww * (.055, .08, .17)[m.lod] * pk; d = d * pk; quad(PV, PF, [t - g * .4, t + g * .4, t + np.array([0, .24 * pk, 0]) + g + d * .3, t + np.array([0, .44 * pk, 0]) + d * .5, t + np.array([0, .24 * pk, 0]) - g + d * .3])
     for (V, F), g in zip(parts, G):
         if V: m.add(V, F, g, smooth=5)
-    m.add(PV, PF, P, smooth=5)
+    if PV: m.add(PV, PF, P, smooth=5)
 GREEN = ('#6f7a3c', '#8a8a48', '#a3955a', '#5d6b36'); DRY = ('#a08c52', '#b59d62', '#8c7a48', '#767a44')
 def reeds(m): blades(m, [(0, 0, 1.7), (1.6, .8, 1.3), (-1.5, .9, 1.4), (.3, -1.7, 1.3)], 3.3, (230, 74, 20), (.05, .13, .40), GREEN, '#c9b48c', seed=3); m.cols = []
 def reeds_d(m): blades(m, [(0, 0, 1.5), (1.4, -.9, 1.2), (-1.3, 1.1, 1.2)], 2.9, (190, 60, 17), (.05, .13, .38), DRY, '#d8c7a2', .24, seed=5); m.cols = []
@@ -102,6 +103,22 @@ def handcart(m):
     m.tube([(-.42, .92, -1.7), (.42, .92, -1.7)], .03, PLK, 6, d=2)
     with m.at(0, .62, .1): bpile(m, 6, 10)
     m.cols = []; m.col((0, .8, .1), (1.4, 1.5, 2.0))
+def crutch(m):
+    """Somebody made it out of a rifle rest, a mop, and the sleeve of a uniform."""
+    m.cyl((0, .66, 0), .017, 1.28, PLK, 'y', (10, 6, 4)[m.lod], b=.003); m.box((0, 1.31, 0), (.05, .05, .24), PLK, b=.015, seg=1); m.cyl((0, 1.335, 0), .034, .22, Mat('fabric', '#7a7450', 0, .95, .8), 'z', (10, 6, 4)[m.lod], b=.01); m.cyl((0, .02, 0), .024, .04, BLK, 'y', 8, d=1); m.cyl((0, .92, .05), .013, .13, PLK, 'z', 6, d=1)
+    m.cols = []
+def logbook(m):
+    """Rima's book, open. It is a school exercise book, and it balances."""
+    PG = Mat('flat', '#e6dcc0', 0, .95, 0); INK = Mat('flat', '#39405a', 0, .9, 0); CV = Mat('fabric', '#39583f', 0, .9, .2)
+    for q in (-1, 1): m.box((q * .086, .005, 0), (.168, .008, .238), CV, b=.002, r=(0, 0, q * 7)); m.box((q * .084, .014, 0), (.160, .010, .228), PG, b=.002, r=(0, 0, q * 7))
+    if m.lod < 2:
+        for q in (-1, 1): [m.box((q * .082, .0205 + abs(q) * .0, -.095 + i * .017), (.13 * (.55 + .45 * abs(math.sin(i * 2.3 + q))), .0012, .0022), INK, b=0, r=(0, 0, q * 7)) for i in range(12)]
+    m.cyl((.10, .034, .05), .0035, .15, Mat('paint', '#c98a2a', 0, .8, .1), 'x', 6, d=1); m.cols = []
+def stopline(m):
+    """The line at a checkpoint that is not there any more."""
+    W = Mat('flat', '#cfccc0', 0, .95, 0); rng = np.random.default_rng(4); x = -2.05
+    while x < 2.0: w = rng.uniform(.25, .7); d = rng.uniform(.30, .44); m.box((x + w / 2, 0, rng.uniform(-.03, .03)), (w - rng.uniform(.01, .06), .012, d), W, b=0); x += w
+    m.cols = []
 def wheel(m, x, y, z, r, w, hub='#a8321f'):
     m.cyl((x, y, z), r, w, TYRE, 'x', (22, 14, 8)[m.lod], b=.05); m.cyl((x, y, z), r * .56, w + .03, Mat('paint', hub, .1, .9, .9), 'x', (16, 10, 6)[m.lod], b=.01); m.cyl((x, y, z), r * .16, w + .1, STL, 'x', 8, d=1)
     if m.lod == 0: [m.box((x + s * w * .27, y + math.sin(a) * r, z + math.cos(a) * r), (w * .5, .05, .07), TYRE, r=(-math.degrees(a), s * 24, 0), b=0) for i in range(18) for s, a in ((-1, i * .349), (1, i * .349 + .17))]
@@ -156,7 +173,7 @@ def mpier(m):
     m.ground = False; m.box((0, -1.62, 0), (8.6, .6, 1.2), CON, b=.05, seg=1); [m.cyl((x, -4.6, 0), .48, 5.6, CON, 'y', (18, 12, 8)[m.lod], b=.02) for x in (-3.1, 0, 3.1)]; [m.box((x, -3.2, 0), (2.4, .3, .5), CON2, b=.03, seg=1, d=1) for x in (-1.55, 1.55)]; m.col((0, -3.4, 0), (8.6, 4.2, 1.1))
 def mabut(m):
     """Where the bridge meets the bank. The deck side is -Z."""
-    m.ground = False; m.slab(-5.4, -4.2, 0, 5.4, -.44, 2.4, CON, cell=2.4); m.box((0, -.23, 1.2), (9.0, .46, 2.4), Mat('asphalt', '#8d8b86', 0, 1, .4), b=0); [m.box((s * 4.9, .16, 1.0), (.85, 1.1, 2.8), CON2, b=.05, seg=1) for s in (-1, 1)]; [m.prism([(0, -4.2), (4.6, -4.2), (0, .1)], .5, CON, (s * 5.2, 0, 1.6), b=.03, seg=1) for s in (-1, 1)]; m.col((0, -2.2, 1.2), (10.8, 4.4, 2.4)); [m.col((s * 4.9, .2, 1.0), (.85, 1.2, 2.8)) for s in (-1, 1)]
+    m.ground = False; m.slab(-5.4, -4.2, 0, 5.4, -.44, 2.4, CON, cell=2.4); m.box((0, -.23, 2.9), (9.0, .46, 5.8), Mat('asphalt', '#8d8b86', 0, 1, .4), b=0); [m.box((s * 4.9, .16, 1.0), (.85, 1.1, 2.8), CON2, b=.05, seg=1) for s in (-1, 1)]; [m.prism([(0, -4.2), (4.6, -4.2), (0, .1)], .5, CON, (s * 5.2, 0, 1.6), b=.03, seg=1) for s in (-1, 1)]; m.col((0, -2.2, 1.2), (10.8, 4.4, 2.4)); m.col((0, -.3, 2.9), (9.0, .6, 5.8)); [m.col((s * 4.9, .2, 1.0), (.85, 1.2, 2.8)) for s in (-1, 1)]
 def shell(m):
     """One of nineteen."""
     BR = Mat('steel', '#b08a3e', 1, .35, .5); m.smooth = 40; m.lathe([(.0, 0), (.066, 0), (.066, .03), (.0615, .05), (.0615, .40), (.058, .43)], BR, seg=(20, 12, 8)[m.lod]); m.lathe([(.058, .43), (.061, .46), (.061, .74), (.050, .86), (.026, .97), (0, 1.02)], Mat('paint', '#5b6048', .1, .9, .6), seg=(20, 12, 8)[m.lod]); m.pipe((0, .56, 0), .0625, .055, .025, Mat('paint', '#d9b13a', .1, .9, .3), 'y', 16, d=1); m.cols = []
@@ -173,5 +190,5 @@ def watertank(m):
     m.smooth = 40; m.lathe([(0, 9.3), (1.9, 9.4), (2.05, 9.6), (2.05, 11.9), (1.9, 12.1), (0, 12.7)], S, seg=(26, 16, 9)[m.lod]); m.cyl((0, 4.7, 0), .14, 9.4, RUST, 'y', 8, d=1); m.col((0, 10.9, 0), (4, 3.2, 4)); [m.col((sx * 1.7, 4, sz * 1.7), (.3, 8, .3)) for sx in (-1, 1) for sz in (-1, 1)]
 def kmstone(m): m.box((0, .45, 0), (.42, .9, .22), CON2, b=.08, seg=2); m.box((0, .74, 0), (.43, .22, .23), Mat('paint', '#a01c1c', 0, .9, .8), b=.07, seg=2, d=1); m.col((0, .45, 0), (.45, .9, .25))
 def carpet19(m): m.box((0, .012, 0), (4.6, .024, 1.7), Mat('fabric', '#8a2f2a', 0, 1, .2), b=0); m.box((0, .018, 0), (4.1, .024, 1.25), Mat('fabric', '#2d3f56', 0, 1, .2), b=0, d=1); [m.box((x, .024, 0), (.42, .024, .42), Mat('fabric', '#c9a25a', 0, 1, .2), b=0, r=(0, 45, 0), d=1) for x in (-1.4, -.7, 0, .7, 1.4)]; m.cols = []
-ALL = dict(reeds=reeds, reeds_d=reeds_d, reedbank=reedbank, reeds_s=reeds_s, stubble=stubble, mudhif=mudhif, reedhut=reedhut, reedpile=reedpile, mashoof=mashoof, bpile=bpile, handcart=handcart, tractor=tractor, trailer=trailer, buffalo=buffalo, buffalo_w=buffalo_w, mspan=mspan, mspanb=mspanb, mpier=mpier, mabut=mabut, shell125=shell, pumpstation=pumpstation, watertank=watertank, kmstone=kmstone, carpet19=carpet19)
+ALL = dict(reeds=reeds, reeds_d=reeds_d, reedbank=reedbank, reeds_s=reeds_s, stubble=stubble, mudhif=mudhif, reedhut=reedhut, reedpile=reedpile, mashoof=mashoof, bpile=bpile, handcart=handcart, tractor=tractor, trailer=trailer, buffalo=buffalo, buffalo_w=buffalo_w, mspan=mspan, mspanb=mspanb, mpier=mpier, mabut=mabut, shell125=shell, pumpstation=pumpstation, watertank=watertank, kmstone=kmstone, carpet19=carpet19, crutch=crutch, logbook=logbook, stopline=stopline)
 PACKS = {'marsh': list(ALL)}

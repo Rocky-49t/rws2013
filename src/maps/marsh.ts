@@ -23,13 +23,13 @@ const NEAR = new Map<number, number[]>(); for (let i = 1; i < LINE.length; i++) 
 const wiggle = (x: number, z: number) => { const u = x + 46 * Math.sin(z * .0071) + 22 * Math.sin(z * .019 + 2), v = z + 52 * Math.sin(x * .0063 + 1) + 19 * Math.sin(x * .021); return Math.min(Math.abs(Math.sin(u * .0137 + Math.sin(v * .0051) * 1.7)), Math.abs(Math.sin(v * .0119 + Math.sin(u * .0067 + 2) * 1.5)) * 1.15, 1); };
 const isle = (x: number, z: number) => { let k = 0; for (const [a, b, w, d] of MS.isles) { const q = Math.hypot((x - a) / w, (z - b) / d) + .07 * Math.sin(x * .061 + z * .04) + .05 * Math.sin(z * .11); k = Math.max(k, 1 - smooth(.78, 1.12, q)); } return k; };
 /** The channel under each bridge: it runs across the road, and it stays open. */
-const cut = (x: number, z: number) => { let k = 0; for (const b of MS.b) { const c = b.z + 26 * Math.sin((x - b.x) * .008) * smooth(40, 200, Math.abs(x - b.x)); k = Math.max(k, 1 - smooth(MS.half - 2.4, MS.half + 5.4 + smooth(12, 90, Math.abs(x - b.x)) * 14, Math.abs(z - c))); } return k; };
+const cut = (x: number, z: number) => { let k = 0; for (const b of MS.b) { const c = b.z + 26 * Math.sin((x - b.x) * .008) * smooth(40, 200, Math.abs(x - b.x)); k = Math.max(k, 1 - smooth(MS.half - 3.4, MS.half + 3.2 + smooth(8, 90, Math.abs(x - b.x)) * 16, Math.abs(z - c))); } return k; };
 
 export const marshLook: MapDef['look'] = { sky: 'dawn', turn: 128, exposure: .56, fog: .00115, fogFall: .075, fogBase: 1.2, fogMax: .93, fogTint: [1.02, .97, .92], contrast: 1.16, saturation: 1.16, gain: [1.04, 1.0, .95], dust: [.50, .46, .40, .06], shaft: .09, haze: .35, vignette: .34 };
 export const marsh: MapDef = {
   id: 'marsh', name: 'Highway 6, the southern marshes', size: 4096, n: 1537, m: 1024, seed: 612, packs: ['marsh', 'props', 'nature', 'desert', 'cars', 'home', 'city'],
   water: { y: 0, amp: .025, deep: '#1b2a26', shallow: '#55604a', murk: .8, foam: .04 }, look: marshLook,
-  ground: { layers: ['dirt', 'scrub', 'gravelsand', 'rubble', 'concworn', 'sand'], tints: ['#63563f', '#7f7b4c', '#94866a', '#8a7e6a', '#a49a86', '#a4916c'], tiles: [3.2, 3.6, 3, 3.4, 5, 3.2] },
+  ground: { layers: ['dirt', 'scrub', 'gravelsand', 'rubble', 'concworn', 'sand'], tints: ['#63563f', '#857849', '#94866a', '#8a7e6a', '#a49a86', '#a4916c'], tiles: [3.2, 3.6, 3, 3.4, 5, 3.2] },
   roads: [
     { pts: MS.road, w: 9, kind: 'asphalt', marks: 'dash', blend: 3 },
     { pts: [[18, 872], [-40, 880], [-150, 900]], w: 7, kind: 'dirt', blend: 5 }, { pts: [[10, 900], [60, 896], [100, 896]], w: 7, kind: 'dirt', blend: 5 },
@@ -74,7 +74,7 @@ export const marsh: MapDef = {
   },
   scatter: [
     { m: 'reeds_s', per: 170, min: .30, s: [.7, 1.4], slope: .5, where: (x, z, h) => h > -.32 && h < 1.2 && offRoad(x, z) < 230 && !nearView(x, z) }, { m: 'stubble', per: 90, min: .28, s: [.8, 1.7], slope: .5, where: (x, z, h) => h > -.2 && offRoad(x, z) < 130 },
-    { m: 'reeds', per: 620, min: .42, s: [.8, 1.2], slope: .4, where: (x, z, h) => h > -.5 && h < .6 && offRoad(x, z) < 420 && !nearView(x, z) }, { m: 'reedbank', per: 2300, min: .40, s: [1, 1.5], slope: .4, where: (x, z, h) => h > -.6 && h < .5 && offRoad(x, z) > 90 && offRoad(x, z) < 900 && !nearView(x, z) },
+    { m: 'reeds_d', per: 260, min: .34, s: [.75, 1.15], slope: .6, where: (x, z, h) => { const d = offRoad(x, z); return d > 11 && d < 30 && h > -.4 && h < 1.6 && !nearView(x, z); } }, { m: 'reeds', per: 620, min: .42, s: [.8, 1.2], slope: .4, where: (x, z, h) => h > -.5 && h < .6 && offRoad(x, z) < 420 && !nearView(x, z) }, { m: 'reedbank', per: 2300, min: .40, s: [1, 1.5], slope: .4, where: (x, z, h) => h > -.6 && h < .5 && offRoad(x, z) > 90 && offRoad(x, z) < 900 && !nearView(x, z) },
   ],
   zones: [{ name: 'south', x: -600, z: 1276, w: 460, d: 170 }, { name: 'one', x: -20, z: 990, w: 470, d: 420 }, { name: 'two', x: 30, z: 80, w: 480, d: 400 }, { name: 'three', x: -20, z: -790, w: 470, d: 420 }],
 };
