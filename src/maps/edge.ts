@@ -52,3 +52,19 @@ export const edge: MapDef = {
   zones: [{ name: 'fin', x: -120, z: 330, w: 210, d: 330 }, { name: 'camp', x: -590, z: 260, w: 330, d: 340 }],
   scatter: [{ m: 'scrub', per: 3000, min: .42, s: [.8, 1.7] }, { m: 'rock_s', per: 9000, min: .4, s: [.6, 1.8] }, { m: 'rock_m', per: 42000, min: .45, s: [.7, 1.8] }, { m: 'acacia', per: 60000, min: .5, s: [.7, 1.2], slope: .2 }, { m: 'bush', per: 42000, min: .5, s: [.7, 1.2] }],
 };
+
+/** August: somebody is making a film about June. The road, the cliffs and the light are the same; the hill at the western side of the camp has been given a war. */
+export const FILM = { /** Bottom and top of the charge, and the line it runs along. */ lo: -816, hi: -738, z: 262, rail: 243, crate: { x: -824.5, z: 271 }, chair: { x: -728.5, z: 250.5 }, table: { x: -730.4, z: 254.6 }, /** Where somebody has to lie. */ mark: { x: -744.6, z: 262.6 } };
+export const edgeFilm: MapDef = {
+  ...edge, id: 'edgefilm', name: 'The Edge of the World', base: 'edge', packs: ['desert', 'props', 'nature', 'filmset', 'fieldm', 'bunker'], look: { ...edge.look, exposure: .54, saturation: 1.24, dust: [.52, .40, .27, .30] },
+  place(p) {
+    const F = FILM, q = Object.create(p) as typeof p; q.put = (m, x, z, yaw, o) => x < -690 && x > -900 && z > 150 && z < 330 && !/rock|boulder|outcrop/.test(m) ? { m, x: 0, y: 0, z: 0, q: [0, 0, 0, 1], s: 1 } : p.put(m, x, z, yaw, o); edge.place(q);
+    const R = (l: [string, number, number, number, number, number][]) => { for (const [m, x, z, y, s, dy] of l) p.put(m, x, z, y, { s, dy, tint: [1.02, .92, .80] }); }, S = (l: [string, number, number, number, number?][]) => { for (const [m, x, z, y, s] of l) p.put(m, x, z, y, { s: s ?? 1, dy: /sand/.test(m) ? -.08 : 0 }); };
+    // cover for people who turn out to need some
+    R([['rock_l', -797, 251.5, 20, .9, -.4], ['rock_m', -789, 275, 80, 1.5, -.4], ['rock_l', -775, 250.5, 130, 1.0, -.45], ['rock_m', -769, 276.5, 210, 1.7, -.4], ['boulder', -757, 252.5, 40, .7, -.3], ['rock_m', -756, 272.5, 300, 1.4, -.35], ['rock_l', -806, 279, 60, 1.0, -.4]]);
+    S([['sandbags', F.lo + 1, 257.6, 90], ['sandbags', F.lo + 1, 266.6, 90], ['sandbags', F.lo + 2, 270.4, 60], ['sandbags', -788, 256.4, 90], ['sandbags', -788, 267.8, 90], ['sandbags', -765, 256.6, 90], ['sandbags', -765, 267.4, 90], ['sandring', F.hi + 1.4, 255.8, 90], ['sandring', F.hi + 1.4, 268.8, 90]]);
+    // the crew's own country: one tent, two armies' worth of clothes, and lunch
+    S([['costumes', -826.5, 262, 96], ['crate_l', -829, 266.5, 20], ['crate', -827.6, 256.4, 60], ['crate', -826.2, 257.6, 15], ['ammo', F.crate.x, F.crate.z, 74], ['table', -829.4, 259.4, 90], ['tent', -845, 272, 95], ['generator', -838, 252, 0], ['tent', -712, 238, 270], ['tent', -711, 286, 274], ['camonet', -716, 262, 15], ['table', F.table.x, F.table.z, 90], ['dchair', F.chair.x, F.chair.z, 74], ['dchair', -727.6, 252.6, 50], ['crate', -729.6, 247.4, 30], ['crate_l', -722, 270, 60], ['crate', -723.6, 272.4, 10], ['barrel', -720.4, 256.4, 0], ['reflector', -733.4, 246.6, 120], ['reflector', -820.6, 249.6, 60]]);
+  },
+  zones: [{ name: 'film', x: -780, z: 262, w: 150, d: 110 }, { name: 'camp', x: -640, z: 262, w: 160, d: 200 }],
+};

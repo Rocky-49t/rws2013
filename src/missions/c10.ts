@@ -209,7 +209,7 @@ function* coda(m: Mission): Script {
 }
 
 export const c10: MissionDef = {
-  id: 'c10', side: 'us', no: 'X', title: 'Department Q', chapter: 'Chapter 5: Inconsolable', who: 'CPO "Wren" Halloran', role: 'Special operations', place: 'Kani Sard, northwestern Iran', date: 'November 17, 2013', map: 'zagros', map2: { from: 3, map: 'zagros2' }, packs: ['people', 'cast', 'crew', 'wheeled', 'armor', 'air', 'bird'], minutes: 'About 18 minutes', art: 'c10', hud: 'std', music: 'stl', team: 'us', foreign: true, ease: .8,
+  id: 'c10', side: 'us', no: 'X', title: 'Department Q', chapter: 'Chapter 5: Inconsolable', who: 'CPO "Wren" Halloran', role: 'Special operations', place: 'Kani Sard, northwestern Iran', date: 'November 17, 2013', map: 'zagros', map2: { from: 3, map: 'zagros2' }, packs: ['people', 'cast', 'crew', 'wheeled', 'armor', 'air', 'bird', 'harbor'], minutes: 'About 18 minutes', art: 'c10', hud: 'std', music: 'stl', team: 'us', foreign: true, ease: .8,
   blurb: 'Four Ririqian trucks have been driving away from the war for nine days. Two militias want what\'s in them. You want to know who\'s waiting for them. There is one telephone line in the valley, and everyone is on it.',
   ambient: { loops: [['wind', .4], ['birds', .10]] }, kit: ['m4a1', 'm14'], loadout: { a: 'm4a1', b: 'm9', c: null, frags: 3, smokes: 2, att: ['supp'] }, begin,
   tips: ['Stone walls stop bullets, eyes and most conversations.', 'If they see you, they\'ll assume that you work for the neighbors.', 'Survey stakes grow wherever there are Didystanis. Cabbages don\'t.', 'In the truck, stay behind the tailgate until somebody needs shooting.'],
