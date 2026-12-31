@@ -112,7 +112,7 @@ class Model:
         m = T(*c) @ (rot(*r) if r else np.eye(4)); s.add(np.array(V) @ m[:3, :3].T + m[:3, 3], F, mat, d)
     def bolts(s, pts, ra, mat, axis='y', d=0):
         for p in pts: s.cyl(p, ra, ra * .9, mat, axis, 6, d=d, b=0)
-    def slab(s, x0, y0, z0, x1, y1, z1, mats, holes=(), cell=1.2, faces='all', col=True, d=2):
+    def slab(s, x0, y0, z0, x1, y1, z1, mats, holes=(), cell=1.2, faces='all', col=True, d=2, reveal=True):
         """Axis-aligned wall or floor block, tessellated for baked shading, with rectangular openings.
         mats: one Mat or dict of side->Mat ('+x','-x','+y','-y','+z','-z'). Openings (u0,v0,u1,v1) run along the long horizontal axis and height
         (or x,z for floors), relative to the block's minimum corner."""
@@ -136,7 +136,7 @@ class Model:
                     q = []
                     for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1)): p = lo.copy(); p[U] += u; p[V_] += v; p[t] = hi[t] if side else lo[t]; q.append(p)
                     n = np.cross(q[1] - q[0], q[2] - q[0])[t]; quad(q, gm(nm), nm, (n > 0) == bool(side))
-        for (u0, v0, u1, v1), own in [((0, 0, sz[U], sz[V_]), True)] + [(h, False) for h in holes]:
+        for (u0, v0, u1, v1), own in [((0, 0, sz[U], sz[V_]), True)] + [(h, False) for h in holes if reveal]:
             for fixed, val, a, b in ((V_, v0, u0, u1), (V_, v1, u0, u1), (U, u0, v0, v1), (U, u1, v0, v1)):
                 L = sz[fixed]
                 if not own and (val <= 1e-6 or val >= L - 1e-6): continue

@@ -120,8 +120,8 @@ void main(){
     #endif
   }
   #endif
-  int fl = vL.y & 6; if (fl == 2) s.emis = base*base*vD.y*6.*(1. - uNight.z); else if (fl == 4) s.trans = .8;
-  else if (fl == 6 && uNight.x > 0.) { /* windows: somebody is home, or not */ float h = fract(vD.z*7.31 + vH*3.7), h2 = fract(h*13.7); if (h < uNight.x) s.emis = (h2 < .12 ? vec3(.42,.62,1.) : h2 < .3 ? vec3(1.,.92,.78) : vec3(1.,.66,.34)) * uNight.y * (.45 + .75*fract(h*31.)) * (.55 + .6*vnoise(vO.xy*1.6 + vO.zy*1.3 + h*40.)); }
+  int fl = vL.y & 6; if (fl == 2) s.emis = base*base*vD.y*6.*(1. - uNight.z*(1. - vD.x)); /* metal = 1: has its own battery */ else if (fl == 4) s.trans = .8;
+  else if (fl == 6 && uNight.x > 0.) { /* windows: somebody is home, or not */ float wk = uNight.x; for (int i = 0; i < 4; i++) if (distance(vW.xz, uLit[i].xy) < uLit[i].z) wk = uLit[i].w; float h = fract(vD.z*7.31 + vH*3.7), h2 = fract(h*13.7); if (h < wk) s.emis = (h2 < .12 ? vec3(.42,.62,1.) : h2 < .3 ? vec3(1.,.92,.78) : vec3(1.,.66,.34)) * uNight.y * (.45 + .75*fract(h*31.)) * (.55 + .6*vnoise(vO.xy*1.6 + vO.zy*1.3 + h*40.)); }
   vec4 ts = terrShade(vW); float sv = ts.b;
   #ifdef VIEW
   sv = terrShade(uCam).b;

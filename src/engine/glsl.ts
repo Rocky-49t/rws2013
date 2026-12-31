@@ -16,7 +16,7 @@ uniform sampler2D uTerrShade; uniform vec4 uTerrMap;
 uniform vec4 uPLPos[NPL]; uniform vec3 uPLCol[NPL]; uniform int uPLN;
 uniform vec3 uFogCol, uFogSun; uniform vec4 uFog;
 uniform vec4 uStorm; uniform vec3 uSnow, uWet;
-uniform sampler2D uLampTex, uLampDir; uniform vec4 uLampMap, uNight; uniform vec4 uSpotPos, uSpotDir; uniform vec3 uSpotCol;
+uniform sampler2D uLampTex, uLampDir; uniform vec4 uLampMap, uNight; uniform vec4 uLit[4]; uniform vec4 uSpotPos, uSpotDir; uniform vec3 uSpotCol;
 
 vec3 shAmbient(vec3 n){ return max(vec3(0), uSH[0]*.282095 + .488603*(uSH[1]*n.y + uSH[2]*n.z + uSH[3]*n.x) + 1.092548*(uSH[4]*n.x*n.y + uSH[5]*n.y*n.z + uSH[7]*n.x*n.z) + uSH[6]*.315392*(3.*n.z*n.z-1.) + uSH[8]*.546274*(n.x*n.x-n.y*n.y)); }
 vec2 octUV(vec3 d){ d /= abs(d.x)+abs(d.y)+abs(d.z); vec2 o = d.y >= 0. ? d.xz : (1.-abs(d.zx))*vec2(d.x>=0.?1.:-1., d.z>=0.?1.:-1.); return o*.5+.5; }

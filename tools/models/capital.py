@@ -104,7 +104,7 @@ def huskfar(m, w, d, fl, seed, bite, nx, bx, zf, zb, SL):
             n = 0
             while n < fl and C(i, n * FH + FH) <= lim: n += 1
             if not n: continue
-            x0 = -w / 2 + bx * i; P = PLW.c('#b3a283'); m.slab(x0, 0, z - .12, x0 + bx, n * FH - .2, z + .12, {'-z': P if s > 0 else BRN, '+z': BRN if s > 0 else P, '*': SL}, [(.7, f * FH + .9, bx - .7, f * FH + 2.4) for f in range(n) if rng.random() > .1], cell=9)
+            x0 = -w / 2 + bx * i; P = PLW.c('#b3a283'); m.slab(x0, 0, z - .12, x0 + bx, n * FH - .2, z + .12, {'-z': P if s > 0 else BRN, '+z': BRN if s > 0 else P, '*': SL}, [(.7, f * FH + .9, bx - .7, f * FH + 2.4) for f in range(n) if rng.random() > .1], cell=99, faces=('-z' if s > 0 else '+z', '+x', '-x', '+y'), reveal=False); m.slab(x0, 0, z + s * .5 - .02, x0 + bx, n * FH - .2, z + s * .5 + .02, BRN, cell=99, faces=('-z', '+z'), col=False)
     for s in (-1, 1):
         n = 0; c0 = min(1, bite(s * (w / 2 - bx / 2), FH))
         while n < fl and min(1, bite(s * (w / 2 - bx / 2), n * FH + FH)) == c0: n += 1
