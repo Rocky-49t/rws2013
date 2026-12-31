@@ -13,7 +13,7 @@ export function expand(def: MapDef, hm: HeightMap) {
   for (const s of def.scatter ?? []) {
     const rng = new Rng(def.seed * 31 + s.m.length * 977 + s.per), area = def.size * def.size, n = Math.floor(area / s.per), r0 = model(s.m).radius;
     for (let k = 0; k < n; k++) {
-      const x = rng.range(-.5, .5) * def.size, z = rng.range(-.5, .5) * def.size, sc = rng.range(s.s?.[0] ?? .8, s.s?.[1] ?? 1.3), yaw = rng.range(0, 360), roll = rng.next(); if (noise2(x * .011 + s.m.length, z * .011) * .5 + .5 < (s.min ?? .35)) continue; if (def.water && hm.height(x, z) < def.water.y + .5) continue; if (hm.onRoad(x, z) || p.onWay(x, z) || hm.slope(x, z) > (s.slope ?? .5)) continue;
+      const x = rng.range(-.5, .5) * def.size, z = rng.range(-.5, .5) * def.size, sc = rng.range(s.s?.[0] ?? .8, s.s?.[1] ?? 1.3), yaw = rng.range(0, 360), roll = rng.next(); if (noise2(x * .011 + s.m.length, z * .011) * .5 + .5 < (s.min ?? .35)) continue; if (s.where ? !s.where(x, z, hm.height(x, z)) : def.water && hm.height(x, z) < def.water.y + .5) continue; if (hm.onRoad(x, z) || p.onWay(x, z) || hm.slope(x, z) > (s.slope ?? .5)) continue;
       const near = occ.get(K(x, z)); if (near?.some(i => Math.hypot(i.x - x, i.z - z) < Math.min(40, model(i.m).radius * i.s) * .9 + r0 * sc + (s.avoid ?? .5))) continue; p.put(s.m, x, z, yaw, { s: sc, dy: -.05 * r0 * sc, tint: [.88 + roll * .24, .9 + roll * .16, .9 + roll * .1] });
     }
   }
