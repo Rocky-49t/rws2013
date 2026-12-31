@@ -49,6 +49,7 @@ export class People {
     a.rb.touch(i); if (a.gi && pose) { const g = a.gi, sk = a.sk; g.visible = a.show && sk.gunOn > 0; if (g.visible) { const c = Math.cos(a.yaw), s = Math.sin(a.yaw), [x, y, z] = sk.gunP; g.at(a.x + (x * c + z * s) * a.s, a.y + y * a.s, a.z + (-x * s + z * c) * a.s); g.s = a.s; euler(Y, a.yaw, 0, 0); mul(G, Y, sk.gunR); toQuat(G, g); } a.gb!.touch(g); }
   }
   /** Muzzle position of a soldier's weapon as it was last drawn. */
+  of(s: Soldier) { return this.map.get(s); }
   muzzle(s: Soldier, o: V3): boolean { const a = this.map.get(s); if (!a?.gi || !a.gi.visible || a.sk.gunOn !== 1) return false; const g = a.gi, m = model(a.gunName).sockets.muzzle; const { qx, qy, qz, qw } = g, [x, y, z] = m, tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x); o[0] = g.x + x + qw * tx + qy * tz - qz * ty; o[1] = g.y + y + qw * ty + qz * tx - qx * tz; o[2] = g.z + z + qw * tz + qx * ty - qy * tx; return true; }
   update(sim: Sim, dt: number, cx: number, cy: number, cz: number) {
     for (const s of sim.soldiers) { if (s.player && !s.ghost || s.bait) { continue; } let a = this.map.get(s); if (!a) { a = new Actor(s.model); a.tint = s.tint; a.s = s.size; a.mask = s.mask === 0xffff ? this.outfit(s) : s.mask; a.pi.seed = s.id * 1.7; this.map.set(s, a); this.init(a, s.noFire && s.team === 'civ' ? '' : s.gun.def.model); a.yaw = s.yaw; } this.follow(a, s, dt, Math.hypot(s.x - cx, s.y - cy, s.z - cz)); }

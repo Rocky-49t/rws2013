@@ -1,14 +1,14 @@
 /** R6, The Wrong Side of the Canal. Twenty-eight people cross first. Four divisions are right behind them. */
 import { clamp, dist2, lerp, wrap, yawOf } from '../core/math';
 import type { Mission, MissionDef, P3, Script } from '../game/mission';
-import type { Act, Beam, Glow } from '../game/scene';
+import type { Act, Beam } from '../game/scene';
 import { SN } from '../maps/suez';
 import { GUNS } from '../sim/defs';
 import { Gun } from '../sim/soldier';
 import type { Squad } from '../sim/squad';
 import type { Vehicle } from '../sim/vehicle';
 import { F } from '../world/solids';
-import { nearest, Watch } from './kit';
+import { flare, nearest, Watch } from './kit';
 
 type V = { lamps?: number; loud?: boolean; head?: boolean; ate?: boolean; signed?: 'four' | 'clerk' | 'no'; sunk?: number; home?: string[]; hurt?: 'across' | 'flag'; n?: number; lit?: boolean; out?: object };
 type T3 = [number, number, number];
@@ -44,11 +44,6 @@ function table(m: Mission) { const x = -106, z = 236.5, y = m.sim.height(x, z), 
 const beds = new WeakMap<Mission, Act[]>();
 function aid(m: Mission) {
   const [x, z] = SN.tent, y = m.sim.height(x, z), S = m.scene, l: Act[] = []; for (let i = 0; i < 3; i++) l.push(S.act('us', x - 1.6, z + (i - 1) * 2.2 + .5, E, { tint: EGY, mask: 0, anim: 'wounded', y: y + .55 })); const n = S.act('woman_w', x + 1.4, z - .6, W + .4, { mask: 1, tint: [1.1, 1.1, 1.05], anim: 'none', relax: 1 }); n.look = () => [m.p.s.x, m.p.s.y + 1.5, m.p.s.z]; l.push(n); beds.set(m, l); S.glow(() => [x, y + 2.1, z], [2.6, 2.1, 1.4], 8);
-}
-/** Something bright that goes up quickly and comes down slowly. */
-function flare(m: Mission, x: number, z: number, col: T3, up = 74, life = 22) {
-  const S = m.scene, y0 = m.sim.height(x, z) + 1.6, p: P3 = [x, y0, z], t0 = m.time; m.ui.sound('launcher', x, y0, z, .5); const g: Glow = S.glow(() => p, col, 150), f = S.spray('fire', x, y0, z, { s: .5, r: .1, rate: 1.6, tint: [col[0] / 14, col[1] / 14, col[2] / 14] }), k = S.spray('smoke', x, y0, z, { s: .5, r: .2, rate: .8 });
-  m.go(function* () { for (; m.time - t0 < life;) { yield .03; const t = m.time - t0, u = clamp(t / 2.4, 0, 1); p[1] = y0 + up * (1 - (1 - u) * (1 - u)) - Math.max(0, t - 2.4) * 2.1; p[0] = x + Math.max(0, t - 2.4) * .5; f.x = k.x = p[0]; f.y = p[1]; k.y = p[1] + .5; const fl = (.85 + Math.sin(t * 31) * .1) * Math.min(1, (life - t) / 3); g.col = [col[0] * fl, col[1] * fl, col[2] * fl]; } g.gone = true; f.on = k.on = false; }());
 }
 
 // ---------------------------------------------------------------- one: breakfast in Cairro

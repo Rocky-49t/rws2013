@@ -49,6 +49,6 @@ const packs = [...capital.packs, 'exchange'], V = (id: string, name: string, kin
 const lit = (x: number, z: number, size: number, windows: number, floor?: number): MapDef['night'] => ({ x, z, size, k: 8, windows, glow: 5, floor });
 /** Saturday. */ export const ring5 = V('ring5', 'Raqhrad, exit five', 'five', { look: NIGHT, night: lit(-930, 210, 420, .10) });
 /** Sunday, very early. */ export const ringx = V('ringx', 'The market under the road', 'market', { look: { ...NIGHT, turn: 80 }, night: lit(-270, 92, 360, .14) });
-/** Sunday night. */ export const ringb = V('ringb', 'The Bridge of Unbroken Victory', 'bridge', { look: { ...NIGHT, turn: 10 }, night: lit(-520, 100, 440, .10, CP.deck) });
+/** Sunday night. The bridge is still whole here, so people have to be able to find their way across it. */ export const ringb = V('ringb', 'The Bridge of Unbroken Victory', 'bridge', { base: undefined, zones: capital.zones.slice(0, 3), look: { ...NIGHT, turn: 10 }, night: lit(-520, 100, 440, .10, CP.deck) });
 /** Monday. */ export const ring9 = V('ring9', 'Exit nine', 'day', {});
 void ([] as T3[]);

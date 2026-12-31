@@ -1,7 +1,7 @@
 /** People and effects placed by mission scripts. Pure data, so scripts also run without graphics; the view copies it to the screen. */
 import type { Look } from '../engine/gfx';
 import { clamp, wrap, yawOf } from '../core/math';
-import type { Anim } from '../sim/soldier';
+import type { Anim, Soldier } from '../sim/soldier';
 export class Act {
   x = 0; y = 0; z = 0; yaw = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; mask = 1; anim: Anim = 'none'; show = true; look: (() => [number, number, number]) | null = null; speed = 0; relax = 1; aim = 0; eye = 1.64; gone = false; private path: [number, number][] = []; private then: (() => void) | null = null; /** Rides on something that moves. */ on: { x: number; y: number; z: number; yaw: number } | null = null; ox = 0; oy = 0; oz = 0; oyaw = 0; turnTo: number | null = null; /** Rowers: where they are in the stroke, and on which side. */ stroke = 0; side = 1; /** Height of the floor, for people who walk indoors. */ floor: number | null = null;
   constructor(public model: string, public gun = '') { }
@@ -21,7 +21,7 @@ export interface Spray { x: number; y: number; z: number; r: number; rate: numbe
 /** A flag that can be raised, lowered or taken away. */
 export interface Flag { img: string; x: number; y: number; z: number; yaw: number; w: number; h: number; to: number; gone: boolean; /** Paper on a wall: it doesn't wave. */ still?: boolean; lit?: boolean; pitch?: number }
 /** Any model a script moves by hand: a ball, a parachute, a hatch, a crate on a rope. */
-export class Thing { pitch = 0; roll = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; show = true; gone = false; vx = 0; vy = 0; vz = 0; /** Moves it every step. */ run: ((dt: number, t: Thing) => void) | null = null; /** Bones of a model that has them, turned by pitch, yaw and roll. Set it when the thing is made. */ joints: Record<string, [number, number, number]> | null = null; constructor(public model: string, public x: number, public y: number, public z: number, public yaw = 0) { } }
+export class Thing { pitch = 0; roll = 0; s = 1; tint: [number, number, number] = [1, 1, 1]; show = true; gone = false; vx = 0; vy = 0; vz = 0; /** Moves it every step. */ run: ((dt: number, t: Thing) => void) | null = null; /** Bones of a model that has them, turned by pitch, yaw and roll. Set it when the thing is made. */ joints: Record<string, [number, number, number]> | null = null; /** On somebody's head, this far from the top of the neck. Its own yaw, pitch and roll come on top. */ worn: { by: Act | Soldier; at: [number, number, number] } | null = null; constructor(public model: string, public x: number, public y: number, public z: number, public yaw = 0) { } }
 /** A searchlight: a visible cone of light and the bright patch at its end. */
 export class Beam { on = true; gone = false; k = 1; constructor(public x: number, public y: number, public z: number, public tx: number, public ty: number, public tz: number, /** Radius of the patch. */ public r = 7) { } }
 /** A burning oil well, or a pool that caught fire. `h` is the height of the flame in metres; `smoke` scales the plume, 0 is none. */

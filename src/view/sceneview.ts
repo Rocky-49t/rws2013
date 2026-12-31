@@ -2,6 +2,7 @@
 import { rnd } from '../core/math';
 import { Q } from '../engine/quality';
 import type { Act, Flag, Mob, Scene, Spray, Thing } from '../game/scene';
+import type { Soldier } from '../sim/soldier';
 import { Crowd, type Actor } from './people';
 import type { Stage } from './stage';
 import { Sp } from './fx';
@@ -9,11 +10,11 @@ import { U } from '../engine/uniforms';
 import { F } from '../world/solids';
 import { NukeView } from './nuke';
 import { Item, type Batch, type RigBatch } from '../engine/batch';
-import { euler, m3, toQuat } from './rig';
+import { app, euler, m3, mul, toQuat, type V3 } from './rig';
 import { signsFor, type Signs } from './signs';
 import { Beams } from './beams';
 import { Blazes } from './blaze';
-const M3 = m3(), J3 = m3();
+const M3 = m3(), J3 = m3(), M4 = m3(), M5 = m3(), H3: V3 = [0, 0, 0];
 export class SceneView {
   private a = new Map<Act, Actor>(); private m = new Map<Mob, Crowd>(); private acc = new Map<Spray, number>(); private f = new Map<Flag, { s: Signs | null; y: number; img: string }>(); private t = new Map<Thing, { b: Batch; i: Item; row: number }>(); private dead = false; onStep?: (n: string, x: number, z: number) => void;
   private beams: Beams | null = null; private blazes: Blazes | null = null;
@@ -26,7 +27,7 @@ export class SceneView {
     for (const m of this.sc.mobs) { let c = this.m.get(m); if (!c) { const men = m.men.length > Q.crowd ? m.men.filter((_, i) => i % Math.ceil(m.men.length / Q.crowd) === 0) : m.men; c = new Crowd(P, m.model, m.gun, m.poses, m.live ? men : men.map(q => ({ ...q, x: q.x + m.dx, z: q.z + m.dz }))); c.live = m.live; if (m.step) { let t = 0; c.onStep = () => { if (t++ % 1 === 0) this.onStep?.(m.step, m.men[0].x + m.dx, m.men[0].z + m.dz); }; } this.m.set(m, c); } c.vx = m.vx; c.vz = m.vz; c.paused = m.paused; if (m.dirty) { m.dirty = false; m.poses.forEach((p, k) => Object.assign(c!.poses[k], p)); } }
     for (const [m, c] of this.m) if (m.gone) { c.dispose(); this.m.delete(m); }
     for (const f of this.sc.flags) { let e = this.f.get(f); if (!e) { const n = e = { s: null as Signs | null, y: f.y, img: f.img }; this.f.set(f, e); void signsFor(this.st.gfx, { ...f, flag: !f.still }).then(q => { if (this.f.get(f) === n && !this.dead) { q.lift(f.y - n.y); n.y = f.y; n.s = q; } else q.dispose(); }); } if (e.s && Math.abs(f.y - e.y) > .002) { e.s.lift(f.y - e.y); e.y = f.y; } if (e.s && e.img !== f.img) { /* a display that shows something else now */ const n = e, img = n.img = f.img; void signsFor(this.st.gfx, { ...f, flag: !f.still }).then(q => { if (this.f.get(f) === n && !this.dead && n.img === img) { n.s?.dispose(); n.s = q; n.y = f.y; } else q.dispose(); }); } } for (const [f, e] of this.f) if (f.gone) { e.s?.dispose(); this.f.delete(f); }
-    for (const t of this.sc.things) { let e = this.t.get(t); if (!e) { if (t.joints) { const b = this.st.machines.rig(t.model), i = new Item(), row = i.row = b.alloc(); b.add(i); e = { b, i, row }; } else { const b = this.st.world.batch(t.model); e = { b, i: b.add(new Item()), row: -1 }; } this.t.set(t, e); } const i = e.i; i.at(t.x, t.y, t.z); euler(M3, t.yaw, t.pitch, t.roll); toQuat(M3, i); i.s = t.s; [i.r, i.g, i.b] = t.tint; i.visible = t.show; e.b.touch(i); if (t.joints && t.show) this.bones(t.joints, e.b as RigBatch, e.row); } for (const [t, e] of this.t) if (t.gone || !this.sc.things.includes(t)) { e.b.remove(e.i); if (e.row >= 0) (e.b as RigBatch).release(e.row); this.t.delete(t); }
+    for (const t of this.sc.things) { let e = this.t.get(t); if (!e) { if (t.joints) { const b = this.st.machines.rig(t.model), i = new Item(), row = i.row = b.alloc(); b.add(i); e = { b, i, row }; } else { const b = this.st.world.batch(t.model); e = { b, i: b.add(new Item()), row: -1 }; } this.t.set(t, e); } const i = e.i; const w = t.worn && (this.a.get(t.worn.by as Act) ?? this.st.people.of(t.worn.by as Soldier)); if (w) { const k = w.sk, c = Math.cos(w.yaw), s = Math.sin(w.yaw), h = app(k.r[4], ...t.worn!.at, H3), J = k.j[4], x = J[0] + h[0], y = J[1] + h[1], z = J[2] + h[2]; i.at(w.x + (x * c + z * s) * w.s, w.y + y * w.s, w.z + (-x * s + z * c) * w.s); euler(M3, w.yaw, 0, 0); mul(M4, M3, k.r[4]); euler(M3, t.yaw, t.pitch, t.roll); mul(M5, M4, M3); toQuat(M5, i); i.s = t.s * w.s; } else { i.at(t.x, t.y, t.z); euler(M3, t.yaw, t.pitch, t.roll); toQuat(M3, i); i.s = t.s; } [i.r, i.g, i.b] = t.tint; i.visible = t.show && (!t.worn || !!w?.show); e.b.touch(i); if (t.joints && t.show) this.bones(t.joints, e.b as RigBatch, e.row); } for (const [t, e] of this.t) if (t.gone || !this.sc.things.includes(t)) { e.b.remove(e.i); if (e.row >= 0) (e.b as RigBatch).release(e.row); this.t.delete(t); }
     if (this.sc.beams.length || this.beams) (this.beams ??= new Beams(this.st.gfx)).step(this.sc.beams, this.st.fx);
     for (const g of this.sc.glows) if (g.on) { const q = g.at(); this.st.fx.lights.add(q[0], q[1], q[2], g.col, g.r, -1); }
     if (this.sc.blazes.length || this.blazes) (this.blazes ??= new Blazes(this.st.gfx, this.st.fx)).step(dt, this.sc, this.st.fx);

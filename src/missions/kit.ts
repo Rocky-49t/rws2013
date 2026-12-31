@@ -1,7 +1,7 @@
 /** Small things that several missions need. */
 import { clamp, dist2, wrap, yawOf } from '../core/math';
 import type { Mission, P3, Script } from '../game/mission';
-import type { Thing } from '../game/scene';
+import type { Glow, Thing } from '../game/scene';
 import type { Soldier } from '../sim/soldier';
 import type { Squad } from '../sim/squad';
 import { F } from '../world/solids';
@@ -51,4 +51,9 @@ export function whoosh(m: Mission, q: Thing) {
   const s = m.sim, c = m.p.cam, dx = q.x - c.x, dy = q.y - c.y, dz = q.z - c.z, d = Math.hypot(dx, dy, dz), k = Math.min(1, 34 / d); m.ui.sound('hiss', c.x + dx * k, c.y + dy * k, c.z + dz * k, 1); m.ui.sound('smokepop', c.x + dx * k, c.y + dy * k, c.z + dz * k, .8);
   let u = 0, vy = 13, h = q.yaw, w = 0, sp = 17; const turn = () => { w = (s.rng.next() < .5 ? -1 : 1) * s.rng.range(2.4, 7); }; turn(); let nt = .5; const s0 = q.s;
   q.run = dt => { u += dt; nt -= dt; if (nt <= 0) { nt = s.rng.range(.25, .7); turn(); vy += s.rng.range(-4, 9) * Math.max(0, 1 - u / 2.6); } h += w * dt; vy -= dt * (u < 2.4 ? 5 : 11); sp = u < 2.6 ? 17 : sp * (1 - dt * 1.4); q.x -= Math.sin(h) * sp * dt; q.z -= Math.cos(h) * sp * dt; q.y += vy * dt; q.yaw = h; q.pitch = Math.sin(u * 9) * .8; q.roll += w * dt * 1.5; q.s = s0 * (1 - .45 * Math.min(1, u / 3)); const g = s.height(q.x, q.z); if (q.y < g + .1 && u > .3) { q.gone = true; m.scene.thing('inflatflat', q.x, g + .03, q.z, h, { s: .8, roll: s.rng.range(-.05, .05) }); } };
+}
+/** Something bright that goes up quickly and comes down slowly. */
+export function flare(m: Mission, x: number, z: number, col: [number, number, number], up = 74, life = 22, /** How much of it reaches the ground. */ lit = 1) {
+  const S = m.scene, y0 = m.sim.height(x, z) + 1.6, p: P3 = [x, y0, z], t0 = m.time; m.ui.sound('launcher', x, y0, z, .5); const g: Glow = S.glow(() => p, col, lit > 1 ? 190 : 150), f = S.spray('fire', x, y0, z, { s: lit > 1 ? .8 : .5, r: .1, rate: lit > 1 ? 5 : 1.6, tint: [col[0] / 14, col[1] / 14, col[2] / 14] }), k = S.spray('smoke', x, y0, z, { s: .5, r: .2, rate: .8 });
+  m.go(function* () { for (; m.time - t0 < life;) { yield .03; const t = m.time - t0, u = clamp(t / 2.4, 0, 1); p[1] = y0 + up * (1 - (1 - u) * (1 - u)) - Math.max(0, t - 2.4) * 2.1; p[0] = x + Math.max(0, t - 2.4) * .5; f.x = k.x = p[0]; f.y = p[1]; k.y = p[1] + .5; const fl = (lit > 1 ? Math.max(1, lit * ((p[1] - y0) / up) ** 2) : 1) * (.85 + Math.sin(t * 31) * (lit > 1 ? .05 : .1)) * Math.min(1, (life - t) / 3); g.col = [col[0] * fl, col[1] * fl, col[2] * fl]; } g.gone = true; f.on = k.on = false; }());
 }

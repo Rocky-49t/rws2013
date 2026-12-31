@@ -47,7 +47,7 @@ function next(m: Mission, l: Say, id: string, key: string): [string, string] | n
 interface March { x: number; y: number; z: number; there: boolean; until: number }
 export class Divisions {
   /** How many can march at the same time, how long they are believed, and how long they rest. */ lines = 2; hold = 24; rest = 75; /** The girl has gone home, and the tapes only know one sentence. */ tapes = false; /** Nobody answers any more. */ dead = false;
-  sent = 0; arrived = 0; /** Marches that somebody shot at. */ fooled = 0; /** When they are asked to ring: who, instead of marching. */ bell: ((id: string) => void) | null = null; /** What the tests should order. */ bot: (() => [string, P3] | null) | null = null; onFool: ((id: string) => void) | null = null;
+  sent = 0; arrived = 0; /** Marches that somebody shot at. */ fooled = 0; /** When they are asked to ring: who, instead of marching. */ bell: ((id: string) => void) | null = null; /** What the tests should order. */ bot: (() => [string, P3] | null) | null = null; onFool: ((id: string, x: number, z: number) => void) | null = null;
   at = new Map<string, March>(); private free = new Map<string, number>(); private talk = 0;
   constructor(private m: Mission) {
     m.wheel = { items: [...DIV.map(([id, short, name]) => ({ id, short, name, sub: () => this.sub(id), off: () => !this.can(id) })), { id: 'me', short: 'Us', name: 'The thirty', sub: () => 'The ones who are really here' }], on: (id, x, y, z) => this.order(id, x, y, z), bot: () => this.bot?.() ?? null };
@@ -66,7 +66,7 @@ export class Divisions {
   /** One ring, or several, from wherever the telephone stands. */
   ring(id: string, at: P3) { const m = this.m, [n, k, gap] = RINGS[id]; for (let i = 0; i < k; i++) m.sim.after(.35 + i * gap, () => m.ui.sound(n, at[0], at[1], at[2], 1)); this.say(next(m, BELL, id, 'b'), 3); }
   private *march(id: string, x: number, y: number, z: number, T: number): Script {
-    const m = this.m, s = m.sim, p = m.p.s, d = Math.max(1, dist2(p.x, p.z, x, z)), ux = (p.x - x) / d, uz = (p.z - z) / d, D = 250, w: March = { x: x + ux * D, y, z: z + uz * D, there: false, until: 0 }; this.at.set(id, w); const name = DIV.find(q => q[0] === id)![2]; m.label('div' + id, name, () => [w.x, w.y + 2.2, w.z], 'army');
+    const m = this.m, s = m.sim, p = m.p.s, d = Math.max(1, dist2(p.x, p.z, x, z)), ux = (p.x - x) / d, uz = (p.z - z) / d, D = 250, w: March = { x: x + ux * D, y, z: z + uz * D, there: false, until: 0 }; const up = 2.2 + 3.4 * [...this.at.values()].filter(q => dist2(q.x, q.z, x, z) < 45 || dist2(q.x, q.z, w.x, w.z) < 45).length; this.at.set(id, w); const name = DIV.find(q => q[0] === id)![2]; m.label('div' + id, name, () => [w.x, w.y + up, w.z], 'army');
     for (let t = 0; t < T;) { yield .05; t += .05; const k = Math.min(1, t / T); w.x = x + ux * D * (1 - k); w.z = z + uz * D * (1 - k); } w.x = x; w.z = z; w.there = true; this.arrived++; w.until = m.time + this.hold; this.say(next(m, THERE, id, 't'));
     // nobody, three times
     const q = s.newSquad('rir', name), ids: Soldier[] = []; q.canBreak = false; for (let i = 0; i < 3; i++) { const b = s.man('rir', x + Math.cos(i * 2.1) * 3, z + Math.sin(i * 2.1) * 3, { y: y + .1, gun: 'supreme' }); b.bait = .2; b.ai = false; b.god = true; b.nades = 0; q.add(b); ids.push(b); }
@@ -74,7 +74,7 @@ export class Divisions {
     const slow: [Vehicle, number][] = s.vehicles.filter(v => v.alive && v.team === 'us' && v.crewed && dist2(v.x, v.z, x, z) < 200).map(v => [v, v.speedK]); for (const [v, k] of slow) v.speedK = k * .4; let hot = 0, told = false, n = 0, nt = 0;
     while (m.time < w.until && !this.dead) {
       yield .4; const eyes = s.soldiers.some(a => a.alive && a.team === 'us' && !!a.tgt && ids.includes(a.tgt as Soldier)) || s.vehicles.some(v => v.alive && v.team === 'us' && !!v.tgt && ids.includes(v.tgt as Soldier)); if (eyes) hot += .4;
-      if (hot > 1.6 && !told) { told = true; this.fooled++; nt = m.time + 2.2; this.onFool?.(id); if (!this.tapes) this.say(next(m, FIRE, id, 'f')); }
+      if (hot > 1.6 && !told) { told = true; this.fooled++; nt = m.time + 2.2; this.onFool?.(id, x, z); if (!this.tapes) this.say(next(m, FIRE, id, 'f')); }
       if (told && n < 5 && m.time > nt) { nt = m.time + 1.5 + s.rng.next(); n++; const a = s.rng.next() * 6.28, r = 9 * Math.sqrt(s.rng.next()), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (!s.soldiers.some(f => f.up && !f.bait && f.team !== 'us' && dist2(f.x, f.z, X, Z) < 19)) s.support.shell(X, Z, 'us', 9, 190, 90, 'Coalition artillery'); }
     }
     for (const b of ids) { b.alive = false; b.removed = true; } for (const [v, k] of slow) if (v.alive) v.speedK = k; m.unlabel('div' + id); this.at.delete(id); this.free.set(id, m.time + this.rest);
