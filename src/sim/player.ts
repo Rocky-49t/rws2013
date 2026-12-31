@@ -24,6 +24,8 @@ export class Player {
     if (this.s.hp > 0) return; const near = this.revives > 0 && !!this.sim.mates && this.sim.mates.m.some(m => m.up && dist2(m.x, m.z, this.s.x, this.s.z) < 60) && w.kind !== 'script'; this.s.hp = 0; this.ads = 0; if (this.v) this.exit(true); this.binoc = false; this.mark.on = false; if (near) { this.s.down = 30; this.downT = 0; this.s.stance = 2; this.revives--; this.s.hp = 1; this.sim.emit({ t: 'down', s: this.s }); } else this.die(w);
   }
   die(w: Wound | null) { if (this.dead) return; this.dead = true; this.s.down = 0; this.sim.stats.deaths++; this.sim.emit({ t: 'dead', w }); }
+  /** Back from the dead, somewhere else. */
+  respawn(x: number, y: number, z: number, yaw: number) { if (this.v) this.exit(true); const s = this.s; s.down = 0; s.alive = true; s.stance = 0; s.vx = s.vz = 0; s.seat = null; s.hidden = false; s.at(x, y, z, yaw); s.ap = 0; this.segs = 4; s.hp = 100; s.supp = 0; this.safeT = 3; this.dead = false; this.hurtT = 9; this.cam.roll = 0; this.dirs.length = 0; for (const g of this.slots) if (g) { g.mag = g.def.mag; g.spare = Math.max(g.spare, g.def.spare); } this.frags = Math.max(this.frags, 2); this.smokes = Math.max(this.smokes, 1); this.dressings = Math.max(this.dressings, 2); }
   revived() { this.segs = 2; this.s.hp = 50; this.safeT = 2.5; this.dead = false; this.hurtT = 0; this.sim.stats.revives++; this.s.stance = 1; }
   ejected(v: Vehicle) { this.exit(true); this.s.hp -= 35 * this.sim.diff.dmg; this.segs = Math.max(1, Math.ceil(this.s.hp / 25)); this.shake = 1; this.safeT = 1.2; void v; if (this.s.hp <= 0) { this.s.hp = 1; this.safeT = 0; this.sim.wound(this.s, 50, { x: this.s.x, y: this.s.y, z: this.s.z, dx: 0, dy: 1, dz: 0, kind: 'blast', by: v.lastBy }); } }
 

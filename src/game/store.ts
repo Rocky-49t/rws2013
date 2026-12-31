@@ -11,7 +11,7 @@ export const DEFAULTS: Settings = { preset: 'auto', tuned: null, dynamic: true, 
 export interface GunState { id: string; mag: number; spare: number; att: string[] }
 /** Everything needed to rebuild a mission at one of its checkpoints. */
 export interface Checkpoint { mission: string; stage: number; vars: Record<string, unknown>; diff: number; slots: (GunState | null)[]; cur: number; frags: number; smokes: number; dressings: number; segs: number; kits: number; mates: Record<string, boolean>; support: { id: string; n: number }[]; stats: Record<string, number>; goals: { id: string; text: string; state: string; opt: boolean }[]; cheated: boolean; when: number }
-export interface Result { score: number; time: number; diff: number; ch: boolean[]; opt: number; acc: number; kills: number }
+export interface Result { score: number; /** Skirmishes can be lost and still count. */ won?: boolean; time: number; diff: number; ch: boolean[]; opt: number; acc: number; kills: number }
 export interface Save { v: number; settings: Settings; done: Record<string, Result>; choices: Record<string, unknown>; slot: Checkpoint | null; found: string[]; seen: string[]; kits: Record<string, Kit>; bench: BenchRow[] }
 export interface BenchRow { preset: PresetName; avg: number; low: number; scale: number; gpu: string; size: string }
 const KEY = 'rws2013';

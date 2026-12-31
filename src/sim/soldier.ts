@@ -14,7 +14,7 @@ export class Gun {
 }
 export type Anim = 'none' | 'throw' | 'cheer' | 'salute' | 'surrender' | 'wounded' | 'sit' | 'ground' | 'wave' | 'march' | 'point' | 'type' | 'talk' | 'melee' | 'dead' | 'revive' | 'drive' | 'carry' | 'desk' | 'row' | /** A book in the left hand. */ 'read' | 'write';
 export type Mode = 'idle' | 'hold' | 'attack' | 'follow' | 'patrol' | 'retreat' | 'script';
-export interface Order { mode: Mode; x: number; z: number; r: number; pts?: [number, number][]; yaw?: number; at?: number }
+export interface Order { mode: Mode; x: number; z: number; r: number; /** Stop hiding and go there. */ push?: boolean; pts?: [number, number][]; yaw?: number; at?: number }
 export type Target = Soldier | Vehicle;
 export interface Wound { by?: Soldier | Vehicle | null; team?: Team; x: number; y: number; z: number; dx: number; dy: number; dz: number; head?: boolean; kind: 'bullet' | 'heavy' | 'blast' | 'fall' | 'crush' | 'melee' | 'script'; from?: string }
 export const EYE = [1.64, 1.12, .34], TOP = [1.80, 1.28, .46];
