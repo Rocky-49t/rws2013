@@ -223,6 +223,11 @@ def rir(m):
     m.grp('epaul', ['chest'], 7)  # armour plate for Guard units
     m.box((0, 1.33, -.142), (.25, .24, .03), Mat('fabric', '#3a1414', 0, 1, .3), b=.012); m.box((0, 1.28, .145), (.27, .32, .03), Mat('fabric', '#3a1414', 0, 1, .3), b=.012); star(m, (0, 1.36, -.159), .05, Mat('paint', '#efe9da', 0, .8, 0))
     m.bake(); finish(m)
+def kid(m):
+    """Twelve. The sleeves were longer once, and will be again."""
+    begin(m); uniform(m, RCAM, T3(m, 3400, 1100, 300), 1.06); boots(m, Mat('fabric', '#3a2f26', 0, .8, .4), T3(m, 700, 220, 70)); hands(m, Mat('skin', '#a87550', 0, 1, .1), T3(m, 1500, 260, 60)); head(m, T3(m, 2600, 650, 140), '#a87550', brows='#17110d', hair='#17110d', girl=True)
+    m.grp('belt', ['hips', 'spine']); m.lathe([(.160, .925), (.166, .93), (.166, .972), (.160, .977)], Mat('fabric', '#3a2c20', 0, .7, .4), seg=22, d=1); m.box((0, .95, -.138), (.055, .045, .012), Mat('steel', '#c9a44a', .9, .8, .2), b=.004, d=1)
+    m.bake(); finish(m)
 def star(m, c, r, mat, d=1): m.prism([(r * (1 if i % 2 == 0 else .40) * math.sin(math.pi * i / 5), r * (1 if i % 2 == 0 else .40) * math.cos(math.pi * i / 5)) for i in range(10)], .004, mat, c, axis='z', b=0, d=d)
 def dress(m, mat, trim, medals=0, skin='#a87550', rucky=False):
     uniform(m, mat, T3(m, 4200, 1200, 300), .98); boots(m, Mat('fabric', '#15110e', 0, .35, .4), T3(m, 800, 220, 70)); hands(m, Mat('fabric', '#efe9dd', 0, .9, 0) if rucky else Mat('skin', skin, 0, 1, .1), T3(m, 1500, 260, 60))
@@ -420,5 +425,5 @@ def qalam(m):
     m.grp('shirt', ['chest', 'spine', 'neck']); W_ = Mat('fabric', '#f2ede0', 0, .9, 0); m.prism([(-.046, .165), (.046, .165), (.010, -.13), (-.010, -.13)], .008, W_, (0, 1.335, -.1385), axis='z', r=(-4, 0, 0), b=.002, d=2); R_ = Mat('fabric', '#8a1518', 0, .7, 0); m.prism([(-.012, .02), (.012, .02), (.009, -.012), (-.009, -.012)], .014, R_, (0, 1.468, -.118), axis='z', r=(-14, 0, 0), b=.002, d=1); m.prism([(-.010, .17), (.010, .17), (.019, -.10), (0, -.125), (-.019, -.10)], .006, R_, (0, 1.300, -.1480), axis='z', r=(-3.5, 0, 0), b=.002, d=1); m.lathe([(.056, 1.488), (.060, 1.49), (.062, 1.525), (.058, 1.527)], W_, (0, 0, .012), seg=20, d=1)
     for sx in both(m): m.prism([(0, .16), (.050, .13), (.020, -.15), (0, -.16)], .006, B, (.012, 1.325, -.146), axis='z', r=(-4, 0, 0), b=.002, d=1)
     m.grp('star', ['chest']); star(m, (.092, 1.372, -.142), .024, Mat('steel', '#e6b548', 1, .4, 0)); m.bake(); finish(m)
-ALL = {'scribe': scribe, 'dirra': dirra, 'qalam': qalam, 'assayer': assayer, 'clerk': clerk, 'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff, 'zarqa': zarqa, 'tanker': tanker}
-PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'clerks': ['banks', 'mailman'], 'assay': ['assayer', 'clerk'], 'fleet': ['zarqa', 'tanker'], 'scribes': ['scribe', 'dirra', 'qalam', 'clerk']}
+ALL = {'scribe': scribe, 'dirra': dirra, 'qalam': qalam, 'assayer': assayer, 'clerk': clerk, 'banks': banks, 'mailman': mailman, 'us': us, 'june': june, 'rir': rir, 'kid': kid, 'officer': officer, 'rucky': rucky, 'civ': civ, 'woman': woman, 'man_w': man_w, 'woman_w': woman_w, 'fireman': fireman, 'tuff': tuff, 'zarqa': zarqa, 'tanker': tanker}
+PACKS = {'soldiers': ['us', 'rir'], 'cast': ['officer', 'rucky', 'civ'], 'people': ['woman', 'man_w', 'woman_w'], 'fire': ['fireman'], 'tuff': ['tuff'], 'crew': ['june'], 'kid': ['kid'], 'clerks': ['banks', 'mailman'], 'assay': ['assayer', 'clerk'], 'fleet': ['zarqa', 'tanker'], 'scribes': ['scribe', 'dirra', 'qalam', 'clerk']}
