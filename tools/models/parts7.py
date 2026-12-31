@@ -46,5 +46,22 @@ def hook(m):
 def shed7(m):
     """Keeps the sun off an engine that has never been so well looked after."""
     [m.cyl((x, 1.15, z), .05, 2.3, WOD, 'y', 10) for x in (-1.5, 1.5) for z in (-1.4, 1.4)]; [m.box((0, 2.30 + (.18 if z < 0 else 0), z), (3.3, .08, .09), WOD, b=.006) for z in (-1.4, 1.4)]; m.box((0, 2.44, 0), (3.5, .05, 3.3), Mat('planks', '#a98f62', 0, 1, .5), r=(-3.6, 0, 0), b=.01); m.box((0, .015, 0), (2.6, .03, 2.8), RED, b=.004); [m.col((x, 1.15, z), (.12, 2.3, .12)) for x in (-1.5, 1.5) for z in (-1.4, 1.4)]
-ALL = dict(tankeng=tankeng, fairy=fairy, fairy0=fairy0, lpole=lpole, warch=warch, icebox=icebox, hoist=hoist, hook=hook, shed7=shed7)
+def minigen(m):
+    """Forty years younger than the engine, and a tenth of the size."""
+    FR = Mat('paint', '#a8231c', .1, .5, .5); [m.tube([(s * .24, .04, -.34), (s * .24, .50, -.34), (s * .24, .50, .34), (s * .24, .04, .34), (s * .24, .04, -.34)], .018, FR, 8) for s in (-1, 1)]; [m.tube([(-.24, y, z), (.24, y, z)], .018, FR, 8) for y, z in ((.04, -.34), (.04, .34), (.50, -.34), (.50, .34))]
+    m.box((0, .40, 0), (.42, .15, .56), Mat('paint', '#d8c23a', .1, .5, .4), b=.03); m.box((0, .19, -.10), (.30, .24, .28), DRK, b=.02); m.cyl((0, .19, .18), .13, .22, STL, 'z', 20, b=.01); m.cyl((.17, .24, -.12), .05, .10, STL, 'x', 14); m.cyl((0, .485, .12), .035, .03, DRK, 'y', 14); m.tube([(-.16, .26, .3), (-.30, .1, .42), (-.6, .03, .5), (-1.1, .02, .4)], .014, WIR, 6); m.col((0, .27, 0), (.5, .54, .7))
+def _cone(m, c):
+    m.ground = False; m.lathe([(.004, 0), (.034, .115), (.030, .118)], Mat('steel', '#c08a4a', 0, .9, .9), seg=14); m.ball((0, .135, 0), .040, Mat('fabric', c, 0, .5, .05), 14); m.ball((.006, .176, .004), .030, Mat('fabric', c, 0, .5, .05), 12, d=1)
+def cone1(m): """Strawberry."""; _cone(m, '#e48a9c')
+def cone2(m): """Vanilla. Somebody's been at the vanilla."""; _cone(m, '#efe3bf')
+def rcap(m):
+    """Forgotten on a rug, next to the third glass of tea."""
+    C = Mat('fabric', '#6b6a44', 0, 1, .2); m.cyl((0, .035, 0), .105, .07, C, 'y', 26, b=.012); m.cyl((0, .085, .006), .118, .045, C, 'y', 26, b=.018); m.box((0, .016, -.13), (.16, .012, .10), Mat('polymer', '#17130f', 0, .4, .2), r=(8, 0, 0), b=.005); m.box((0, .052, -.106), (.035, .035, .008), Mat('steel', '#d8a83a', 1, .3, .1), r=(0, 0, 45), b=.002)
+def garland(m):
+    """For the front of a car that has something to be happy about."""
+    m.ground = False; n = 34; r = np.random.default_rng(3); [m.ball((-.72 + 1.44 * i / n, .05 - .10 * math.sin(math.pi * i / n) + r.uniform(-.02, .02), r.uniform(-.04, .04)), r.uniform(.045, .07), (RED, WHT, PNK, GOL)[i % 4], 8, d=2 if i % 2 else 0) for i in range(n + 1)]; [m.box((s * .36, .02, .5), (.05, .008, 1.05), WHT, r=(0, s * 34, 0), b=.002) for s in (-1, 1)]
+def platter(m):
+    """Enough for two. They'd said that they weren't hungry."""
+    m.ground = False; m.lathe([(.0, .0), (.20, .004), (.24, .026), (.245, .03), (.20, .012), (0, .010)], Mat('steel', '#c9ccd0', 1, .3, .1), seg=30); m.lathe([(.18, .010), (.15, .045), (.07, .078), (0, .084)], Mat('fabric', '#e6c274', 0, 1, .3), seg=24); [m.ball((.11 * math.cos(a), .06, .11 * math.sin(a)), .030, Mat('fabric', '#8a4a24', 0, .8, .2), 9) for a in (0, 1.2, 2.5, 3.8, 5.1)]
+ALL = dict(minigen=minigen, cone1=cone1, cone2=cone2, rcap=rcap, garland=garland, platter=platter, tankeng=tankeng, fairy=fairy, fairy0=fairy0, lpole=lpole, warch=warch, icebox=icebox, hoist=hoist, hook=hook, shed7=shed7)
 PACKS = {'parts7': list(ALL)}
