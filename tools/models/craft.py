@@ -87,7 +87,7 @@ def hull(m, L, W, H, mat, low=HRED, bow=.34, dr=1.2, stern=.92, flare=1.18, n=20
                 for j in part: f = (vi(i, j), vi(i, j + 1), vi(i + 1, j + 1), vi(i + 1, j)); F.append(f if sd > 0 else f[::-1])
             m.add(V, F, mt, 2, 50)
     # transom and deck
-    q = rows[-1]; V = [(-a[0], a[1], a[2]) for a in q] + [(a[0], a[1], a[2]) for a in q]; m.add(V, [(j, j + 1, k + j + 1, k + j) for j in range(k - 1)], mat, 2, 20); V = []; F = []
+    q = rows[-1]; V = [(-a[0], a[1], a[2]) for a in q] + [(a[0], a[1], a[2]) for a in q]; m.add(V, [(k + j, k + j + 1, j + 1, j) for j in range(k - 1)], mat, 2, 20); V = []; F = []
     for i, r in enumerate(rows): V += [(-r[-1][0], r[-1][1] - .02, r[-1][2]), (r[-1][0], r[-1][1] - .02, r[-1][2])]
     m.add(V, [(i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1) for i in range(n)], DECK, 2, 20); return rows
 def rail(m, pts, h=1.0, step=2.0, mat=STL):

@@ -47,3 +47,24 @@ export const jeddah: MapDef = {
   },
   zones: [{ name: 'port', x: 134, z: 0, w: 332, d: 420 }], scatter: [{ m: 'rock_s', per: 9000, min: .5, s: [.6, 1.4] }],
 };
+
+// ---------------------------------------------------------------- Fleet Day
+/** October 3. Three ships lie on the bottom, one is on patrol for good, and one still floats. */
+export const NV = {
+  /** An American destroyer at anchor, bow to the north. */ cobb: { x: -700, z: -20 }, boat: { x: 52, z: -9.7 },
+  /** Where the fishing boat goes. */ lane: [[24, -34], [-40, -26], [-110, -8], [-166, 0], [-230, -6], [-300, 40], [-360, 120], [-440, 150], [-520, 104], [-552, 70]] as P2[],
+  /** Mines that have gone for a walk. */ loose: [[-303, 36], [-352, 116], [-438, 146]] as P2[], crew: [[64, -3.2], [60, -3.2], [56, -3.2], [52, -3.2]] as P2[], camera: { x: 122, z: 12 }, desk: { x: 0, z: 0 },
+  /** The parade: past the enemy's bow, down the other side, and round the stern. */ route: [[-640, -72], [-700, -168], [-762, -20], [-706, 124]] as P2[], spot: { x: -654, z: 88 },
+};
+const near = (l: P2[], x: number, z: number) => { let d = 1e9; for (let i = 0; i < l.length - 1; i++) { const [ax, az] = l[i], [bx, bz] = l[i + 1], q = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); d = Math.min(d, Math.hypot(ax + (bx - ax) * q - x, az + (bz - az) * q - z)); } return d; };
+export const navy: MapDef = {
+  ...jeddah, base: 'jeddah', id: 'navy', name: 'Port of Jeddah, Fleet Day', night: undefined, packs: [...jeddah.packs, 'navy8'],
+  look: { sky: 'golden', turn: 165, exposure: .46, sunK: 1.05, ambK: .95, fog: .00042, fogFall: .008, fogTint: [1.04, .94, .84], contrast: 1.14, saturation: 1.12, gain: [1.05, .99, .95], dust: [.46, .40, .34, .10], shaft: .05, haze: .2, vignette: .32 }, water: { y: 0, amp: .30, deep: '#123545', shallow: '#3f8580', murk: .34 },
+  place(p) {
+    const q = Object.create(p) as typeof p, none = (m: string) => ({ m, x: 0, y: 0, z: 0, q: [0, 0, 0, 1], s: 1 }) as never; q.put = (m, x, z, yaw, o) => /minelayer|gangway/.test(m) || m === 'seamine' && (o?.tag === 'dockmine' || x < -540 || near(NV.lane, x, z) < 16.5) || m === 'dhow' && x > 60 && x < 95 && Math.abs(z) < 80 ? none(m) : p.put(m, x, z, yaw, o); q.sign = (img, ...a) => { if (!img.startsWith('ship_')) p.sign(img, ...a); }; jeddah.place(q); const T = JD.top;
+    for (const [x, z] of NV.loose) p.put('seamine', x, z, 0, { y: -.10, tag: 'loose' }); for (const [x, z] of NV.route) p.put('pbuoy', x, z, 0, { y: 0, tag: 'route' }); p.put('destroyer', NV.cobb.x, NV.cobb.z, 0, { y: 0, tag: 'cobb' });
+    void T;
+  },
+};
+/** Seventeen thirty, and after. */
+export const navyDusk: MapDef = { ...navy, id: 'navydusk', name: 'The Red Sea, 17:30', look: { ...navy.look, turn: 120, sky: 'dusk', exposure: .50, sunK: 1.0, ambK: .92, saturation: 1.18, fogTint: [1.04, .90, .90], gain: [1.05, .98, 1.02] } };

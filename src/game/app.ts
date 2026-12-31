@@ -87,15 +87,17 @@ export class App implements Host {
     if (this.endT > 0) { this.endT -= dt; if (this.endT <= 0) this.finish(); }
   }
   private finish() { const m = this.mission!; this.input.unlock(); this.input.active = false; if (m.state === 'won') { this.state = 'load'; this.audio.paused = true; if (m.def.hud === 'none') this.menu.onward(m.def); else this.menu.results(m, this.bestRun); } else { this.menu.over(m); } }
+  /** An answer, with the number keys. */
+  private pick(m: Mission) { const I = this.input; if (m.choice) (['s1', 's2', 's3', 's4'] as const).forEach((k, i) => { if (I.was(k)) { I.eat(k); if (m.choice && i < m.choice.l.length && m.choice.got < 0) m.choice.got = i; } }); }
   private controls(dt: number) {
     const m = this.mission!, p = m.p, I = this.input, c = p.ctl, hud = this.hud!, sim = this.sim!; if (this.auto) return;
-    if (m.inCut) { I.dx = I.dy = 0; this.skipT = I.is('jump') ? this.skipT + dt : 0; hud.skipK = clamp(this.skipT / .55, 0, 1); if (this.skipT > .55) { m.skipping = true; this.skipT = 0; } c.mx = c.mz = 0; c.fire = c.aim = c.sprint = false; return; } this.skipT = 0;
+    if (m.inCut) { this.pick(m); I.dx = I.dy = 0; this.skipT = I.is('jump') ? this.skipT + dt : 0; hud.skipK = clamp(this.skipT / .55, 0, 1); if (this.skipT > .55) { m.skipping = true; this.skipT = 0; } c.mx = c.mz = 0; c.fire = c.aim = c.sprint = false; return; } this.skipT = 0;
     // squad orders: tap for the obvious one, hold for the wheel
     if (I.was('order') && !p.dead) this.ordT = 1e-3; if (this.ordT > 0) { if (I.is('order')) { this.ordT += dt; if (this.ordT > .24) { if (!hud.wheel) { this.wheel = { x: 0, y: 0 }; } this.wheel.x = clamp(this.wheel.x + I.dx, -130, 130); this.wheel.y = clamp(this.wheel.y + I.dy, -130, 130); I.dx = I.dy = 0; hud.wheel = this.wheel; } } else { const w = hud.wheel; hud.wheel = null; this.ordT = 0; const l = p.lookAt(p.v ? 2500 : 260), t = l.t && hostile(l.t.team, p.s.team) ? l.t : null; if (!w) sim.command(t ? 'attack' : l.d < 5 || p.s.ap < -.75 ? 'follow' : 'move', l.x, l.y, l.z, t); else if (Math.hypot(w.x, w.y) > 26) { const mw = m.wheel, N = mw?.items.length ?? 6, i = Math.round((Math.atan2(w.y, w.x) + Math.PI / 2) / 6.2832 * N + N) % N; if (!mw) sim.command(ORDERS[i][0], l.x, l.y, l.z, t); else if (mw.items[i].off?.()) this.audio.uiPlay('u_bad'); else mw.on(mw.items[i].id, l.x, l.y, l.z); } } }
     // support calls
     const L = sim.support.list.filter(q => q.n > 0); if (I.was('support')) { if (p.mark.on) p.mark.on = false; else if (hud.sup || !L.length) { hud.sup = false; if (!L.length) hud.notice('No support available'); } else hud.sup = true; } if (hud.sup) { (['s1', 's2', 's3', 's4'] as const).forEach((k, i) => { if (I.was(k)) { I.eat(k); const q = L[i]; if (q && q.wait <= 0) { hud.sup = false; if (p.binoc) c.slot = 0; p.mark.on = true; p.mark.id = q.id; hud.hint(`Aim, then [LMB] to confirm ${q.name}. [RMB] cancels.`, 4); } else this.audio.uiPlay('u_bad'); } }); if (!L.length) hud.sup = false; }
     if (m.form) { hud.form.input(I, dt); c.mx = c.mz = 0; c.fire = c.aim = false; this.fireLock = true; }
-    if (m.choice) { (['s1', 's2', 's3', 's4'] as const).forEach((k, i) => { if (I.was(k)) { I.eat(k); if (m.choice && i < m.choice.l.length && m.choice.got < 0) m.choice.got = i; } }); }
+    this.pick(m);
     I.read(c, p.cam.zoom > 1.1 ? .5 : 1, !!p.v, p.s.stance === 1); if (this.fireLock) { if (!I.is('fire')) this.fireLock = false; c.fire = false; } if (p.mark.on) { if (I.was('fire')) { const l = p.lookAt(p.v ? 3500 : 1600); if (sim.support.call(p.mark.id, l.x, l.y, l.z, p.s.ay)) { hud.notice('Marked', 'good'); } p.mark.on = false; this.fireLock = true; } else if (I.was('aim')) p.mark.on = false; c.fire = c.aim = false; }
   }
   /** How tense the music should be. */

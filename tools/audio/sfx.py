@@ -291,6 +291,13 @@ def whistle():
     sec = R.uniform(.62, .95); q = t(sec); f = R.uniform(2650, 2800); w = f * (1 + .012 * np.sin(2 * np.pi * 31 * q)); a = .62 + .38 * np.sign(np.sin(2 * np.pi * R.uniform(29, 34) * q)); ph = 2 * np.pi * np.cumsum(w) / SR; x = (np.sin(ph) + .34 * np.sin(ph * 1.5) + .16 * np.sin(2 * ph)) * lp(a, 240) + .16 * bp(noise(sec), 2200, 5200)
     return fade(norm(verb(x, .5, 3400, .14) if 'verb' in globals() else x, .6), .012, .09)
 add('whistle', whistle, 3, 40)
+# one bugler on a very large ship, at sunset
+def bugle():
+    L = [(392, .5), (523, 1.5), (392, .4), (523, .45), (659, 2.0), (523, .5), (659, .55), (784, 2.3), (659, .5), (523, .5), (392, 1.7), (392, .5), (523, .5), (659, 1.0), (523, 1.0), (392, 1.1), (523, 3.0)]; sec = sum(d for _, d in L) + 1.6; x = np.zeros(n(sec)); at = .05
+    for f, d in L:
+        q = t(d); e = np.clip(q / .045, 0, 1) * np.clip((d - q) / .11, 0, 1) * (.80 + .20 * np.sin(np.pi * np.clip(q / d, 0, 1))); vb = 1 + .0035 * np.sin(2 * np.pi * 5.2 * q) * np.clip((q - .5) / .5, 0, 1); ph = 2 * np.pi * np.cumsum(f * vb * (1 - .012 * np.exp(-q / .03))) / SR; b = np.clip(q / .10, 0, 1); y = sum(np.sin(ph * h) / h ** (2.1 - .8 * b) for h in range(1, 12)); x += mix(sec, (y * e, at, 1)); at += d
+    return fade(norm(room(bp(x, 220, 4200), sec, 1.7, 3600, .42), .6), .01, .8)
+add('bugle', bugle, 1, 56)
 G4, C5, E5, G5, C6 = 392, 523, 659, 784, 1047
 add('m_small', lambda: fanfare([(0, C5, .16), (.13, E5, .16), (.26, G5, .5)], 1.4), 1); add('m_big', lambda: fanfare([(0, G4, .16), (.16, C5, .16), (.32, E5, .16), (.48, G5, .34), (.84, E5, .14), (1.0, G5, 1.1), (1.0, C5, 1.1), (1.0, C6, 1.1)], 3.2), 1); add('m_bell', lambda: fade(norm(ring(2.6, [392, 588, 784, 1097, 1568, 2210], [.9, .6, .6, .35, .25, .15], [1, .5, .8, .4, .3, .2]), .5), .001, .5), 1)
 
