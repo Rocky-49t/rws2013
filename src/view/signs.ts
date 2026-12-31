@@ -13,7 +13,7 @@ import rects3 from '../world/signs3.json';
 import rects4 from '../world/signs4.json';
 import rects5 from '../world/signs5.json';
 import rects6 from '../world/signs6.json';
-import rects7 from '../world/signs7.json'; import rects8 from '../world/signs8.json';
+import rects7 from '../world/signs7.json'; import rects8 from '../world/signs8.json'; import rects9 from '../world/signs9.json';
 import { RAD } from '../core/math';
 
 const VERT = /* glsl */ `
@@ -26,9 +26,9 @@ const FRAG = /* glsl */ `
 ${COMMON}
 ${LIGHTING}
 uniform sampler2D uTex; uniform vec4 uDust; varying vec3 vW, vN; varying vec2 vUv; varying float vL, vF;
-void main(){ vec3 n = normalize(vN); if (dot(n, uCam - vW) < 0.) { if (vF <= 0.) discard; n = -n; } vec3 t = texture2D(uTex, vUv).rgb; Surf s; s.alb = t*t*.86; float d = uDust.a*.45*vnoise(vW.xy*2.+vW.z); s.alb = mix(s.alb, uDust.rgb, d*(1.-vL)); s.n = n; s.rough = .62; s.metal = 0.; s.ao = 1.; s.emis = vL > .5 ? t*t*2.4 : vec3(0); s.trans = .55*(1.-vL); 
+void main(){ vec3 n = normalize(vN); if (dot(n, uCam - vW) < 0.) { if (vF <= 0.) discard; n = -n; } vec3 t = texture2D(uTex, vUv).rgb; Surf s; s.alb = t*t*.86; float d = uDust.a*.45*vnoise(vW.xy*2.+vW.z); s.alb = mix(s.alb, uDust.rgb, d*(1.-vL)); s.n = n; s.rough = .62; s.metal = 0.; s.ao = 1.; s.emis = t*t*(vL > .5 ? 2.4 : vL); s.trans = .55*(1.-vL); 
   vec3 c = shade(s, vW, n, distance(vW, uCam), terrShade(vW).b); gl_FragColor = vec4(applyFog(c, vW), 1.); }`;
-type Rects = Record<string, number[]>; /** The second sheet holds the palace and the bunker, the third an office wall, the fourth the side operations, the fifth to eighth the Ririqian campaign. They only load where they are seen. */ const SHEETS = [rects1, rects2, rects3, rects4, rects5, rects6, rects7, rects8] as unknown as Rects[], sheetOf = (img: string) => Math.max(0, SHEETS.findIndex(s => img in s));
+type Rects = Record<string, number[]>; /** The second sheet holds the palace and the bunker, the third an office wall, the fourth the side operations, the fifth to eighth the Ririqian campaign, the ninth everything that can be collected. They only load where they are seen. */ const SHEETS = [rects1, rects2, rects3, rects4, rects5, rects6, rects7, rects8, rects9] as unknown as Rects[], sheetOf = (img: string) => Math.max(0, SHEETS.findIndex(s => img in s));
 /** Where a picture is: which file, and which part of it. */
 export const signRect = (img: string) => { const k = sheetOf(img); return { url: `${BASE}signs${k ? k + 1 : ''}_hi.webp`, r: SHEETS[k][img] }; };
 const atlas: (Promise<THREE.Texture> | null)[] = SHEETS.map(() => null), level = SHEETS.map(() => -1);
@@ -42,7 +42,7 @@ export class Signs {
     const p: number[] = [], n: number[] = [], u: number[] = [], a: number[] = [], ix: number[] = [];
     for (const s of list) {
       const r = SHEETS[sheetOf(s.img)][s.img]; if (!r) { console.warn('No such sign', s.img); continue; } const cp = Math.cos((s.pitch ?? 0) * RAD), sp = Math.sin((s.pitch ?? 0) * RAD), c = Math.cos(s.yaw * RAD), sn = Math.sin(s.yaw * RAD), start = p.length / 3, nx = s.flag ? 14 : 1, ny = s.flag ? 6 : 1, ph = Math.abs(s.x * .37 + s.z * .73) % 1;
-      const quad = (flip: boolean) => { const o = p.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const U = i / nx, V = j / ny; let lx = s.flag ? U * s.w : (.5 - U) * s.w, lz = 0; if (flip) { lx = -lx; lz = .06; } let y = s.flag ? -V * s.h : (.5 - V) * s.h; if (s.pitch) { lz = y * sp; y *= cp; } p.push(s.x + lx * c + lz * sn, s.y + y, s.z - lx * sn + lz * c); n.push(-sn * cp * (flip ? -1 : 1), sp, -c * cp * (flip ? -1 : 1)); u.push(r[0] + U * r[2], r[1] + V * r[3]); a.push(s.flag ? Math.max(.001, U) : 0, s.w, s.lit ? 1 : 0, ph); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = o + j * (nx + 1) + i; ix.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); } };
+      const quad = (flip: boolean) => { const o = p.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const U = i / nx, V = j / ny; let lx = s.flag ? U * s.w : (.5 - U) * s.w, lz = 0; if (flip) { lx = -lx; lz = .06; } let y = s.flag ? -V * s.h : (.5 - V) * s.h; if (s.pitch) { lz = y * sp; y *= cp; } p.push(s.x + lx * c + lz * sn, s.y + y, s.z - lx * sn + lz * c); n.push(-sn * cp * (flip ? -1 : 1), sp, -c * cp * (flip ? -1 : 1)); u.push(r[0] + U * r[2], r[1] + V * r[3]); a.push(s.flag ? Math.max(.001, U) : 0, s.w, +(s.lit ?? 0), ph); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = o + j * (nx + 1) + i; ix.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); } };
       quad(false); if (s.both) quad(true); this.ranges.push({ x: s.x, y: s.y, z: s.z, a: start, b: p.length / 3 });
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('aS', new THREE.Float32BufferAttribute(a, 4)); g.setIndex(ix);

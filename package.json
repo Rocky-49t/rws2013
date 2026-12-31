@@ -18,7 +18,9 @@
   },
   "devDependencies": {
     "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/caveat": "^6.0.2",
     "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/patrick-hand": "^6.0.2",
     "@fontsource/reem-kufi": "^6.0.0",
     "@fontsource/saira-condensed": "^6.0.0",
     "@fontsource/share-tech-mono": "^6.0.0",

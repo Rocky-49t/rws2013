@@ -33,6 +33,7 @@ async function parsePack(name: string) {
       const c = new THREE.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); geo.boundingSphere = new THREE.Sphere(c, new THREE.Vector3(...(max as [number, number, number])).sub(c).length()); geo.boundingBox = new THREE.Box3(new THREE.Vector3(...(min as [number, number, number])), new THREE.Vector3(...(max as [number, number, number]))); return geo;
     });
     models.set(n, { name: n, lods: g, nodes, cols, sockets, min, max, skinned: lods[0].wgt !== undefined, extra, radius: g[0].boundingSphere.radius });
+    /* A smaller pack has a chessboard, which is also just a "board". */ if (n === 'board' && name === 'props') models.set('noticeboard', { ...models.get(n)!, name: 'noticeboard' });
   }
 }
 export function model(n: string): ModelDef { const m = models.get(n); if (!m) throw new Error(`Model not loaded: ${n}`); return m; }

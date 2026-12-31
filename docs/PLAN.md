@@ -2,9 +2,9 @@
 
 A campaign FPS in TypeScript and Three.js, hosted on GitHub Pages. Two full campaigns, May to December 2013, one from each side of the same war.
 
-**Where it stands:** Rounds 1 and 2 are built. The Coalition campaign is complete, with its interlude, its epilogue and five side operations. Round 3 has begun: chapters 1 to 3 of the Ririqian campaign and the first mission of chapter 4 are built (R1–R8, RI1 to RI3), and the feedback from the second playtest is worked in. R9 to R12, RI4, the Ririqian side operations, skirmish and the posters follow. What the rest has to agree with is in [section 18](#18-what-round-2-fixed-for-round-3) and [section 19](#19-what-ririqian-chapters-1-and-2-fixed-for-the-rest).
+**Where it stands:** All three rounds are built. Both campaigns are complete, with their interludes, the epilogue and ten side operations. Skirmish, the posters and letters and the monthly versions of the Ministry HUD are in as well. What follows is polish, from playtests: every mission of Round 2 has small things that could be better. How the last part was designed is in [section 20](#20-design-of-ririqian-chapters-3-to-5-side-operations-skirmish-and-posters).
 
-**Contents:** [1 Decisions](#1-decisions-this-plan-follows) · [2 Vision](#2-vision) · [3 Canon](#3-canon) · [4 Cast](#4-cast) · [5 Coalition campaign](#5-coalition-campaign-somebody-elses-desert) · [6 Ririqian campaign](#6-ririqian-campaign-glorious) · [7 Maps](#7-maps) · [8 Gameplay](#8-gameplay) · [9 Arsenal](#9-arsenal) · [10 Graphics](#10-graphics) · [11 Audio](#11-audio) · [12 Interface](#12-interface-and-controls) · [13 Technology](#13-technology) · [14 Rounds](#14-implementation-rounds) · [15 Testing](#15-testing) · [16 Risks](#16-risks) · [17 Settled](#17-settled-since-the-first-version) · [18 For Round 3](#18-what-round-2-fixed-for-round-3) · [19 For chapters 3 to 5](#19-what-ririqian-chapters-1-and-2-fixed-for-the-rest)
+**Contents:** [1 Decisions](#1-decisions-this-plan-follows) · [2 Vision](#2-vision) · [3 Canon](#3-canon) · [4 Cast](#4-cast) · [5 Coalition campaign](#5-coalition-campaign-somebody-elses-desert) · [6 Ririqian campaign](#6-ririqian-campaign-glorious) · [7 Maps](#7-maps) · [8 Gameplay](#8-gameplay) · [9 Arsenal](#9-arsenal) · [10 Graphics](#10-graphics) · [11 Audio](#11-audio) · [12 Interface](#12-interface-and-controls) · [13 Technology](#13-technology) · [14 Rounds](#14-implementation-rounds) · [15 Testing](#15-testing) · [16 Risks](#16-risks) · [17 Settled](#17-settled-since-the-first-version) · [18 For Round 3](#18-what-round-2-fixed-for-round-3) · [19 For chapters 3 to 5](#19-what-ririqian-chapters-1-and-2-fixed-for-the-rest) · [20 Chapters 3 to 5](#20-design-of-ririqian-chapters-3-to-5-side-operations-skirmish-and-posters)
 
 ---
 
@@ -560,8 +560,8 @@ You download one quality level, not all of them. The first playable mission shou
 ### Round 3: the Ririqian campaign and final polish
 
 - **First half (built):** R2–R5, the interludes Form 1 and Form 67,000, forms that the player fills in, the May and July versions of the Ministry HUD, inflatable tanks, and lamps in dark rooms.
-- **Second half, after the playtest:** R6–R12, the other two interludes, five side operations, the rest of the Ministry HUD.
-- Skirmish mode and collectibles.
+- **Second half (built):** R6–R12, the other two interludes, five side operations, the rest of the Ministry HUD.
+- Skirmish mode and collectibles (built).
 - Final balance, performance, audio mix, accessibility and bug fixing across the whole game.
 
 *Done when* both campaigns play through from start to finish on Low and High.
@@ -696,7 +696,9 @@ The Coalition missions show or mention these things, so the Ririqian campaign ha
 
 **Skirmish.** Five maps, either side, bots for everybody else. *Sectors:* three zones and tickets. *Armored clash:* tanks, repair points, first to the score. *Hold:* waves that grow, with supplies between them.
 
-**Posters.** Two on every Ririqian mission, torn down and kept in a gallery, next to the Coalition's letters.
+**Posters.** Two on every Ririqian mission, torn down and kept in a gallery, next to the Coalition's letters. Every poster has a front, which the Ministry approved, and a back, on which Miss Dirra wrote what she thought. Read in order, the backs are her story: the nephew who signs up because of a poster in May, Post Eleven, the supervisor who is painted out, the first poster that is only true, and the four names on the last one.
+
+**Letters.** Two on every Coalition mission, in small blue mailboxes. Nora in Toledo and her brother Wes, a private whom nobody ever meets, write to each other from May to December. The Property Office wants a spoon back. A boy asks for a tank, and ends up only asking for the soldiers. A girl left her fish in Riyadh. None of it is needed to follow the war.
 
 ## Credits and licenses
 
