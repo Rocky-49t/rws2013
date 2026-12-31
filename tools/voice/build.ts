@@ -13,7 +13,7 @@ async function phones(text: string, lang: string) {
   for (const part of text.split(RX)) { if (SAY[part]) { out += SAY[part]; continue; } for (const q of part.split(/(\s*[;:,.!?—…"()]+\s*)/)) { if (!q) continue; if (!/[A-Za-z0-9]/.test(q)) { out += q; continue; } out += (/^\s/.test(q) ? ' ' : '') + (await phonemize(q.trim(), lang)).join(' ').trim() + (/\s$/.test(q) ? ' ' : ''); } }
   return out.replace(/ðˈə/g, 'ðə').replace(/(^| )ˈeɪ(?= [bdfhklmnpstzɹɡ])/g, '$1ɐ').replace(/ʲ/g, 'j').replace(/r/g, 'ɹ').replace(/x/g, 'k').replace(/ɬ/g, 'l').replace(/dʒ/g, 'ʤ').replace(/tʃ/g, 'ʧ').replace(/ z(?=[;:,.!?—…" ]|$)/g, 'z').replace(/\s+/g, ' ').trim();
 }
-if (process.env.SHOW) { for (const q of [...missions().flatMap(mission), ...barks()].filter(q => new RegExp(process.env.SHOW!).test(q.text))) console.log(q.text, '\n   ', await phones(q.text, q.voice.lang ?? (q.voice.v[0][0] === 'b' ? 'en-gb' : 'en-us'))); process.exit(); }
+if (process.env.SHOW) { for (const q of [...missions().flatMap(q => mission(q)), ...barks()].filter(q => new RegExp(process.env.SHOW!).test(q.text))) console.log(q.text, '\n   ', await phones(q.text, q.voice.lang ?? (q.voice.v[0][0] === 'b' ? 'en-gb' : 'en-us'))); process.exit(); }
 const threads = +(process.env.T ?? 2), S = await ort.InferenceSession.create(join(DIR, 'model_quantized.onnx'), { intraOpNumThreads: threads }), styles = new Map<string, Float32Array>();
 const style = (v: string) => { let s = styles.get(v); if (!s) { const b = readFileSync(join(DIR, `node_modules/kokoro-js/voices/${v}.bin`)); styles.set(v, s = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))); } return s; };
 const SR = 24000;

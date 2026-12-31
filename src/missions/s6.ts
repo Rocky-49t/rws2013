@@ -44,7 +44,7 @@ function ride(m: Mission, c: Crew, dt: number, q: Thing) {
 function fall(m: Mission, a: Act) { if (a.anim === 'dead') return; a.look = null; a.anim = 'dead'; a.aim = 0; m.sim.after(.45, () => m.ui.sound('land', a.x, a.y, a.z, .7)); }
 function up(a: Act, look?: () => P3) { a.anim = 'none'; a.look = look ?? null; }
 /** A board falls the way boards do. */
-function topple(m: Mission, q: Thing, to = 1) { let v = .5, k = 0; q.run = (dt) => { if (k >= 1) return; v += dt * 5; k = Math.min(1, k + v * dt * .8); q.pitch = to * k * 1.48; if (k >= 1) { m.ui.sound('collapse', q.x, q.y, q.z, .5); m.sim.emit({ t: 'thud', v: null as never, k: 0 } as never); } }; }
+function topple(m: Mission, q: Thing, to = 1) { let v = .5, k = 0; q.run = (dt) => { if (k >= 1) return; v += dt * 5; k = Math.min(1, k + v * dt * .8); q.pitch = to * k * 1.48; if (k >= 1) { m.ui.sound('collapse', q.x, q.y, q.z, .5); m.sim.emit({ t: 'dust', x: q.x, y: q.y + .1, z: q.z, vx: 0, vz: 0, s: 1.6 }); } }; }
 /** The prop master's own recipe: loud, bright and perfectly safe. */
 function pot(m: Mission, x: number, z: number, r = 4) { const s = m.sim; s.explode(x, s.height(x, z) + .1, z, r, 0, { team: 'civ', ground: true, fire: true }); }
 
