@@ -9,6 +9,7 @@ export const CALLS: Record<string, { name: string; desc: string; cool: number; m
   arty: { name: 'Artillery', desc: '155 mm battery, eight rounds', cool: 45, min: 35, r: 24, eta: 6 }, smoke: { name: 'Smoke', desc: 'A wall of smoke', cool: 30, min: 10, r: 16, eta: 4 }, a10: { name: 'A-10 gun run', desc: 'One pass along your line of sight', cool: 50, min: 40, r: 14, eta: 7 }, jet: { name: 'Air strike', desc: 'Two bombs, one spot', cool: 60, min: 70, r: 18, eta: 9 }, supply: { name: 'Resupply', desc: 'Ammunition and dressings', cool: 40, min: 0, r: 3, eta: 3 },
   tank: { name: 'Bad Decision', desc: 'One 120 mm round, wherever you point', cool: 15, min: 13, r: 7, eta: 3 },
   pike: { name: 'Pike', desc: 'One quiet round, whoever you point at', cool: 5, min: 0, r: 3, eta: 2 }, navy: { name: 'Five-inch gun', desc: 'Three naval shells, from very far away', cool: 9, min: 30, r: 9, eta: 3 },
+  gun6: { name: 'The gun', desc: 'One shell. There are six of them.', cool: 7, min: 24, r: 11, eta: 5 },
   raqrain: { name: 'Raqrain', desc: 'Forty rockets, approximately there', cool: 55, min: 60, r: 42, eta: 5 }, glory: { name: 'Glorious Air Wing', desc: 'Several jets. All of them, actually.', cool: 45, min: 60, r: 26, eta: 6 },
 };
 /** `prop` crates are part of the map and already drawn. */
@@ -20,7 +21,7 @@ export class Support {
   step(dt: number) { for (const c of this.list) c.wait = Math.max(0, c.wait - dt); }
   /** Tries to call something down on a point. Refuses when friends would be hit. */
   call(id: string, x: number, y: number, z: number, yaw: number): boolean {
-    const s = this.s, c = this.list.find(q => q.id === id), d = CALLS[id], p = s.player!.s; if (!c || c.n <= 0 || c.wait > 0) { s.emit({ t: 'call', id, k: 'no' }); return false; } if (dist2(p.x, p.z, x, z) < d.min) { s.emit({ t: 'note', m: 'Too close to your position', k: 'bad' }); s.emit({ t: 'call', id, k: 'no' }); return false; } if ((id === 'pike' || id === 'navy') && !this.onCall?.(id, x, y, z)) { s.emit({ t: 'call', id, k: 'no' }); return false; } c.n--; c.wait = c.cool; s.emit({ t: 'call', id, k: 'ok' }); this.run(id, x, y, z, yaw, p.team); return true;
+    const s = this.s, c = this.list.find(q => q.id === id), d = CALLS[id], p = s.player!.s; if (!c || c.n <= 0 || c.wait > 0) { s.emit({ t: 'call', id, k: 'no' }); return false; } if (dist2(p.x, p.z, x, z) < d.min) { s.emit({ t: 'note', m: 'Too close to your position', k: 'bad' }); s.emit({ t: 'call', id, k: 'no' }); return false; } if ((id === 'pike' || id === 'navy' || id === 'gun6') && !this.onCall?.(id, x, y, z)) { s.emit({ t: 'call', id, k: 'no' }); return false; } c.n--; c.wait = c.cool; s.emit({ t: 'call', id, k: 'ok' }); this.run(id, x, y, z, yaw, p.team); return true;
   }
   shell(x: number, z: number, team: Team, r = 9, dmg = 260, pen = 90, from = 'Artillery') { const s = this.s, y = s.world.solids.floor(x, z, s.height(x, z) + 40, 42); s.shots.add(x + s.rng.range(-20, 20), y + 320, z + s.rng.range(-20, 20), 0, -300, 0, { kind: 'shell', dmg: dmg / .42, pen, r, team, by: team === s.player?.s.team ? s.player.s : null, life: 4, g: 9.8, from }); s.emit({ t: 'sound', n: 'incoming', x, y: y + 2, z, v: 1 }); }
   run(id: string, x: number, y: number, z: number, yaw: number, team: Team) {

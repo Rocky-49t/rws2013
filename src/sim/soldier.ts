@@ -21,7 +21,7 @@ export const EYE = [1.64, 1.12, .34], TOP = [1.80, 1.28, .46];
 
 export class Soldier {
   readonly isV = false; /** When this person can spare ammunition again. */ shareT = 0; x = 0; y = 0; z = 0; vx = 0; vz = 0; vy = 0; yaw = 0; ay = 0; ap = 0; stance = 0; eye = 1.64; lean = 0; hp = 100; max = 100; alive = true; down = 0; removed = false; ground = true; air = 0;
-  gun: Gun; alt: Gun | null = null; nades = 1; nadeKind = 'rgren'; supp = 0; flinch = 0; squad: Squad | null = null; name = ''; role = ''; mask = 0; tint: [number, number, number] = [1, 1, 1]; player = false; god = false; /** Cannot be killed by stray fire, only knocked down. */ vital = false; hidden = false; ghost = false; seat: { v: Vehicle; i: number } | null = null;
+  gun: Gun; alt: Gun | null = null; nades = 1; nadeKind = 'rgren'; supp = 0; flinch = 0; squad: Squad | null = null; name = ''; role = ''; mask = 0; tint: [number, number, number] = [1, 1, 1]; player = false; god = false; /** Cannot be killed by stray fire, only knocked down. */ vital = false; hidden = false; ghost = false; /** Nobody is there, but the other side is sure of it: drawn nowhere, hit by nothing, and more interesting than anybody real. How interesting: metres count for this much. */ bait = 0; seat: { v: Vehicle; i: number } | null = null;
   anim: Anim = 'none'; animT = 0; phase = 0; reach = 0; aimW = 0; hold = 1; noHit = 0; lastHit: Wound | null = null; firedT = 9; stepAcc = 0;
   /** Body size, and how fast the legs are. Children are smaller, grandmothers slower. */ size = 1; pace = 1;
   // brain

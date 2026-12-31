@@ -2,8 +2,9 @@
 import { parseSync } from 'vite'; import { readFileSync, readdirSync } from 'node:fs'; import { CAST, lineId, ririq, type Voice } from '../../src/missions/cast'; import { BARKS } from '../../src/missions/barks';
 export interface Item { key: string; text: string; /** What is actually spoken, when it is not the subtitle. */ say?: string; voice: Voice; who: string }
 type N = any;
+/** Lines of a mission that live in a file of their own. */ const MORE: Record<string, string[]> = { r11: ['divisions'] };
 export function mission(id: string): Item[] {
-  const f = `src/missions/${id}.ts`, tree: N = parseSync(f, readFileSync(f, 'utf8')).program, out = new Map<string, Item>(), vars = new Map<string, N[]>();
+  const files = [id, ...(MORE[id] ?? [])].map(q => `src/missions/${q}.ts`), tree: N = { type: 'Program', body: files.flatMap(f => parseSync(f, readFileSync(f, 'utf8')).program.body) }, out = new Map<string, Item>(), vars = new Map<string, N[]>();
   const each = (n: N, fn: (n: N) => void) => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach(q => each(q, fn)); return; } if (n.type) fn(n); for (const k in n) if (k !== 'parent') each(n[k], fn); };
   // Helpers of a mission that speak for somebody: const say = (who, a, t) => m.say(who, t, …). While one of them is read, its parameters stand for what it was called with.
   type Env = Map<string, N> & { up: Env | null }; let env: Env | null = null; const fns = new Map<string, N[]>();
