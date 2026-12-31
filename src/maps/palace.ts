@@ -1,4 +1,5 @@
-import type { MapDef, P2, Placer } from '../world/maptypes';
+import type { Look } from '../engine/gfx';
+import type { MapDef, P2, Placed, Placer } from '../world/maptypes';
 import { sat, smooth } from '../core/math';
 
 /**
@@ -98,3 +99,16 @@ export const bunker: MapDef = {
   },
   zones: [{ name: 'bunker', x: 1, z: -11, w: 42, d: 82, cell: .25 }], scatter: [], splat: () => [0, 0, 0, 0],
 };
+
+// ================================================================ the same two places, a few days earlier
+/** Things on the table where the last order is spoken, and things that are only there while General Qash makes a film. Building frame. */
+export const FM = { mic: [-4.7, 27.2] as P2, dais: [0, 33.4] as P2, /** Where Qash has put his charges: room, place, height above the floor. */ charge: [['faces', -30.6, -7.7, 0], ['dining', -30.6, 9.2, 0], ['arms', 28.5, -3.0, 0], ['tank', 24.6, 6.4, 0], ['bed', 26.4, 26.6, 0], ['throne', 1.4, 36.9, .66]] as [string, number, number, number][],
+  /** On the map: the camera that faces the front door, and the handle. */ camera: [2.6, -31] as P2, handle: [-3.4, -34.2] as P2, sheet: [0, 11.4, -59.6] as [number, number, number] };
+const lanterns = (p: Placer, l: [number, number, number][]) => { for (const [x, z, y] of l) { const [X, Z] = room(x, z); p.put('lantern', X, Z, (x * 37) % 360, { y: PL.floor + y }); } };
+const night: Look = { ...palace.look, sky: 'gray', turn: 60, sunDir: undefined, adapt: .4, adaptMax: 1.4, exposure: .22, sunK: .25, ambK: 1.5, fog: .0026, fogFall: .015, fogMax: .95, fogTint: [.62, .74, 1.0], contrast: 1.18, saturation: .95, gain: [.88, .96, 1.14], shaft: 0, haze: 0, wet: [.9, .34, 1], vignette: .4 } as Look;
+/** Tuesday night: rain in the garden, and one lamp in every second window. */
+export const palacen: MapDef = { ...palace, id: 'palacen', name: "The People's Palace, at night", base: 'palace', look: night, night: { x: 0, z: -80, size: 170, k: 8, floor: 1.62, glow: 3, windows: .05 }, packs: [...palace.packs], place(p) { palace.place(p); lanterns(p, [[-4.2, -5.2, 0], [6.2, 11.8, 0], [-24, -3.4, 0], [-36.8, -5.4, 0], [-31, 12.6, 0], [-20, 6, 0], [22, -6.6, 0], [36, -1, 0], [22.6, 12.4, 0], [38, 11, 0], [-40.4, 25.8, 0], [-24, 24.6, 0], [20.6, 17.6, 0], [35.4, 18.6, 0], [-7.6, 17.4, 0], [7.6, 31, 0], [-6.6, 35, 0]]); } };
+/** Friday: no sun, no rain, and nobody is shooting. */
+export const palaceg: MapDef = { ...palace, id: 'palaceg', name: "The People's Palace, on a gray day", base: 'palace', look: { ...palace.look, sky: 'gray', turn: 10, sunDir: undefined, exposure: .58, fogTint: [.92, .95, 1.02], gain: [.97, .99, 1.04], saturation: .96, haze: .05 } as Look };
+/** The bunker, before anybody thought of leaving. */
+export const bunkerq: MapDef = { ...bunker, id: 'bunkerq', name: 'Under the palace, in December', base: 'bunker', place(p) { const q = Object.create(p) as Placer, none = (m: string): Placed => ({ m, x: 0, y: 0, z: 0, q: [0, 0, 0, 1], s: 1 }); q.sign = (img, x, y, z, yaw, w, h, o) => { if (img !== 'bk_days') p.sign(img, x, y, z, yaw, w, h, o); }; q.put = (m, x, z, yaw, o) => o?.tag === 'blast' ? none(m) : p.put(m, x, z, yaw, o); bunker.place(q); } };

@@ -263,4 +263,5 @@ def binoc(m):
 def kitbag(m):
     m.box((0, 0, 0), (.11, .07, .16), Mat('fabric', '#6a6548', 0, 1, .2), b=.018, seg=3); m.box((0, .036, 0), (.03, .004, .08), Mat('fabric', '#a3241c', 0, 1, 0), b=0); m.box((0, .0365, 0), (.08, .004, .03), Mat('fabric', '#a3241c', 0, 1, 0), b=0); m.tube([(-.04, .03, .08), (0, .06, .085), (.04, .03, .08)], .005, Mat('fabric', '#4a4632', 0, 1, 0), 6)
     m.sock('grip', (0, .05, .085)); m.sock('fore', (0, -.03, -.05)); m.sock('eye', (0, .1, .2)); m.sock('muzzle', (0, 0, -.1))
-ALL = {'tavor': tavor, 'g3': g3, 'm4a1': m4a1, 'm14': m14, 'm249': m249, 'm9': pistol, 'supreme': lambda m: pistol(m, True), 'rq47': rq47, 'raqqat': lambda m: rq47(m, 'carbine'), 'longrucky': lambda m: rq47(m, 'dmr'), 'qirq': qirq, 'fist': fist, 'at4': at4, 'm67': grenade, 'smoke': lambda m: grenade(m, 'smoke'), 'rgren': lambda m: grenade(m, 'rir'), 'binoc': binoc, 'dressing': kitbag}
+from fieldm import batonw
+ALL = {'batonw': batonw, 'tavor': tavor, 'g3': g3, 'm4a1': m4a1, 'm14': m14, 'm249': m249, 'm9': pistol, 'supreme': lambda m: pistol(m, True), 'rq47': rq47, 'raqqat': lambda m: rq47(m, 'carbine'), 'longrucky': lambda m: rq47(m, 'dmr'), 'qirq': qirq, 'fist': fist, 'at4': at4, 'm67': grenade, 'smoke': lambda m: grenade(m, 'smoke'), 'rgren': lambda m: grenade(m, 'rir'), 'binoc': binoc, 'dressing': kitbag}
